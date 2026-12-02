@@ -1331,6 +1331,20 @@ tr[onclick]:active td{background:var(--s3)}
 body.arrastrando-parada{user-select:none;cursor:grabbing}
 body.arrastrando-parada *{cursor:grabbing!important}
 
+
+.hs-veh{margin-bottom:14px}
+.hs-veh-lista{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.hs-veh-fila{display:grid;grid-template-columns:minmax(130px,1.3fr) 2fr 74px 92px 92px 74px minmax(110px,1.2fr);gap:10px;align-items:center;padding:8px 10px;border-radius:10px;cursor:pointer}
+.hs-veh-fila:hover,.hs-veh-fila.activo{background:var(--s2)}
+.hs-veh-fila.activo{outline:1px solid var(--teal)}
+.hs-veh-nom{display:flex;flex-direction:column;min-width:0}.hs-veh-nom strong{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs-veh-parado{font-size:11.5px;color:var(--faint)}
+.hs-veh-bar{height:14px;background:var(--s2);border-radius:6px;overflow:hidden}.hs-veh-bar i{display:block;height:100%;background:var(--teal);border-radius:6px}
+.hs-veh-n{text-align:right}.hs-veh-n strong{font-family:var(--mono);font-size:16px}.hs-veh-n span{display:block;font-size:11px;color:var(--muted)}
+.hs-veh-d span{display:block;font-size:11px;color:var(--muted)}.hs-veh-d strong{font-size:13px}
+.hs-veh-reps{display:flex;flex-wrap:wrap;gap:4px}.hs-veh-reps span{font-size:11.5px;background:var(--s1);border:1px solid var(--border2);border-radius:999px;padding:1px 7px}
+@media(max-width:900px){ .hs-veh-fila{grid-template-columns:1fr 70px;row-gap:6px} .hs-veh-bar{grid-column:1/-1} .hs-veh-d,.hs-veh-reps{grid-column:auto} }
+
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
@@ -1355,7 +1369,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261202-0851";
+const APP_VERSION = "20261202-0947";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -11851,6 +11865,12 @@ function renderHistoricoRecorridos(){
   if(q) lista=lista.filter(({a,x})=>[codigoArmado(a),a.recorrido,a.nombreRep].some(v=>normNotif(v||"").includes(q)) || (x.transfList||[]).some(r=>normNotif(String(r.id)).includes(q)));
   const recorridosBase=[...new Set(h.armados.map(a=>String(a.recorrido||"").toUpperCase()))].sort();
   if(S.histRec) lista=lista.filter(({a})=>normNotif(a.recorrido)===normNotif(S.histRec));
+  // 🚚 vehículo de cada recorrido: el del viaje (con el que salió) o el asignado en el armado
+  const camDe = a => String(camionDeViaje(_viajeHist(a.idViaje))||camionDeArmado(a)||"");
+  const camsUsados=[...new Set(h.armados.map(camDe).filter(Boolean))];
+  const camsTodos=[...new Set([...camionesLista().map(cm=>String(cm.id)), ...camsUsados])];
+  const listaSinFiltroCam=lista;
+  if(S.histCam) lista=lista.filter(({a})=> S.histCam==="__sin" ? !camDe(a) : camDe(a)===S.histCam);
   const sucursales=[...new Set(lista.flatMap(({x})=>x.filas.map(f=>f.nombre)))].sort((x,y)=>x.localeCompare(y));
   const conTiempos=lista.filter(({x})=>x.realMin!==null&&x.estMin!==null);
   const prom=k=>conTiempos.length?Math.round(conTiempos.reduce((s,{x})=>s+x[k],0)/conTiempos.length):null;
@@ -11869,6 +11889,7 @@ function renderHistoricoRecorridos(){
     <select class="inp" ${S.histFecha?"disabled":""} onchange="S.histDias=+this.value;cargarHistoricoRecorridos()">${[7,14,30].map(d=>`<option value="${d}" ${(S.histDias||7)===d?"selected":""}>Últimos ${d} días</option>`).join("")}</select>
     <select class="inp" onchange="S.histRec=this.value;S.histSel=null;render()"><option value="">Todos los recorridos</option>${recorridosBase.map(r=>`<option ${normNotif(S.histRec||"")===normNotif(r)?"selected":""}>${escH(r)}</option>`).join("")}</select>
     <select class="inp" onchange="S.histSuc=this.value;render()"><option value="">Todas las sucursales</option>${sucursales.map(s=>`<option ${suc===s?"selected":""}>${escH(s)}</option>`).join("")}</select>
+    ${camsTodos.length?`<select class="inp" onchange="S.histCam=this.value;S.histSel=null;render()"><option value="">🚚 Todos los vehículos</option>${camsTodos.map(k=>`<option value="${escH(k)}" ${S.histCam===k?"selected":""}>${escH(nombreCamion(k))}</option>`).join("")}<option value="__sin" ${S.histCam==="__sin"?"selected":""}>Sin vehículo</option></select>`:""}
     <input class="inp" type="search" placeholder="🔎 Recorrido, repartidor o N° de transferencia…" value="${escH(S.histBusq||"")}" oninput="S.histBusq=this.value;render()"/>
     <button class="btn btn-ghost btn-sm" onclick="cargarHistoricoRecorridos()">↻ Actualizar</button>
   </div>`;
@@ -11898,8 +11919,28 @@ function renderHistoricoRecorridos(){
               <small><b>${tipoFalta(f.tipo)}</b> · ${f.created_at?_fd(f.created_at)+" "+_hm(f.created_at):""} · ${escH(ar?codigoArmado(ar):(f.recorrido||""))}${f.cierre_automatico?" · cierre automático":""} · ${escH(f.detalle||"")}</small></div>`; }).join(""):""}
         </div>`; }).join("")}
     </div>` : "";
+  // 🚚 Por vehículo: uso y tiempos (incluye los que no se usaron en el período)
+  const porCam={};
+  listaSinFiltroCam.forEach(({a,x})=>{ const k=camDe(a)||"__sin"; const g=porCam[k]=porCam[k]||{n:0,min:0,conT:0,aTiempo:0,conEst:0,reps:new Set()};
+    g.n++; if(x.realMin!=null){ g.min+=x.realMin; g.conT++; } if(x.realMin!=null&&x.estMin!=null){ g.conEst++; if(Math.abs(x.realMin-x.estMin)<=15) g.aTiempo++; } if(a.nombreRep) g.reps.add(a.nombreRep); });
+  camionesLista().forEach(cm=>{ const k=String(cm.id); if(!porCam[k]) porCam[k]={n:0,min:0,conT:0,aTiempo:0,conEst:0,reps:new Set()}; });
+  const filasCam=Object.entries(porCam).sort((p,q)=>q[1].n-p[1].n || (p[0]==="__sin")-(q[0]==="__sin"));
+  const maxCam=Math.max(1,...filasCam.map(([,g])=>g.n));
+  const cardVehiculos = (camsTodos.length||porCam.__sin) && filasCam.length ? `<div class="card gr-card hs-veh"><h3>🚚 Por vehículo</h3>
+      <p class="ar-sub">Cuántos recorridos hizo cada vehículo en el período, horas en la calle, cuánto tarda en promedio y si llega a horario (±15 min de lo esperado). Tocá uno para ver solo sus recorridos.</p>
+      <div class="hs-veh-lista">${filasCam.map(([k,g])=>{ const nom=k==="__sin"?"Sin vehículo":nombreCamion(k), reps=[...g.reps];
+        return `<div class="hs-veh-fila ${S.histCam===k?"activo":""}" onclick="S.histCam=S.histCam===decodeURIComponent('${encodeURIComponent(k)}')?'':decodeURIComponent('${encodeURIComponent(k)}');S.histSel=null;render()">
+          <div class="hs-veh-nom"><strong>${escH(nom)}</strong>${g.n?"":`<span class="hs-veh-parado">🅿️ sin uso</span>`}</div>
+          <div class="hs-veh-bar"><i style="width:${g.n/maxCam*100}%"></i></div>
+          <div class="hs-veh-n"><strong>${g.n}</strong><span>recorrido${g.n!==1?"s":""}</span></div>
+          <div class="hs-veh-d"><span>En la calle</span><strong>${g.conT?fmtDuracionMin(g.min):"—"}</strong></div>
+          <div class="hs-veh-d"><span>Promedio</span><strong>${g.conT?fmtDuracionMin(g.min/g.conT):"—"}</strong></div>
+          <div class="hs-veh-d"><span>A horario</span><strong>${g.conEst?Math.round(100*g.aTiempo/g.conEst)+"%":"—"}</strong></div>
+          <div class="hs-veh-reps">${reps.slice(0,3).map(r=>`<span>${escH(r)}</span>`).join("")}${reps.length>3?`<span>+${reps.length-3}</span>`:""}</div>
+        </div>`; }).join("")}</div></div>` : "";
   const graficos=`
     ${sel?detalleRecorridoMetricas(sel.a, sel.x):""}
+    ${cardVehiculos}
     ${faltasHtml}
     <div class="gr-2col">
       <div class="card gr-card"><h3>🕐 A qué hora llegamos a cada sucursal, día por día</h3><p class="ar-sub">Una línea por sucursal (si llegó más de una vez el mismo día, el promedio). Tocá una sucursal abajo para mostrarla u ocultarla; pasá el mouse por un punto para ver la hora.</p>${graficoLlegadasLineas(lista)}</div>
@@ -11911,7 +11952,7 @@ function renderHistoricoRecorridos(){
     return `<div class="card hs-rec">
       <div class="hs-cab" ondblclick="S.histSel='${escH(a.id)}';render();window.scrollTo({top:0,behavior:'smooth'})" onclick="S.histAbiertos=S.histAbiertos||new Set();S.histAbiertos.has('${escH(a.id)}')?S.histAbiertos.delete('${escH(a.id)}'):S.histAbiertos.add('${escH(a.id)}');render()">
         <div><div class="hs-cod">${escH(codigoArmado(a))} <span class="badge">${est[a.estado]||a.estado}</span>${x.auto?` <span class="sk-chip amber">cerró solo</span>`:""}</div>
-          <div class="ar-sub">${_fd(a.fecha||a.createdAt)} · ${escH(a.nombreRep||"sin repartidor")} · ${x.manana===true?"☀️ mañana con pedido":x.manana===false?"🔁 otra salida":""} · ${x.transf} transferencia${x.transf!==1?"s":""}${x.conFoto?"":` · <span style="color:var(--faint)">sin foto del día (estimado recalculado)</span>`}${x.faltas?` · <span style="color:#f05252">${x.faltas} falta${x.faltas!==1?"s":""}</span>`:""}</div></div>
+          <div class="ar-sub">${_fd(a.fecha||a.createdAt)} · ${escH(a.nombreRep||"sin repartidor")}${camDe(a)?` · 🚚 ${escH(nombreCamion(camDe(a)))}`:""} · ${x.manana===true?"☀️ mañana con pedido":x.manana===false?"🔁 otra salida":""} · ${x.transf} transferencia${x.transf!==1?"s":""}${x.conFoto?"":` · <span style="color:var(--faint)">sin foto del día (estimado recalculado)</span>`}${x.faltas?` · <span style="color:#f05252">${x.faltas} falta${x.faltas!==1?"s":""}</span>`:""}</div></div>
         <div class="hs-tiempos">
           <div><span>Salió</span><strong>${x.salida?_hm(x.salida):"—"}</strong></div>
           <div><span>Volvió</span><strong>${x.vuelta?_hm(x.vuelta):"—"}</strong></div>
@@ -12028,7 +12069,7 @@ function detalleRecorridoMetricas(a, x){
   svg+=`</svg>`;
   return `<div class="card hs-det">
     <div class="hs-cab" style="cursor:default"><div><div class="hs-cod">${escH(codigoArmado(a))} <button class="btn btn-ghost btn-sm" onclick="S.histSel=null;render()">✕</button></div>
-      <div class="ar-sub">${_fd(a.fecha||a.createdAt)} · ${escH(a.nombreRep||"—")}${(()=>{ const v=(S.hist?.viajes||[]).find(z=>z.id===a.idViaje), cm=camionDeViaje(v)||camionDeArmado(a); camionesLista(); return cm?` · 🚚 ${escH(nombreCamion(cm))}`:""; })()} · ${x.manana===true?"☀️ mañana con pedido":x.manana===false?"🔁 otra salida":""}</div></div>
+      <div class="ar-sub">${_fd(a.fecha||a.createdAt)} · ${escH(a.nombreRep||"—")}${(()=>{ const cm=camionDeViaje(_viajeHist(a.idViaje))||camionDeArmado(a); camionesLista(); return cm?` · 🚚 ${escH(nombreCamion(cm))}`:""; })()} · ${x.manana===true?"☀️ mañana con pedido":x.manana===false?"🔁 otra salida":""}</div></div>
       <div class="hs-tiempos">
         <div><span>Salió</span><strong>${x.salida?_hm(x.salida):"—"}</strong></div>
         <div><span>Llegó a ${escH(extremosDe(a).fin)}</span><strong>${x.vuelta?_hm(x.vuelta):"—"}</strong></div>
@@ -12265,6 +12306,9 @@ const camionesLista = () => { if(S.camiones===undefined){ S.camiones=null; carga
 const nombreCamion = id => { if(!id) return ""; const c=(S.camiones||[]).find(x=>String(x.id)===String(id)); return c ? (c.vehiculo ? `${c.vehiculo} (${c.id})` : String(c.id)) : String(id); };
 const camionDeArmado = a => a ? (a.camionId || a.camion_id || "") : "";
 const camionDeViaje = v => v ? (v.camionId || v.camion_id || "") : "";
+// El viaje de un recorrido en el histórico (S.hist.viajes puede ser lista, Map o índice por id)
+function _viajeHist(id){ const vs=S.hist&&S.hist.viajes; if(!vs||!id) return null;
+  if(Array.isArray(vs)) return vs.find(z=>z&&z.id===id)||null; if(vs instanceof Map) return vs.get(id)||null; return vs[id]||null; }
 // Logística lo asigna (o lo corrige) en el armado; si ya salió, también en el viaje
 async function asignarCamionArmado(id, cam){
   const a=armadoDe(id); if(!a) return;
