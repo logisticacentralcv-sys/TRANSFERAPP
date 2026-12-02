@@ -1355,7 +1355,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261202-0638";
+const APP_VERSION = "20261202-0851";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2452,6 +2452,7 @@ function renderWidgetFlotaHoy(){
           <div style="font-weight:800;font-size:16px">${escH(codigoViaje(v))} ${activo?"🟡":"✅"}</div>
           <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px">👤 ${escH(v.repartidor||"—")}</div>
           <div style="font-size:13px;margin-top:2px;color:var(--teal);font-weight:600">🕐 Salió de ${escH(extremosDe(hojaDelViaje(v).a).inicio)} a las ${horaCorta(v.horaSalida)}</div>
+          ${(camionDeViaje(v)||camionDeArmado(hojaDelViaje(v).a))?`<div style="font-size:13px;margin-top:2px;color:var(--muted);font-weight:600">🚚 ${escH(nombreCamion(camionDeViaje(v)||camionDeArmado(hojaDelViaje(v).a)))}</div>`:""}
           <div style="font-size:13px;margin-top:4px;color:var(--text)">${estadoTxt}</div>
           ${listaParadas}
         </div>`;
@@ -10789,7 +10790,7 @@ td.n{text-align:center;font-weight:bold;font-size:13px}
 @media screen{body{max-width:200mm;margin:12px auto}}
 </style></head><body>
 <div class="cab"><div><h1>${e(codigoArmado(a))}</h1><div style="font-size:12px">${e(hoy)}</div></div>
-  <div class="d">Repartidor: <b>${e(a.nombreRep||"________________")}</b><br>Sale de <b>${e(ex.inicio)}</b> · vuelve a <b>${e(ex.fin)}</b></div></div>
+  <div class="d">Repartidor: <b>${e(a.nombreRep||"________________")}</b><br>Vehículo: <b>${e(nombreCamion(camionDeArmado(a))||"________________")}</b><br>Sale de <b>${e(ex.inicio)}</b> · vuelve a <b>${e(ex.fin)}</b></div></div>
 ${salen.length?caja(`🏭 Cargá en ${e(ex.inicio)}`, salen, "salir"):""}
 <table><colgroup><col style="width:5%"><col style="width:19%"><col style="width:31%"><col style="width:31%"><col style="width:14%"></colgroup>
 <thead><tr><th>#</th><th>Parada</th><th>Dejás</th><th>Retirás</th><th>Firma</th></tr></thead><tbody>${filas||`<tr><td colspan="5">Sin paradas</td></tr>`}</tbody></table>
@@ -12027,7 +12028,7 @@ function detalleRecorridoMetricas(a, x){
   svg+=`</svg>`;
   return `<div class="card hs-det">
     <div class="hs-cab" style="cursor:default"><div><div class="hs-cod">${escH(codigoArmado(a))} <button class="btn btn-ghost btn-sm" onclick="S.histSel=null;render()">✕</button></div>
-      <div class="ar-sub">${_fd(a.fecha||a.createdAt)} · ${escH(a.nombreRep||"—")} · ${x.manana===true?"☀️ mañana con pedido":x.manana===false?"🔁 otra salida":""}</div></div>
+      <div class="ar-sub">${_fd(a.fecha||a.createdAt)} · ${escH(a.nombreRep||"—")}${(()=>{ const v=(S.hist?.viajes||[]).find(z=>z.id===a.idViaje), cm=camionDeViaje(v)||camionDeArmado(a); camionesLista(); return cm?` · 🚚 ${escH(nombreCamion(cm))}`:""; })()} · ${x.manana===true?"☀️ mañana con pedido":x.manana===false?"🔁 otra salida":""}</div></div>
       <div class="hs-tiempos">
         <div><span>Salió</span><strong>${x.salida?_hm(x.salida):"—"}</strong></div>
         <div><span>Llegó a ${escH(extremosDe(a).fin)}</span><strong>${x.vuelta?_hm(x.vuelta):"—"}</strong></div>
@@ -12162,6 +12163,7 @@ function renderArmarDelDia(){
         return `<div class="ar-ruta-ed">
           <label>🚩 Sale de <select onchange="setExtremo('${escH(a.id)}','inicio',this.value)">${BASES_RECORRIDO.map(b=>`<option ${normNotif(ex.inicio)===normNotif(b)?"selected":""}>${b}</option>`).join("")}</select></label>
           <label>🏁 Vuelve a <select onchange="setExtremo('${escH(a.id)}','fin',this.value)">${BASES_RECORRIDO.map(b=>`<option ${normNotif(ex.fin)===normNotif(b)?"selected":""}>${b}</option>`).join("")}</select></label>
+          ${camionesLista().length?`<label>🚚 Vehículo <select onchange="asignarCamionArmado('${escH(a.id)}',this.value)"><option value="">— Lo elige al salir —</option>${camionesLista().map(cm=>`<option value="${escH(cm.id)}" ${String(camionDeArmado(a))===String(cm.id)?"selected":""}>${escH(cm.vehiculo?`${cm.vehiculo} (${cm.id})`:cm.id)}</option>`).join("")}</select></label>`:""}
           <span class="ar-add"><select id="ar-add-parada"><option value="">+ Agregar parada…</option>${puntos.map(x=>`<option>${escH(x)}</option>`).join("")}<option value="__dir">📍 Otra dirección (buscarla)…</option></select>
             <button class="btn btn-teal btn-sm" onclick="onAgregarParadaArmado('${escH(a.id)}')">Agregar</button></span>
           ${prev?`<button class="btn btn-ghost btn-sm" onclick="copiarParadasUltimo('${escH(a.id)}')">📋 Copiar paradas de ${escH(codigoArmado(prev))}</button>`:plantilla?`<button class="btn btn-ghost btn-sm" onclick="copiarParadasUltimo('${escH(a.id)}')">📋 Usar las paradas habituales de ${escH(a.recorrido)}</button>`:""}
@@ -12253,7 +12255,28 @@ async function confirmarBorrarArmado(){
 }
 
 // ── QR: tomar un recorrido armado en Fábrica ──
+// ═══ Vehículo con el que sale cada recorrido (lista de flota_camiones) ═══
+async function cargarCamiones(){
+  if(S._camCargando) return; S._camCargando=true;
+  try{ const { data } = await sb.from("flota_camiones").select("*"); S.camiones=(data||[]).filter(c=>c && c.id && c.disponible!==false); }catch(e){ S.camiones=S.camiones||[]; }
+  S._camCargando=false;
+}
+const camionesLista = () => { if(S.camiones===undefined){ S.camiones=null; cargarCamiones().then(()=>render()); } return S.camiones||[]; };
+const nombreCamion = id => { if(!id) return ""; const c=(S.camiones||[]).find(x=>String(x.id)===String(id)); return c ? (c.vehiculo ? `${c.vehiculo} (${c.id})` : String(c.id)) : String(id); };
+const camionDeArmado = a => a ? (a.camionId || a.camion_id || "") : "";
+const camionDeViaje = v => v ? (v.camionId || v.camion_id || "") : "";
+// Logística lo asigna (o lo corrige) en el armado; si ya salió, también en el viaje
+async function asignarCamionArmado(id, cam){
+  const a=armadoDe(id); if(!a) return;
+  const ok=await guardarArmadoCampos(id,{camion_id:cam||null});
+  if(ok){ a.camionId=cam||null; if(a.idViaje) await sb.from("flota_viajes").update({camion_id:cam||null}).eq("id",a.idViaje); toast(cam?`🚚 ${codigoArmado(a)}: ${nombreCamion(cam)}`:"🚚 Sin vehículo asignado"); }
+}
 async function qrTomarArmado(id){
+  // el vehículo: el que eligió, o el que le asignó Logística; si hay vehículos cargados, es obligatorio
+  { const ee=S.estoyEn, aa=armadoDe(arguments[0]), cams=(S.camiones||[]);
+    if(ee && !ee.camionId && aa && camionDeArmado(aa)) ee.camionId=camionDeArmado(aa);
+    if(ee && cams.length && !ee.camionId){ ee.err="Elegí en qué vehículo salís."; render(); return; } }
+  const cam=(S.estoyEn&&S.estoyEn.camionId)||"";
   const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||e.loading||!yo) return;
   const a=armadoDe(id); if(!a) return;
   e.loading=true; e.err=""; renderNow();
@@ -12265,6 +12288,12 @@ async function qrTomarArmado(id){
   e.recSel=a.recorrido; e.loading=false;
   await qrIniciarViaje();
   if(!e.viaje){ await sb.from("recorridos_armados").update({estado:"PREPARADO",dni_rep:null,nombre_rep:null,tomado_at:null}).eq("id",id); await cargarArmados(); render(); return; }
+  // 3) el vehículo con el que sale (aparte: si falta la columna, la salida igual queda)
+  if(cam){
+    try{ await sb.from("flota_viajes").update({camion_id:cam}).eq("id",e.viaje.id); e.viaje.camion_id=cam; }catch(x){}
+    try{ await sb.from("recorridos_armados").update({camion_id:cam}).eq("id",id); }catch(x){}
+    try{ localStorage.setItem("tl_ult_camion_"+_dniLimpio(yo.dni), cam); }catch(x){}
+  }
   await sb.from("recorridos_armados").update({id_viaje:e.viaje.id}).eq("id",id);
   await cargarArmados(); e.armado=armadoDe(id); render();
   guardarFotoDelDia(id, e.viaje.hora_salida||new Date().toISOString());
@@ -12468,6 +12497,12 @@ function renderEstoyEn(){
       ${e.conCompa?`<input id="qr-acomp" class="inp" style="margin-top:10px" type="password" inputmode="numeric" autocomplete="off" placeholder="DNI o código de tu compañero" value="${escH(e.dni2||"")}" oninput="S.estoyEn.dni2=this.value"/>
         <div class="ar-sub" style="margin-top:4px">Así lo que le entreguen a cualquiera de los dos queda en el mismo recorrido.</div>`:""}
     </div>
+    ${(()=>{ const cams=camionesLista(); if(!cams.length) return "";
+      if(e.camionId===undefined){ try{ e.camionId=localStorage.getItem("tl_ult_camion_"+_dniLimpio(S.miIdentidadRep?.dni))||""; }catch(x){ e.camionId=""; } if(e.camionId && !cams.some(c=>String(c.id)===e.camionId)) e.camionId=""; }
+      return `<div class="card qr-acomp-card">
+        <div class="qr-iniciar-tit" style="font-size:16px">🚚 ¿En qué vehículo salís?</div>
+        <div class="qr-acomp-btns">${cams.map(cm=>`<button class="btn btn-md ${String(e.camionId)===String(cm.id)?"btn-teal":"btn-ghost"}" onclick="S.estoyEn.camionId=decodeURIComponent('${encodeURIComponent(cm.id)}');render()">${escH(cm.vehiculo||cm.id)}${cm.vehiculo?`<small style="opacity:.7;margin-left:4px">${escH(cm.id)}</small>`:""}</button>`).join("")}</div>
+      </div>`; })()}
     <div class="card qr-iniciar">
       <div class="qr-iniciar-tit">🚛 Elegí tu recorrido</div>
       ${!prep.length?`<p style="color:#fbbf24;font-size:15px;line-height:1.5">No hay recorridos preparados todavía. Pedile a Logística que arme el tuyo y volvé a escanear.</p>
