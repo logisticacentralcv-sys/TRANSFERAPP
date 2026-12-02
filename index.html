@@ -1355,7 +1355,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261130-0644";
+const APP_VERSION = "20261202-0638";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2303,12 +2303,27 @@ function tiempoDescarga(recorrido, sucursal){
 // Solo si el viaje no tiene recorrido armado se usa la hoja de ruta vieja por nombre.
 function hojaDelViaje(v){
   if(S.armados===undefined){ S.armados=null; cargarArmados().then(()=>render()).catch(()=>{}); }
-  const a=(S.armados||[]).find(x=>x.idViaje===v.id) || null;
+  let a=(S.armados||[]).find(x=>x.idViaje===v.id) || null;
+  // si el viaje no quedó vinculado (ej. se inició desde otra app), se usa el recorrido de HOY con ese nombre y su orden armado
+  if(!a){
+    const hoy=fechaHoyArg(), mismos=(S.armados||[]).filter(x=>normNotif(x.recorrido)===normNotif(v.recorrido) && String(x.fecha||"").slice(0,10)===hoy && !["CANCELADO"].includes(x.estado));
+    a = mismos.find(x=>x.estado==="EN_CURSO" && !x.idViaje) || mismos.find(x=>x.estado==="PREPARADO") || mismos.find(x=>x.estado==="EN_CURSO") || null;
+  }
   if(a) return {a, paradas:paradasArmado(a, transfDelArmado(a))};
   const hoja=(S.flotaTiemposViaje||[]).filter(p=>normNotif(p.recorrido)===normNotif(v.recorrido)).sort((x,y)=>x.orden_parada-y.orden_parada);
   return {a:null, paradas:hoja.map(p=>({nombre:p.sucursal}))};
 }
-const codigoViaje = v => { const a=(S.armados||[]).find(x=>x.idViaje===v.id); return a?codigoArmado(a):v.recorrido; };
+const codigoViaje = v => { const a=(S.armados||[]).find(x=>x.idViaje===v.id) || hojaDelViaje(v).a; return a?codigoArmado(a):v.recorrido; };
+// Fecha de hoy en Argentina (AAAA-MM-DD)
+function fechaHoyArg(){ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date()); }catch(e){ return new Date().toISOString().slice(0,10); } }
+// Los recorridos se actualizan solos (cada minuto y al volver a la app): si Logística cambia el orden, se ve en todos lados
+function _refrescarArmados(){
+  if(!S.user || S.view!=="app" || _arrP || document.hidden) return;
+  if(!["logistica","admin","repartidor","recepcionista","sucursal","planificacion"].includes(S.user.rol)) return;
+  cargarArmados().then(()=>{ if(!_arrP) render(); }).catch(()=>{});
+}
+setInterval(_refrescarArmados, 60000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) _refrescarArmados(); });
 function calcularParadasConEta(v, info){
   if(Array.isArray(info)) info={a:null, paradas:info.map(p=>({nombre:p.sucursal}))};   // compatibilidad
   const a=info.a, ex=a?extremosDe(a):{inicio:"Fábrica", fin:"Fábrica"}, manana=a?esSalidaManana(a):true;
