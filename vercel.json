@@ -2,6 +2,9 @@
   "functions": {
     "api/agregar-punto-matriz.js": {
       "maxDuration": 30
+    },
+    "api/ubicar-direcciones.js": {
+      "maxDuration": 30
     }
   }
 }

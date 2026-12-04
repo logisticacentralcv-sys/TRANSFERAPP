@@ -1446,6 +1446,8 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .ar-mapa-cab .rs-chev{font-size:12px;color:var(--muted);font-weight:600}
 .ar-mapa{height:300px;background:#0f1522}
 .ar-mapa-sin{font-size:12px;color:var(--faint);padding:8px 14px}
+.ar-mapa-avi{color:var(--amber,#f5b544);padding-top:0}
+.ar-mapa .tl-oscuro{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}
 .ar-mapa-err{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:13px}
 .mk-wrap{background:none;border:0}
 .mk{height:28px;min-width:28px;padding:0 6px;border-radius:14px;background:#2de0c4;color:#032;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #0b1120;box-shadow:0 2px 8px rgba(0,0,0,.5);font-family:var(--font);white-space:nowrap}
@@ -1480,7 +1482,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261204-0858";
+const APP_VERSION = "20261204-1006";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -5679,22 +5681,47 @@ function cargarLeaflet(){
   });
   return _leafletProm;
 }
-// Coordenadas de sucursales (tabla sucursales) y de direcciones buscadas (flota_direcciones)
+// Coordenadas de sucursales (tabla sucursales) y de los puntos de Flota (flota_direcciones).
+// Las direcciones de Flota que todavía no tienen lat/lon se ubican una vez con Google
+// (/api/ubicar-direcciones) y quedan guardadas.
+const _claveMapa = n => {
+  let k=normNotif(n==="FABRICA"?"Fábrica":n).replace(/\s+market$/,"");
+  if(/^feria\b/.test(k)) k="feria";                                   // "FERIA PASEO SUR" = Feria
+  if(k==="tesoreria" || (k!=="fabrica" && typeof esAreaDeFabrica==="function" && esAreaDeFabrica(n))) k="fabrica";  // están en Fábrica
+  return k;
+};
 async function cargarCoordsMapa(){
   if(S._coordsMapaCargando) return; S._coordsMapaCargando=true;
-  const m={};
-  try{ const { data } = await sb.from("flota_direcciones").select("nombre,lat,lon"); (data||[]).forEach(x=>{ if(x&&x.lat!=null&&x.lon!=null) m[normNotif(x.nombre)]={lat:+x.lat,lon:+x.lon}; }); }catch(e){}
-  try{ const { data } = await sb.from("sucursales").select("nombre,lat,lon"); (data||[]).forEach(x=>{ if(x&&x.lat!=null&&x.lon!=null&&x.lat!=="") m[normNotif(x.nombre)]={lat:+x.lat,lon:+x.lon}; }); }catch(e){}
+  const m={}, poner=(n,lat,lon)=>{ if(lat==null||lon==null||lat===""||lon==="") return; const la=+lat, lo=+lon;
+    if(!isFinite(la)||!isFinite(lo)||(!la&&!lo)) return; m[_claveMapa(n)]={lat:la,lon:lo}; };
+  let faltan=0;
+  try{ const { data } = await sb.from("flota_direcciones").select("nombre,direccion,lat,lon");
+    (data||[]).forEach(x=>{ if(!x) return; if(x.lat==null||x.lon==null||x.lat===""){ if(x.direccion) faltan++; } else poner(x.nombre,x.lat,x.lon); }); }catch(e){}
+  try{ const { data } = await sb.from("sucursales").select("nombre,lat,lon"); (data||[]).forEach(x=>{ if(x) poner(x.nombre,x.lat,x.lon); }); }catch(e){}
   S.coordsMapa=m; S._coordsMapaCargando=false;
+  if(faltan && !S._ubicarPedido){
+    S._ubicarPedido=true; S.ubicandoMapa=true; S.ubicarMapaError="";
+    if(document.getElementById("ar-mapa")) render();
+    try{
+      const r=await fetch("/api/ubicar-direcciones",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok){
+        (j.ubicadas||[]).forEach(u=>{ if(!m[_claveMapa(u.nombre)]) poner(u.nombre,u.lat,u.lon); });
+        S.ubicarMapaError=(j.fallidas||[]).length?`Google no encontró la dirección de: ${j.fallidas.map(f=>f.nombre).join(", ")}`:"";
+      } else S.ubicarMapaError=j.error||"No se pudieron ubicar las direcciones en el mapa.";
+    }catch(e){ S.ubicarMapaError="No se pudieron ubicar las direcciones en el mapa."; }
+    S.ubicandoMapa=false; S.coordsMapa={...m};
+  }
   if(document.getElementById("ar-mapa")) render();
 }
-const _coordDe = n => { const c=S.coordsMapa||{}, k=normNotif(n==="FABRICA"?"Fábrica":n); return c[k] || (_esDeposito(n)?Object.entries(c).find(([x])=>x.startsWith("deposito"))?.[1]:null) || null; };
+const _coordDe = n => { if(!n) return null; const c=S.coordsMapa||{}, k=_claveMapa(n);
+  return c[k] || (_esDeposito(n)?Object.entries(c).find(([x])=>x.startsWith("deposito"))?.[1]:null) || null; };
 // Puntos del recorrido en orden: salida, paradas, vuelta (y las que no tienen ubicación)
 function puntosMapaArmado(a){
   if(S.coordsMapa===undefined){ S.coordsMapa=null; cargarCoordsMapa(); }
   const ex=extremosDe(a), ps=paradasArmado(a, transfDelArmado(a)), pts=[], sin=[];
   const ini=_coordDe(ex.inicio); if(ini) pts.push({...ini, tipo:"base", nombre:ex.inicio, et:"Salida"}); else sin.push(ex.inicio);
-  ps.forEach((p,i)=>{ const nom=p.libre?(p.obs||"Otra dirección"):p.nombre, c=p.libre?null:_coordDe(p.nombre);
+  ps.forEach((p,i)=>{ const nom=p.libre?(p.obs||"Otra dirección"):p.nombre, c=p.libre?_coordDe(p.obs):_coordDe(p.nombre);
     if(c) pts.push({...c, tipo:"par", n:i+1, nombre:nom, dj:(p.dj||[]).length, rt:(p.rt||[]).length, repetida:!!p.repetida}); else sin.push(`${i+1}. ${nom}`); });
   const fin=_coordDe(ex.fin); if(fin) pts.push({...fin, tipo:"base", nombre:ex.fin, et:"Vuelta"});
   return {pts, sin};
@@ -5706,7 +5733,9 @@ function mapaArmadoHtml(a){
   return `<div class="ar-mapa-card">
     <button class="ar-mapa-cab" onclick="S.mapaArmadoOculto=true;render()"><span>🗺️ Mapa del recorrido</span><span class="rs-chev">▲ Ocultar</span></button>
     <div id="ar-mapa" class="ar-mapa" data-armado="${escH(a.id)}"></div>
-    ${sin.length?`<div class="ar-mapa-sin">Sin ubicación cargada: ${sin.map(escH).join(" · ")}</div>`:""}
+    ${S.ubicandoMapa||S.coordsMapa===null?`<div class="ar-mapa-sin">📍 Ubicando las sucursales en el mapa…</div>`
+      :sin.length?`<div class="ar-mapa-sin">Sin ubicación: ${sin.map(escH).join(" · ")}</div>`:""}
+    ${S.ubicarMapaError&&!S.ubicandoMapa?`<div class="ar-mapa-sin ar-mapa-avi">⚠️ ${escH(S.ubicarMapaError)}</div>`:""}
   </div>`;
 }
 async function actualizarMapaArmado(){
@@ -5718,8 +5747,8 @@ async function actualizarMapaArmado(){
   if(!_mapaL || _mapaL.getContainer()!==el){
     if(_mapaL){ try{ _mapaL.remove(); }catch(e){} }
     _mapaL=L.map(el,{zoomControl:true, attributionControl:true, scrollWheelZoom:false});
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{subdomains:"abcd", maxZoom:19,
-      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(_mapaL);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19, className:"tl-oscuro",
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(_mapaL);
     _mapaL.setView([-38.0,-57.55],12); _mapaKey="";
   }
   const {pts}=puntosMapaArmado(a);
