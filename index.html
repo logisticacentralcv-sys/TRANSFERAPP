@@ -1345,6 +1345,117 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .hs-veh-reps{display:flex;flex-wrap:wrap;gap:4px}.hs-veh-reps span{font-size:11.5px;background:var(--s1);border:1px solid var(--border2);border-radius:999px;padding:1px 7px}
 @media(max-width:900px){ .hs-veh-fila{grid-template-columns:1fr 70px;row-gap:6px} .hs-veh-bar{grid-column:1/-1} .hs-veh-d,.hs-veh-reps{grid-column:auto} }
 
+
+/* ═══ Nueva transferencia ═══ */
+.nf{display:flex;flex-direction:column;gap:12px}
+.nf-sec{background:var(--s2);border:1px solid var(--border2);border-radius:14px;padding:14px}
+.nf-tit{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin-bottom:10px}
+.nf-tit span{width:22px;height:22px;border-radius:50%;background:var(--teal);color:#032;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.nf-tit small{font-weight:400;color:var(--faint);font-size:12px}
+.nf-ruta{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start}
+.nf-ruta>*{min-width:0}
+.nf-flecha{align-self:center;margin-top:20px;font-size:20px;color:var(--teal);font-weight:700}
+.nf-lbl{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.nf-ayuda{font-size:11.5px;color:var(--faint);margin-top:4px}
+.cb{position:relative}
+.cb-box{display:flex;align-items:center;gap:8px;background:var(--s1);border:1.5px solid var(--border2);border-radius:12px;padding:0 6px 0 12px;min-height:48px;transition:border-color .15s, box-shadow .15s}
+.cb-box:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px #2de0c422}
+.cb.ok .cb-box{border-color:#2ecc7a88}
+.cb.err .cb-box{border-color:#f05252;box-shadow:0 0 0 3px #f0525218}
+.cb-ico{font-size:17px;flex:none}
+.cb-inp{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);font-family:var(--font);font-size:15.5px;font-weight:600;padding:12px 0}
+.cb-inp::placeholder{color:var(--faint);font-weight:400}
+.cb-fijo{font-size:15.5px;font-weight:600;padding:12px 0}
+.cb.fijo .cb-box{opacity:.85}
+.cb-x{background:none;border:0;color:var(--faint);font-size:13px;width:30px;height:30px;border-radius:8px;cursor:pointer;flex:none}
+.cb-x:hover{background:var(--s2);color:var(--text)}
+.cb:not(.ok) .cb-x{visibility:hidden}
+.cb-lista{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:50;background:var(--s1);border:1px solid var(--border2);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.45);max-height:280px;overflow:auto;padding:6px}
+.cb-grupo{font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px 4px}
+.cb-op{display:flex;align-items:center;gap:10px;padding:10px;border-radius:9px;cursor:pointer;font-size:14.5px}
+.cb-op b{color:var(--teal);font-weight:700}
+.cb-op.act,.cb-op:hover{background:var(--s2)}
+.cb-op-ico{width:20px;text-align:center;flex:none}
+.cb-vacio{padding:12px;font-size:13.5px;color:var(--muted)}.cb-vacio span{font-size:12.5px;color:var(--faint)}
+.cb-msg{font-size:12px;color:#fca5a5;min-height:0;margin-top:4px}
+.nf-otra{margin-top:12px;background:#f5a62314;border:1px solid #f5a62344;border-radius:12px;padding:12px 14px;font-size:13px}
+.nf-dir-fila{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.nf-dir-fila .inp{flex:1 1 160px;margin:0}
+.nf .retiro-nota{margin-top:10px}
+.nf-desc{font-size:15px}
+.nf-cant{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.nf-step{display:flex;align-items:center;background:var(--s1);border:1.5px solid var(--border2);border-radius:12px;overflow:hidden;flex:none}
+.nf-step.err{border-color:#f05252}
+.nf-step button{width:44px;height:46px;background:none;border:0;color:var(--text);font-size:20px;cursor:pointer}
+.nf-step button:active{background:var(--s2)}
+.nf-step input{width:64px;height:46px;background:none;border:0;outline:0;text-align:center;color:var(--text);font-family:var(--mono);font-size:18px;font-weight:700;-moz-appearance:textfield}
+.nf-step input::-webkit-outer-spin-button,.nf-step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.nf-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nf-chip{background:var(--s1);border:1px solid var(--border2);color:var(--muted);border-radius:999px;padding:8px 14px;font-family:var(--font);font-size:13.5px;font-weight:600;cursor:pointer;min-height:38px}
+.nf-chip.on{background:#2de0c41f;border-color:var(--teal);color:var(--teal)}
+.nf-fecha{width:auto;margin:0;min-height:38px}
+.nf-adj{display:flex;align-items:center;justify-content:center;margin-top:10px;border:1.5px dashed var(--border2);border-radius:12px;padding:12px;font-size:13.5px;color:var(--muted);cursor:pointer}
+.nf-adj:hover{border-color:var(--teal);color:var(--text)}.nf-adj input{display:none}
+.nf-pie{display:flex;flex-direction:column;gap:10px}
+.nf-nota{font-size:12.5px;color:var(--muted);text-align:center}
+.nf-btns{display:flex;gap:10px}.nf-btns .btn{flex:1;justify-content:center;min-height:48px}
+@media(max-width:560px){
+  .nf-ruta{grid-template-columns:1fr} .nf-flecha{margin:-4px 0;justify-self:center;transform:rotate(90deg)}
+  .nf-sec{padding:12px} .nf-btns{flex-direction:column-reverse}
+}
+
+
+/* ═══ Entregar al repartidor (pensado para el celular) ═══ */
+.er2{display:flex;flex-direction:column;gap:10px}
+.er2-paso1{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:6px 0 4px}
+.er2-ico{font-size:40px}
+.er2-paso1 p{margin:0;font-size:15px;font-weight:600}.er2-paso1 p span{font-weight:400;font-size:13px;color:var(--muted)}
+.er2-dni{font-size:28px!important;text-align:center;letter-spacing:.25em;font-family:var(--mono);min-height:58px;max-width:320px}
+.er2-cab{display:flex;align-items:center;gap:12px;background:var(--s2);border:1px solid var(--border2);border-radius:14px;padding:12px 14px}
+.er2-av{width:42px;height:42px;border-radius:50%;background:#2de0c41f;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.er2-cab strong{display:block;font-size:16px}.er2-cab span{font-size:13px;color:var(--muted)}.er2-cab em{font-style:normal;color:#fbbf24}
+.er2-busq{margin:0}
+.er2-lista{display:flex;flex-direction:column;gap:8px}
+.er2-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.er2-sec b{color:var(--text);margin-left:2px}
+.er2-todas{background:none;border:0;color:var(--teal);font-family:var(--font);font-size:12.5px;font-weight:700;cursor:pointer;padding:6px 2px;text-transform:none;letter-spacing:0}
+.er2-card{display:flex;align-items:center;gap:12px;background:var(--s2);border:1.5px solid var(--border2);border-radius:14px;padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s, background .15s}
+.er2-card input{position:absolute;opacity:0;pointer-events:none}
+.er2-card.on{border-color:var(--teal);background:#2de0c40f}
+.er2-check{width:28px;height:28px;border-radius:50%;border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;font-weight:800;color:#032;flex:none}
+.er2-card.on .er2-check{background:var(--teal);border-color:var(--teal)}
+.er2-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.er2-dest{font-size:16px;font-weight:700}
+.er2-desc{font-size:14px;color:var(--text);overflow-wrap:anywhere}
+.er2-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.er2-pie{position:sticky;bottom:-20px;margin:4px -20px -20px;padding:12px 20px 16px;background:var(--s1);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.er2-pie .btn{width:100%;justify-content:center;min-height:50px}
+.er2-ok{font-size:16px!important}
+@media(max-width:560px){
+  .modal-bg:has(.er2){padding:0;align-items:stretch}
+  .modal-box:has(.er2){max-height:100dvh;height:100dvh;border-radius:0;border:0}
+  .modal-box:has(.er2) .modal-body{padding:16px}
+  .modal-box:has(.er2) .er2{min-height:calc(100dvh - 90px)}
+  .modal-box:has(.er2) .er2-lista{flex:1}
+  .er2-pie{bottom:-16px;margin:4px -16px -16px;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+}
+
+
+/* ═══ Mapa del recorrido ═══ */
+.ar-mapa-card{background:var(--s2);border:1px solid var(--border2);border-radius:14px;overflow:hidden;margin:0 0 12px}
+.ar-mapa-cab{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--text);font-family:var(--font);font-weight:700;font-size:14px;padding:10px 14px;cursor:pointer}
+.ar-mapa-cab .rs-chev{font-size:12px;color:var(--muted);font-weight:600}
+.ar-mapa{height:300px;background:#0f1522}
+.ar-mapa-sin{font-size:12px;color:var(--faint);padding:8px 14px}
+.ar-mapa-err{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:13px}
+.mk-wrap{background:none;border:0}
+.mk{height:28px;min-width:28px;padding:0 6px;border-radius:14px;background:#2de0c4;color:#032;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #0b1120;box-shadow:0 2px 8px rgba(0,0,0,.5);font-family:var(--font);white-space:nowrap}
+.mk.mk-rep{background:#f5a623}
+.mk.mk-base{background:#fff;font-size:15px;padding:0}
+.leaflet-container{font-family:var(--font)}
+.leaflet-tooltip{background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:8px;font-size:12.5px}
+.leaflet-tooltip-top:before{border-top-color:#334155}
+@media(max-width:600px){ .ar-mapa{height:240px} }
+
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
@@ -1369,7 +1480,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261202-0947";
+const APP_VERSION = "20261204-0858";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2332,7 +2443,7 @@ const codigoViaje = v => { const a=(S.armados||[]).find(x=>x.idViaje===v.id) || 
 function fechaHoyArg(){ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date()); }catch(e){ return new Date().toISOString().slice(0,10); } }
 // Los recorridos se actualizan solos (cada minuto y al volver a la app): si Logística cambia el orden, se ve en todos lados
 function _refrescarArmados(){
-  if(!S.user || S.view!=="app" || _arrP || document.hidden) return;
+  if(!S.user || S.view!=="app" || _arrP || document.hidden || S.modal) return;   // con una ventana abierta no se redibuja (no se pierde lo que están escribiendo)
   if(!["logistica","admin","repartidor","recepcionista","sucursal","planificacion"].includes(S.user.rol)) return;
   cargarArmados().then(()=>{ if(!_arrP) render(); }).catch(()=>{});
 }
@@ -5556,6 +5667,81 @@ let _ultimoHTMLModal = ""; // último modal+lightbox pintado
 // nodos que realmente cambiaron — el resto de la pantalla ni se entera.
 // Fondo y modal siguen en contenedores separados (ver fix anterior),
 // así que un cambio en uno nunca repinta el otro.
+// ═══ 🗺️ Mapa del recorrido en el armado (Leaflet + OpenStreetMap; se actualiza al reordenar) ═══
+let _mapaL=null, _mapaCapa=null, _mapaKey="", _leafletProm=null;
+function cargarLeaflet(){
+  if(window.L) return Promise.resolve(true);
+  if(_leafletProm) return _leafletProm;
+  _leafletProm=new Promise(res=>{
+    const css=document.createElement("link"); css.rel="stylesheet"; css.href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"; document.head.appendChild(css);
+    const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
+    s.onload=()=>res(!!window.L); s.onerror=()=>{ _leafletProm=null; res(false); }; document.head.appendChild(s);
+  });
+  return _leafletProm;
+}
+// Coordenadas de sucursales (tabla sucursales) y de direcciones buscadas (flota_direcciones)
+async function cargarCoordsMapa(){
+  if(S._coordsMapaCargando) return; S._coordsMapaCargando=true;
+  const m={};
+  try{ const { data } = await sb.from("flota_direcciones").select("nombre,lat,lon"); (data||[]).forEach(x=>{ if(x&&x.lat!=null&&x.lon!=null) m[normNotif(x.nombre)]={lat:+x.lat,lon:+x.lon}; }); }catch(e){}
+  try{ const { data } = await sb.from("sucursales").select("nombre,lat,lon"); (data||[]).forEach(x=>{ if(x&&x.lat!=null&&x.lon!=null&&x.lat!=="") m[normNotif(x.nombre)]={lat:+x.lat,lon:+x.lon}; }); }catch(e){}
+  S.coordsMapa=m; S._coordsMapaCargando=false;
+  if(document.getElementById("ar-mapa")) render();
+}
+const _coordDe = n => { const c=S.coordsMapa||{}, k=normNotif(n==="FABRICA"?"Fábrica":n); return c[k] || (_esDeposito(n)?Object.entries(c).find(([x])=>x.startsWith("deposito"))?.[1]:null) || null; };
+// Puntos del recorrido en orden: salida, paradas, vuelta (y las que no tienen ubicación)
+function puntosMapaArmado(a){
+  if(S.coordsMapa===undefined){ S.coordsMapa=null; cargarCoordsMapa(); }
+  const ex=extremosDe(a), ps=paradasArmado(a, transfDelArmado(a)), pts=[], sin=[];
+  const ini=_coordDe(ex.inicio); if(ini) pts.push({...ini, tipo:"base", nombre:ex.inicio, et:"Salida"}); else sin.push(ex.inicio);
+  ps.forEach((p,i)=>{ const nom=p.libre?(p.obs||"Otra dirección"):p.nombre, c=p.libre?null:_coordDe(p.nombre);
+    if(c) pts.push({...c, tipo:"par", n:i+1, nombre:nom, dj:(p.dj||[]).length, rt:(p.rt||[]).length, repetida:!!p.repetida}); else sin.push(`${i+1}. ${nom}`); });
+  const fin=_coordDe(ex.fin); if(fin) pts.push({...fin, tipo:"base", nombre:ex.fin, et:"Vuelta"});
+  return {pts, sin};
+}
+function mapaArmadoHtml(a){
+  if(S.mapaArmadoOculto) return `<div class="ar-mapa-card cerrado"><button class="ar-mapa-cab" onclick="S.mapaArmadoOculto=false;render()"><span>🗺️ Mapa del recorrido</span><span class="rs-chev">▼ Mostrar</span></button></div>`;
+  if(S.coordsMapa===undefined){ S.coordsMapa=null; cargarCoordsMapa(); }   // ubicaciones de sucursales y direcciones
+  const {sin}=S.coordsMapa?puntosMapaArmado(a):{sin:[]};
+  return `<div class="ar-mapa-card">
+    <button class="ar-mapa-cab" onclick="S.mapaArmadoOculto=true;render()"><span>🗺️ Mapa del recorrido</span><span class="rs-chev">▲ Ocultar</span></button>
+    <div id="ar-mapa" class="ar-mapa" data-armado="${escH(a.id)}"></div>
+    ${sin.length?`<div class="ar-mapa-sin">Sin ubicación cargada: ${sin.map(escH).join(" · ")}</div>`:""}
+  </div>`;
+}
+async function actualizarMapaArmado(){
+  const el=document.getElementById("ar-mapa"); if(!el) return;
+  const a=armadoDe(el.dataset.armado); if(!a) return;
+  if(!(await cargarLeaflet())){ el.innerHTML=`<div class="ar-mapa-err">No se pudo cargar el mapa.</div>`; return; }
+  if(!S.coordsMapa) return;   // se dibuja cuando llegan las ubicaciones
+  const L=window.L;
+  if(!_mapaL || _mapaL.getContainer()!==el){
+    if(_mapaL){ try{ _mapaL.remove(); }catch(e){} }
+    _mapaL=L.map(el,{zoomControl:true, attributionControl:true, scrollWheelZoom:false});
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{subdomains:"abcd", maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(_mapaL);
+    _mapaL.setView([-38.0,-57.55],12); _mapaKey="";
+  }
+  const {pts}=puntosMapaArmado(a);
+  if(_mapaCapa){ _mapaCapa.remove(); }
+  _mapaCapa=L.layerGroup().addTo(_mapaL);
+  if(pts.length>1) L.polyline(pts.map(p=>[p.lat,p.lon]),{color:"#2de0c4", weight:3, opacity:.85, dashArray:"7 7"}).addTo(_mapaCapa);
+  // un marcador por lugar (si se pasa dos veces, los dos números juntos)
+  const porLugar=new Map();
+  pts.forEach(p=>{ const k=p.lat.toFixed(5)+","+p.lon.toFixed(5); if(!porLugar.has(k)) porLugar.set(k,{...p, ns:[], ets:[], dj:0, rt:0}); const g=porLugar.get(k);
+    if(p.tipo==="par"){ g.ns.push(p.n); g.dj+=p.dj; g.rt+=p.rt; g.tipo="par"; g.nombre=p.nombre; } else g.ets.push(p.et); });
+  porLugar.forEach(g=>{
+    const base=g.tipo!=="par", txt=base?(normNotif(g.nombre).startsWith("deposito")?"🏬":"🏭"):g.ns.join("·");
+    const html=`<div class="mk ${base?"mk-base":""} ${!base&&g.ns.length>1?"mk-rep":""}">${txt}</div>`;
+    const w=base?30:Math.max(28, 12+String(txt).length*8);
+    const m=L.marker([g.lat,g.lon],{icon:L.divIcon({className:"mk-wrap", html, iconSize:[w,28], iconAnchor:[w/2,14]})}).addTo(_mapaCapa);
+    m.bindTooltip(`<strong>${escH(g.nombre)}</strong>${base?`<br>${g.ets.join(" y ")}`:`<br>${g.dj?`deja ${g.dj}`:""}${g.dj&&g.rt?" · ":""}${g.rt?`retira ${g.rt}`:""}${!g.dj&&!g.rt?"sin transferencias":""}`}`,{direction:"top", offset:[0,-12]});
+  });
+  // encuadrar solo si cambió el recorrido o el conjunto de lugares (al reordenar, el mapa no salta)
+  const key=a.id+"|"+[...porLugar.keys()].sort().join(";");
+  if(key!==_mapaKey && pts.length){ _mapaKey=key; const b=L.latLngBounds(pts.map(p=>[p.lat,p.lon])); if(pts.length===1) _mapaL.setView(b.getCenter(),14); else _mapaL.fitBounds(b,{padding:[28,28], maxZoom:15}); }
+  setTimeout(()=>{ try{ _mapaL.invalidateSize(); }catch(e){} },60);
+}
 function morphSeguro(el, html){
   // Nunca tocar el elemento donde el usuario está escribiendo ahora mismo
   // (evita perder foco/cursor si un cambio de fondo llega mientras tipea).
@@ -5564,6 +5750,8 @@ function morphSeguro(el, html){
       // El visor de la cámara (pickeo) lo maneja la librería del lector: si se
       // lo parchea se corta el video.
       if(fromEl.id==="pickeo-reader" && toEl.id==="pickeo-reader") return false;
+      // El mapa del armado lo maneja Leaflet: no se redibuja (se le actualizan los marcadores)
+      if(fromEl.id==="ar-mapa" && toEl.id==="ar-mapa"){ if(fromEl.dataset.armado!==toEl.dataset.armado) fromEl.dataset.armado=toEl.dataset.armado; return false; }
       // Un <input type=file> ya elegido: si se lo parchea, el navegador borra la
       // foto elegida cada vez que la pantalla se redibuja (por ejemplo al
       // aparecer un error de validación).
@@ -5582,6 +5770,7 @@ function morphSeguro(el, html){
       return true;
     }
   });
+  if(document.getElementById("ar-mapa")) setTimeout(actualizarMapaArmado,0);   // marcadores al día con el orden actual
 }
 
 // Transición de pantalla: cuando el usuario cambia de pestaña o de vista,
@@ -7832,10 +8021,11 @@ function renderRecepcionista(){
   const entActivas = entrantes.filter(r=>!["Entregada","Rechazada","Cancelada","No entregada","No levantada"].includes(r.estado));
   const entHist    = entrantes.filter(r=>["Entregada","Rechazada","Cancelada","No entregada","No levantada"].includes(r.estado));
 
-  // SALIENTES: origen = fábrica (no depósito)
-  const salientes  = S.requests.filter(r=>esOrigenSoloFabrica(r));
-  const salActivas = salientes.filter(r=>!["Entregada","Rechazada","Cancelada","No entregada","No levantada"].includes(r.estado));
-  const salHist    = salientes.filter(r=>["Entregada","Rechazada","Cancelada","No entregada","No levantada"].includes(r.estado));
+  // SALIENTES: lo que sale de Fábrica (también de sus áreas y lo que espera su 2º tramo) — misma regla que al entregar con DNI
+  const FIN_SAL=["Entregada","Entregada (sin confirmar)","En el buzón","Rechazada","Cancelada","No levantada"];
+  const salientes  = S.requests.filter(r=>saleDeFabricaRecepcion(r) || (esOrigenSoloFabrica(r) && r.tipoPedido!=="bolsin"));
+  const salActivas = salientes.filter(r=>!FIN_SAL.includes(r.estado));
+  const salHist    = salientes.filter(r=>FIN_SAL.includes(r.estado));
 
   // Búsqueda: N° (o sus últimos 4), etiqueta del paquete (NORTE-1045), sucursales, producto, solicitante…
   const q = normNotif(S.recBusq||"").trim();
@@ -7862,13 +8052,15 @@ function renderRecepcionista(){
       </div>
     </div>
     ${solicitudesLista(list,"rec-"+tab,r=>{
-      const esSaliente   = esOrigenSoloFabrica(r);
+      const esSaliente   = saleDeFabricaRecepcion(r) || esOrigenSoloFabrica(r);
       const puedeRecibir = !esSaliente && r.estado==="En tránsito";
       const puedeLista   = esSaliente && ["Aprobada","Programada"].includes(r.estado);
+      const enFab        = r.estado==="En fábrica" || r.estado==="No entregada";
       const botones = `
         ${puedeRecibir?`<button class="btn btn-teal btn-sm" onclick="openCodigoEntrega('${escH(r.id)}')">🔑 Confirmar llegada</button>`:""}
         ${puedeLista?`<button class="btn btn-success btn-sm" onclick="openListo('${escH(r.id)}')">✅ Lista para salir</button>`:""}`.trim();
-      return solicitudCard(r, `${escH(origenLabel(r))} <span style="color:var(--faint)">→</span> ${escH(r.destino)}`, botones, `${chipEtiqueta(r)}<span class="chip">👤 ${escH(solicitanteLabel(r))}</span>`);
+      return solicitudCard(r, enFab ? `🏭 Fábrica <span style="color:var(--faint)">→</span> ${escH(r.destino)}` : `${escH(origenLabel(r))} <span style="color:var(--faint)">→</span> ${escH(r.destino)}`, botones,
+        `${chipEtiqueta(r)}${enFab?`<span class="chip">↩️ venía de ${escH(origenLabel(r))}</span>`:""}<span class="chip">👤 ${escH(solicitanteLabel(r))}</span>`);
     },q?`Nada coincide con «${escH(S.recBusq)}»`:"Sin transferencias")}
     <div style="margin-top:16px;padding:12px 16px;background:var(--s2);border-radius:8px;font-size:13px;color:var(--muted);border-left:3px solid var(--teal)">
       📥 <strong>Entrantes:</strong> tocá <strong>Confirmar llegada</strong> cuando llega un repartidor — ingresás tu DNI y aparece la palabra para darle.<br/>
@@ -8243,12 +8435,19 @@ function requiereEntregaConDni(r){
   return esSucursalReal(o) || esOrigenEnFabrica(r) || r.estado==="En fábrica" || r.estado==="No entregada";
 }
 const ESTADOS_ENTREGABLES_FAB = ["Lista para retirar","En fábrica","No entregada"];
-const paraEntregarEnFabrica = () => S.requests.filter(r=>ESTADOS_ENTREGABLES_FAB.includes(r.estado) && requiereEntregaConDni(r) && !esSucursalReal(origenLabel(r)) && !_esDeposito(origenLabel(r)) && r.tipoPedido!=="devolucion" && !enDepositoEsperando(r));
+// Lo que sale de Fábrica y entrega Recepción: origen Fábrica o un área de Fábrica (Planificación, Compras, Precios…),
+// o lo que llegó a Fábrica y espera su segundo tramo (o volvió sin entregarse). Es la MISMA regla para la lista
+// normal de Recepción y para la lista que aparece al poner el DNI del repartidor.
+const saleDeFabricaRecepcion = r => !!r && r.tipoPedido!=="devolucion" && r.tipoPedido!=="bolsin" && !enDepositoEsperando(r)
+  && !_esDeposito(origenLabel(r)) && !_esTesoreriaLugar(origenLabel(r)) && !loEntregaLaSucursal(r)
+  && (esOrigenEnFabrica(r) || r.estado==="En fábrica" || r.estado==="No entregada");
+const paraEntregarEnFabrica = () => S.requests.filter(r=>ESTADOS_ENTREGABLES_FAB.includes(r.estado) && saleDeFabricaRecepcion(r));
 const paraEntregarEnDeposito = () => S.requests.filter(r=>(r.estado==="Lista para retirar" && r.tipoPedido!=="bolsin" && _esDeposito(origenLabel(r))) || enDepositoEsperando(r));
 const devolucionesParaEntregar = suc => S.devoluciones.filter(d=>d.estado==="Pendiente" && normNotif(d.sucursal)===normNotif(suc));
 const puedeEntregarEnFabrica = () => (S.user?.rol==="recepcionista" && !normNotif(S.user.area||"").includes("fresco")) || S.user?.perfil==="encargadoFresco" || S.user?.rol==="admin";
 function avisoEntregaSuc(r){
   const o=origenLabel(r);
+  if(r && (r.estado==="En fábrica" || r.estado==="No entregada") && !enDepositoEsperando(r)) return `<div class="rep-entrega-suc">🏭 Te lo entrega Recepción: te va a pedir tu DNI</div>`;
   if(_esDeposito(o)) return `<div class="rep-entrega-suc">🏬 Te lo entrega el Depósito: te va a pedir tu DNI</div>`;
   return esSucursalReal(o) ? `<div class="rep-entrega-suc">🏪 Te lo entrega ${escH(o)}: te va a pedir tu DNI</div>`
                            : `<div class="rep-entrega-suc">🏭 Te lo entrega Recepción: te va a pedir tu DNI</div>`;
@@ -8261,7 +8460,7 @@ function renderEntregarAlRepartidorBanner(){
     if(!S.devolucionesLoaded && !S._cargandoDevSuc){ S._cargandoDevSuc=true; cargarDevoluciones().then(()=>{ S._cargandoDevSuc=false; render(); }).catch(()=>{ S._cargandoDevSuc=false; }); }   // por si todavía no estaban
     modo="sucursal"; n=paraEntregarEnSucursal(S.user.area).length+devolucionesParaEntregar(S.user.area).length;
   }
-  else if(puedeEntregarEnFabrica()){ modo="fabrica"; n=paraEntregarEnFabrica().filter(r=>r.estado==="Lista para retirar"||r.armadoId).length; }
+  else if(puedeEntregarEnFabrica()){ modo="fabrica"; n=paraEntregarEnFabrica().length; }
   if(!modo || !n) return "";
   return `<div class="card entrega-rep">
     <div><strong>🤝 ${n} ${n!==1?"cosas listas":"cosa lista"} para entregar al repartidor</strong>
@@ -8303,38 +8502,53 @@ async function entregaRepSeguir(){
   d.dni=dni; d.rep=rep; d.arm=arm; d.paso=2; d.loading=false; d.err="";
   render();
 }
+function erMarcar(ids, marcar){ const d=S.entregaRep; ids.forEach(id=>d.sel[marcar?"add":"delete"](id)); render(); }
 function renderEntregaRepModal(){
   const d=S.entregaRep;
-  if(d.paso===1) return `
-  <p style="font-size:14px;margin:0 0 12px">El repartidor escribe su DNI. ${d.modo==="fabrica"?"Te van a aparecer marcadas las de su recorrido.":"Te aparece todo lo que tiene para retirar acá."}</p>
-  <div class="field"><label>DNI ${hayCodigosRep()?"o código ":""}del repartidor <span class="req">*</span></label>
-    <input id="er-dni" class="inp ${d.err?"err":""}" type="password" inputmode="numeric" autocomplete="off" placeholder="Que lo escriba el repartidor" value="${escH(d.dni)}"
+  if(d.paso===1) return `<div class="er2">
+  <div class="er2-paso1">
+    <div class="er2-ico">🚚</div>
+    <p>Que el repartidor escriba su ${hayCodigosRep()?"DNI o código":"DNI"}.<br><span>${d.modo==="fabrica"?"Te aparecen marcadas las de su recorrido.":"Te aparece todo lo que tiene para retirar acá."}</span></p>
+    <input id="er-dni" class="inp er2-dni ${d.err?"err":""}" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••••" value="${escH(d.dni)}"
       oninput="S.entregaRep.dni=this.value;S.entregaRep.err=''" onkeydown="if(event.key==='Enter')entregaRepSeguir()"/>
-    ${d.err?`<span class="err-msg">${escH(d.err)}</span>`:""}</div>
-  <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
-    <button class="btn btn-success btn-md" onclick="entregaRepSeguir()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Verificando…`:"Seguir →"}</button></div>`;
+    ${d.err?`<div class="err-msg" style="display:block;text-align:center">${escH(d.err)}</div>`:""}
+  </div>
+  <div class="er2-pie"><button class="btn btn-success btn-md er2-ok" onclick="entregaRepSeguir()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Verificando…`:"Seguir →"}</button>
+    <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button></div></div>`;
   const c=_candidatosEntrega(d), tot=d.sel.size+d.devSel.size;
-  const fila=(r)=>`<label class="er-it"><input type="checkbox" class="chk-round" ${d.sel.has(r.id)?"checked":""} onchange="S.entregaRep.sel[this.checked?'add':'delete']('${escH(r.id)}');render()"/>
-      <span class="mono" style="color:var(--blue)">${escH(r.id)}</span><span style="flex:1;min-width:0">${escH(r.descripcion||"")} → <strong>${escH(r.destino||"")}</strong></span>
-      ${r.tipoPedido==="bolsin"?`<span class="sk-chip amber">🎒 bolsín</span>`:`<span class="sk-chip">🏷️ ${escH(etiquetaPreparacion(r))}</span>`}${d.arm&&r.armadoId===d.arm.id?`<span class="sk-chip green">${escH(d.arm.recorrido)}</span>`:""}</label>`;
-  const filaDev=(x)=>`<label class="er-it"><input type="checkbox" class="chk-round" ${d.devSel.has(String(x.id))?"checked":""} onchange="S.entregaRep.devSel[this.checked?'add':'delete']('${escH(String(x.id))}');render()"/>
-      <span class="mono" style="color:var(--blue)">Dev. ${escH(String(x.id))}</span><span style="flex:1">${escH(x.tipoDevolucion||"Fresco")} · ${productosDeDevolucion(x).length} producto${productosDeDevolucion(x).length!==1?"s":""}</span><span class="sk-chip">🔁 devolución</span></label>`;
+  const ult4=id=>String(id).slice(-4);
+  const card=r=>{ const on=d.sel.has(r.id), seg=r.estado==="En fábrica"||r.estado==="No entregada";
+    return `<label class="er2-card ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="S.entregaRep.sel[this.checked?'add':'delete']('${escH(r.id)}');render()"/>
+      <span class="er2-check">${on?"✓":""}</span>
+      <span class="er2-info"><span class="er2-dest">→ ${escH(r.destino||"")}</span>
+        <span class="er2-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</span>
+        <span class="er2-meta">#${escH(ult4(r.id))}${r.tipoPedido==="bolsin"?" · 🎒 bolsín":` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
+    </label>`; };
+  const cardDev=x=>{ const on=d.devSel.has(String(x.id));
+    return `<label class="er2-card ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="S.entregaRep.devSel[this.checked?'add':'delete']('${escH(String(x.id))}');render()"/>
+      <span class="er2-check">${on?"✓":""}</span>
+      <span class="er2-info"><span class="er2-dest">↩️ Devolución ${escH(x.tipoDevolucion||"Fresco")}</span><span class="er2-desc">${productosDeDevolucion(x).length} producto${productosDeDevolucion(x).length!==1?"s":""}</span><span class="er2-meta">Dev. ${escH(String(x.id))}</span></span>
+    </label>`; };
   const mias=d.arm?c.trans.filter(r=>r.armadoId===d.arm.id):[];
   const qe=normNotif(d.q||"").trim();
   const otras=c.trans.filter(r=>!mias.includes(r) && (!qe || d.sel.has(r.id) || coincideBusqueda(r,qe)));   // lo marcado nunca se esconde
-  return `
-  <p style="font-size:14px;margin:0 0 10px">🚚 <strong>${escH(d.rep.nombre)}</strong>${d.arm?` · recorrido <strong>${escH(d.arm.recorrido)}</strong>`:` · <span style="color:var(--amber)">no tiene un recorrido iniciado</span>`}</p>
-  ${c.trans.length>6?`<input class="inp" style="margin-bottom:8px" type="search" placeholder="🔎 Buscar N°, etiqueta, destino…" value="${escH(d.q||"")}" oninput="S.entregaRep.q=this.value;render()" autocomplete="off"/>`:""}
-  <div class="er-lista">
-    ${mias.length?`<div class="ar-mini">De su recorrido</div>${mias.map(fila).join("")}`:""}
-    ${d.sinRecorrido?`<div class="ar-aviso-fab" style="margin-bottom:8px">⚠️ ${escH(d.nombre||"El repartidor")} no tiene un recorrido iniciado: igual queda a su nombre y lo ve en su app.</div>`:""}
-    ${otras.length?`<div class="ar-mini">${d.modo==="fabrica"?"Otras listas en Fábrica":"Sin recorrido asignado (si las marcás, se suman al suyo)"}</div>${otras.map(fila).join("")}`:""}
-    ${c.devs.length?`<div class="ar-mini">Devoluciones</div>${c.devs.map(filaDev).join("")}`:""}
+  const sec=(tit,rs)=>{ const ids=rs.map(r=>r.id), todas=ids.every(id=>d.sel.has(id));
+    return `<div class="er2-sec"><span>${tit} <b>${rs.length}</b></span>${rs.length>1?`<button type="button" class="er2-todas" onclick="erMarcar(${escH(JSON.stringify(ids))},${!todas})">${todas?"Desmarcar todas":"Marcar todas"}</button>`:""}</div>${rs.map(card).join("")}`; };
+  return `<div class="er2">
+  <div class="er2-cab"><div class="er2-av">🚚</div><div><strong>${escH(d.rep.nombre)}</strong>
+    <span>${d.arm?`Recorrido <b>${escH(codigoArmado(d.arm))}</b>`:`<em>Sin recorrido iniciado</em> · igual queda a su nombre`}</span></div></div>
+  ${c.trans.length>6?`<input class="inp er2-busq" type="search" placeholder="🔎 Buscar N°, etiqueta, destino…" value="${escH(d.q||"")}" oninput="S.entregaRep.q=this.value;render()" autocomplete="off"/>`:""}
+  <div class="er2-lista">
+    ${mias.length?sec("De su recorrido",mias):""}
+    ${otras.length?sec(d.modo==="fabrica"?(mias.length?"Otras listas en Fábrica":"Listas en Fábrica"):"Sin recorrido asignado",otras):""}
+    ${c.devs.length?`<div class="er2-sec"><span>Devoluciones <b>${c.devs.length}</b></span></div>${c.devs.map(cardDev).join("")}`:""}
     ${!c.trans.length&&!c.devs.length?`<div class="pk-vacio">No hay nada para entregar.</div>`:""}
   </div>
   ${d.err?`<div class="err-msg" style="display:block;margin-top:10px">${escH(d.err)}</div>`:""}
-  <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="S.entregaRep.paso=1;render()">← Otro DNI</button>
-    <button class="btn btn-success btn-md" onclick="confirmarEntregaRep()" ${d.loading||!tot?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:`🤝 Entregar${tot>1?` (${tot})`:""}`}</button></div>`;
+  <div class="er2-pie">
+    <button class="btn btn-success btn-md er2-ok" onclick="confirmarEntregaRep()" ${d.loading||!tot?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:tot?`🤝 Entregar ${tot} a ${escH(String(d.rep.nombre).split(" ")[0])}`:"Marcá lo que le entregás"}</button>
+    <button class="btn btn-ghost btn-md" onclick="S.entregaRep.paso=1;render()">← Otro DNI</button>
+  </div></div>`;
 }
 // Le da al repartidor lo marcado: queda en tránsito a su nombre (y en su recorrido)
 async function entregarARepartidor(ids, devIds, rep, arm, entrego){
@@ -12222,6 +12436,7 @@ function renderArmarDelDia(){
         <div class="ar-t-sub">Es solo una estimación para probar: la hora de salida no se guarda.</div></div>`:""}
       ${a.estado==="PREPARADO"?`<p class="ar-ayuda">✅ Ya está preparado: el repartidor lo ve al escanear el QR de Fábrica.</p>`:""}
       ${enCurso?`<p class="ar-ayuda">🚛 Salió de Fábrica: lo que sale de Fábrica ya no se puede tocar (🔒). Podés sumarle retiros en sucursales; se le avisa al repartidor. Se cierra al volver o solo a las ${HORAS_CIERRE_AUTO} horas.</p>`:""}
+      ${mapaArmadoHtml(a)}
       ${enFab.length?bloque("__fab",`Sale de ${escH(extremosDe(a).inicio)}`,"🏭",enFab.map(filaMia).join(""),`<span class="ar-cnt rt">📥 ${enFab.length}</span>`):""}
       ${paradasHtml || `<div class="ar-vacia">Todavía no tiene paradas: sumale transferencias.</div>`}
       ${otrasDir.length?bloque("__otras","Otras direcciones (sin QR, no entran en el tiempo estimado)","📍",otrasDir.map(r=>filaMia(r)+`<div class="ar-sub" style="margin:-2px 0 6px 12px">📍 ${esOrigenOtraDireccion(r)?"Retira en":"Deja en"}: ${_dirDe(r)} ${editable?`<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();abrirDireccionNueva('${escH(a.id)}','${escH(r.id)}','${escH(String(r.observaciones||"").replace(/'/g,""))}')">📍 Buscar y agregar como parada</button>`:""}</div>`).join(""),`<span class="ar-cnt dj">📍 ${otrasDir.length}</span>`):""}
@@ -13086,103 +13301,179 @@ function renderModals(){
 // IMPORTANTE: los campos tienen IDs únicos y NO usan oninput/onchange
 // que modifiquen el estado global — eso causaba re-renders mientras escribías.
 // El submit lee los valores directamente del DOM en el momento de enviar.
+// ═══════════════════════════════════════════════════════════════════
+//  NUEVA TRANSFERENCIA — formulario con buscador de origen y destino
+//  (autocompleta mientras escribís; solo se puede elegir un lugar que existe)
+// ═══════════════════════════════════════════════════════════════════
+function _nf(){ if(!S.nf) S.nf={origen:"", dest:"", desc:"", cant:"", unidad:"Unidades", fecha:fechaISO(), obs:"", txt:{}}; return S.nf; }
+function lugaresNueva(k){
+  const u=S.user||{}, suc=getSucursales(), bases=[...new Set([...(S.destinos&&S.destinos.length?S.destinos:["Fábrica","Depósito"])])];
+  const esSuc=n=>!_NO_SON_SUCURSAL.includes(normNotif(n)) && !esAreaDeFabrica(n) && suc.some(s=>normNotif(s)===normNotif(n));
+  const out=[], vistos=new Set();
+  const add=(v,g,ico)=>{ const key=normNotif(v); if(!v||vistos.has(key)) return; vistos.add(key); out.push({v,g,ico}); };
+  if(k==="dest"){
+    bases.filter(b=>!esSuc(b)).forEach(b=>add(b,"Fábrica y Depósito",_esDeposito(b)?"🏬":"🏭"));
+    suc.filter(s=>normNotif(s)!=="otra direccion" && !_NO_SON_SUCURSAL.includes(normNotif(s))).forEach(s=>add(s,"Sucursales","🏪"));
+    getDestinos().forEach(d=>add(d, esSuc(d)?"Sucursales":"Fábrica y Depósito", esSuc(d)?"🏪":"🏭"));
+    add("Otra dirección","Otra dirección","📍");
+    return out.filter(o=>normNotif(o.v)!==normNotif(u.rol==="sucursal"?u.area:"") && normNotif(o.v)!==normNotif(_nf().origen));
+  }
+  bases.filter(b=>!esSuc(b)).forEach(b=>add(b,"Fábrica y Depósito",_esDeposito(b)?"🏬":"🏭"));
+  suc.filter(s=>normNotif(s)!=="otra direccion" && !_NO_SON_SUCURSAL.includes(normNotif(s))).forEach(s=>add(s,"Sucursales","🏪"));
+  _dirsGuardadas().forEach(d=>add(d.nombre,"📦 Retiro en dirección habitual","📦"));
+  add("Otra dirección","Otra dirección","📍");
+  return out.filter(o=>normNotif(o.v)!==normNotif(_nf().dest));
+}
+const _lugarValido = (k,v) => !!v && lugaresNueva(k).some(o=>o.v===v);
+// coincide si TODAS las palabras escritas están en el nombre (en cualquier orden, sin tildes)
+function _cbCoincide(v,q){ const n=normNotif(v); return normNotif(q).split(/\s+/).filter(Boolean).every(p=>n.includes(p)); }
+function _cbResaltar(v,q){
+  const ps=normNotif(q).split(/\s+/).filter(Boolean); if(!ps.length) return escH(v);
+  const n=normNotif(v); const marca=new Array(v.length).fill(false);
+  ps.forEach(p=>{ let i=n.indexOf(p); while(i>=0){ for(let j=i;j<i+p.length;j++) marca[j]=true; i=n.indexOf(p,i+p.length); } });
+  let s="", ab=false; [...v].forEach((ch,i)=>{ if(marca[i]&&!ab){ s+="<b>"; ab=true; } if(!marca[i]&&ab){ s+="</b>"; ab=false; } s+=escH(ch); }); if(ab) s+="</b>"; return s;
+}
+function cbDibujar(k){
+  const lista=$("cb-"+k+"-lista"), inp=$("cb-"+k+"-txt"); if(!lista||!inp) return;
+  const q=inp.value.trim(), ops=lugaresNueva(k).filter(o=>!q || _cbCoincide(o.v,q));
+  S._cbAct=S._cbAct||{}; if(S._cbAct[k]==null || S._cbAct[k]>=ops.length) S._cbAct[k]=0;
+  if(!ops.length){ lista.innerHTML=`<div class="cb-vacio">No hay ningún lugar con «${escH(q)}».<br><span>Elegí uno de la lista${k==="dest"?' o "Otra dirección"':""}.</span></div>`; lista.hidden=false; return; }
+  let html="", g=null;
+  ops.forEach((o,i)=>{ if(o.g!==g){ g=o.g; html+=`<div class="cb-grupo">${escH(g)}</div>`; }
+    html+=`<div class="cb-op ${i===S._cbAct[k]?"act":""}" data-i="${i}" onmousedown="event.preventDefault();cbElegir('${k}',decodeURIComponent('${encodeURIComponent(o.v)}'))"><span class="cb-op-ico">${o.ico}</span><span>${_cbResaltar(o.v,q)}</span></div>`; });
+  lista.innerHTML=html; lista.hidden=false;
+  const act=lista.querySelector(".cb-op.act"); if(act) act.scrollIntoView({block:"nearest"});
+}
+function cbAbrir(k){ S._cbAct=S._cbAct||{}; S._cbAct[k]=0; cbDibujar(k); }
+function cbFiltrar(k){
+  const nf=_nf(), inp=$("cb-"+k+"-txt"); nf.txt[k]=inp.value;
+  if(nf[k] && inp.value!==nf[k]){ nf[k]=""; const h=$(k==="dest"?"f-dest":"f-origen"); if(h) h.value=""; $("cb-"+k)?.classList.remove("ok"); checkOtraDireccion(); }
+  $("cb-"+k)?.classList.remove("err"); const m=$("cb-"+k+"-msg"); if(m) m.textContent="";
+  S._cbAct=S._cbAct||{}; S._cbAct[k]=0; cbDibujar(k);
+}
+function cbTecla(ev,k){
+  const lista=$("cb-"+k+"-lista"); const n=lista?lista.querySelectorAll(".cb-op").length:0;
+  S._cbAct=S._cbAct||{};
+  if(ev.key==="ArrowDown"){ ev.preventDefault(); if(lista.hidden) cbDibujar(k); S._cbAct[k]=Math.min(n-1,(S._cbAct[k]||0)+1); cbDibujar(k); }
+  else if(ev.key==="ArrowUp"){ ev.preventDefault(); S._cbAct[k]=Math.max(0,(S._cbAct[k]||0)-1); cbDibujar(k); }
+  else if(ev.key==="Enter"){ ev.preventDefault(); ev.stopPropagation(); const op=lista&&lista.querySelector(`.cb-op[data-i="${S._cbAct[k]||0}"]`); if(op) op.dispatchEvent(new MouseEvent("mousedown",{bubbles:true,cancelable:true})); }
+  else if(ev.key==="Escape"){ if(lista) lista.hidden=true; }
+}
+function cbElegir(k,v){
+  const nf=_nf(); nf[k]=v; nf.txt[k]=v;
+  const inp=$("cb-"+k+"-txt"), h=$(k==="dest"?"f-dest":"f-origen"), box=$("cb-"+k), lista=$("cb-"+k+"-lista");
+  if(inp) inp.value=v; if(h) h.value=v; if(lista) lista.hidden=true;
+  if(box){ box.classList.add("ok"); box.classList.remove("err"); } const m=$("cb-"+k+"-msg"); if(m) m.textContent="";
+  if(S.formErr){ delete S.formErr[k==="dest"?"dest":"origen"]; if(!Object.keys(S.formErr).length) $("nf-alerta")?.remove(); }
+  checkOtraDireccion();
+  if(k==="origen" && normNotif(nf.dest)===normNotif(v)) cbLimpiar("dest");
+  if(k==="origen" && !nf.dest) setTimeout(()=>$("cb-dest-txt")?.focus(),30);
+}
+function cbLimpiar(k){
+  const nf=_nf(); nf[k]=""; nf.txt[k]="";
+  const inp=$("cb-"+k+"-txt"), h=$(k==="dest"?"f-dest":"f-origen");
+  if(inp){ inp.value=""; inp.focus(); } if(h) h.value=""; $("cb-"+k)?.classList.remove("ok","err"); checkOtraDireccion(); cbDibujar(k);
+}
+function cbBlur(k){
+  setTimeout(()=>{
+    const nf=_nf(), inp=$("cb-"+k+"-txt"), lista=$("cb-"+k+"-lista"); if(lista) lista.hidden=true; if(!inp) return;
+    const t=inp.value.trim(); if(!t || t===nf[k]) return;
+    const ops=lugaresNueva(k), exacta=ops.find(o=>normNotif(o.v)===normNotif(t)), unicas=ops.filter(o=>_cbCoincide(o.v,t));
+    if(exacta) return cbElegir(k,exacta.v);
+    if(unicas.length===1) return cbElegir(k,unicas[0].v);
+    $("cb-"+k)?.classList.add("err"); const m=$("cb-"+k+"-msg"); if(m) m.textContent=`«${t}» no existe: elegí ${k==="dest"?"un destino":"un origen"} de la lista.`;
+  },160);
+}
+function cbHtml(k, etiqueta, placeholder, ayuda){
+  const nf=_nf(), e=S.formErr||{}, err=e[k==="dest"?"dest":"origen"], val=nf[k]||"", txt=nf.txt[k]??val;
+  const o=val?lugaresNueva(k).find(x=>x.v===val):null;
+  return `<div class="nf-lugar">
+    <label class="nf-lbl">${etiqueta}</label>
+    <div class="cb ${val?"ok":""} ${err?"err":""}" id="cb-${k}">
+      <div class="cb-box"><span class="cb-ico">${o?o.ico:(k==="dest"?"🎯":"🚩")}</span>
+        <input id="cb-${k}-txt" class="cb-inp" placeholder="${escH(placeholder)}" value="${escH(txt)}" autocomplete="off" autocapitalize="words" spellcheck="false"
+          onfocus="cbAbrir('${k}')" oninput="cbFiltrar('${k}')" onkeydown="cbTecla(event,'${k}')" onblur="cbBlur('${k}')"/>
+        <button type="button" class="cb-x" title="Borrar" onmousedown="event.preventDefault();cbLimpiar('${k}')">✕</button></div>
+      <div class="cb-lista" id="cb-${k}-lista" hidden></div>
+      <input type="hidden" id="${k==="dest"?"f-dest":"f-origen"}" value="${escH(val)}"/>
+    </div>
+    <div class="cb-msg" id="cb-${k}-msg">${err?escH(err):""}</div>
+    ${ayuda?`<div class="nf-ayuda">${ayuda}</div>`:""}
+  </div>`;
+}
+function nfFecha(v){ _nf().fecha=v; const f=$("f-fecha"); if(f) f.value=v; document.querySelectorAll(".nf-fchip").forEach(b=>b.classList.toggle("on", b.dataset.f===v)); }
+function nfUnidad(v){ _nf().unidad=v; const f=$("f-unit"); if(f) f.value=v; document.querySelectorAll(".nf-uchip").forEach(b=>b.classList.toggle("on", b.dataset.u===v)); }
+function nfCant(d){ const f=$("f-cant"); const n=Math.max(1,(+(f?.value)||0)+d); if(f) f.value=n; _nf().cant=String(n); }
+const _fechaMas=d=>{ const x=new Date(); x.setDate(x.getDate()+d); return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}).format(x); };
 function renderFormNueva(){
-  const e=S.formErr; const u=S.user;
-  const allDests       = [...getDestinos(), "Otra dirección"].filter(d=>d!==(u.area));
-  const esLogForm      = u.rol==="logistica";
-  const esPlanForm     = u.rol==="planificacion";
-  const eligeOrigen    = esLogForm || esPlanForm;
-  const origenOptions  = [...getSucursales(),...(S.destinos.length?S.destinos:["Fábrica","Depósito"])].filter((v,i,a)=>a.indexOf(v)===i);
+  const e=S.formErr||{}, u=S.user, nf=_nf();
+  const eligeOrigen = u.rol==="logistica" || u.rol==="planificacion";
   if(!S.flotaDirecciones && !S._dirsPedidas){ S._dirsPedidas=true; setTimeout(()=>cargarDireccionesGuardadas().then(()=>{ if(S.modal==="nuevaSol") render(); }),0); }
-  const retirosOptions = _dirsGuardadas().map(d=>d.nombre);
-  return `
-  ${divider("DATOS DEL PEDIDO")}
-  ${eligeOrigen ? `
-  <div class="field">
-    <label>Origen <span class="req">*</span>
-      <span style="color:var(--faint);font-size:11px;margin-left:4px">— sucursal o área que hace el pedido</span>
-    </label>
-    <select id="f-origen" onchange="checkOtraDireccion()">
-      <option value="">— Seleccioná origen —</option>
-      ${origenOptions.map(d=>`<option>${escH(d)}</option>`).join("")}
-      ${retirosOptions.length?`<optgroup label="📦 Retiro en dirección habitual">${retirosOptions.map(d=>`<option>${escH(d)}</option>`).join("")}</optgroup>`:""}
-      <option>Otra dirección</option>
-    </select>
+  const hoy=fechaISO(), man=_fechaMas(1), fecha=nf.fecha||hoy;
+  return `<div class="nf">
+  <div class="nf-sec">
+    <div class="nf-tit"><span>1</span> ¿De dónde a dónde?</div>
+    <div class="nf-ruta">
+      ${eligeOrigen ? cbHtml("origen","Sale de","Buscá el origen…", `Si lo dejás vacío, sale de <strong>${escH(u.area||"Fábrica")}</strong>.`)
+        : `<div class="nf-lugar"><label class="nf-lbl">Sale de</label><div class="cb ok fijo"><div class="cb-box"><span class="cb-ico">🏪</span><span class="cb-fijo">${escH(u.area)}</span></div></div></div>`}
+      <div class="nf-flecha" aria-hidden="true">→</div>
+      ${cbHtml("dest","Va a","Buscá el destino…")}
+    </div>
     <div id="retiro-nota" class="retiro-nota" style="display:${S.nsRetiro?"block":"none"}">📦 <strong>Es un retiro:</strong> lo levanta el repartidor en esa dirección.</div>
-  </div>` : `
-  <div class="field field-disabled">
-    <label>${u.rol==="area"?"Área solicitante":"Sucursal solicitante"}</label>
-    <input class="inp" value="${escH(u.area)}" disabled style="opacity:.5"/>
-  </div>`}
-  <div class="alert-info" style="margin-bottom:14px;font-size:13px">
-    ${u.rol==="logistica"
-      ? `✅ Se crea <strong>ya aprobada</strong>, a nombre de <strong>${escH(u.nombre||"Logística")}</strong>.`
-      : `🔒 Al enviar se pedirá tu <strong>DNI</strong>. Tu nombre se registra automáticamente.<br/>
-    <span style="color:var(--faint);font-size:12px">Si el pedido es urgente, aclaralo en la descripción.</span>`}
-  </div>
-  ${divider("DETALLE DEL PEDIDO")}
-  <div class="field">
-    <label>Destino <span class="req">*</span></label>
-    <select id="f-dest" class="${e.dest?"err":""}" onchange="checkOtraDireccion()">
-      <option value="">— Seleccioná —</option>
-      ${allDests.map(d=>`<option>${escH(d)}</option>`).join("")}
-    </select>
-    ${e.dest?`<span class="err-msg">${e.dest}</span>`:""}
-  </div>
-  <div class="field">
-    <label>Descripción del pedido <span class="req">*</span></label>
-    <textarea id="f-desc" class="${e.desc?"err":""}" rows="3"
-      placeholder="Describí qué necesitás..."></textarea>
-    ${e.desc?`<span class="err-msg">${e.desc}</span>`:""}
-  </div>
-  <div class="g3">
-    <div class="field">
-      <label>Cantidad <span class="req">*</span></label>
-      <input id="f-cant" type="number" min="1" class="inp ${e.cant?"err":""}" placeholder="0"/>
-      ${e.cant?`<span class="err-msg">${e.cant}</span>`:""}
-    </div>
-    <div class="field">
-      <label>Unidad</label>
-      <select id="f-unit">
-        ${UNIDADES.map(u=>`<option>${u}</option>`).join("")}
-      </select>
-    </div>
-    <div class="field">
-      <label>Fecha requerida</label>
-      <input id="f-fecha" type="date" class="inp" min="${fechaISO()}" value="${new Date().toISOString().slice(0,10)}"/>
-      ${e.fecha?`<span class="err-msg">${e.fecha}</span>`:""}
+    <div id="otra-dir-aviso" class="nf-otra" style="display:${S.nsOtraDir?"block":"none"}">
+      📍 <strong>Otra dirección:</strong> escribí la dirección exacta en Observaciones (no lleva código de entrega).
+      <div style="margin-top:10px;font-weight:600">Buscala ahora y se ubica sola en el recorrido:</div>
+      <div class="nf-dir-fila">
+        <input id="ns-dir-nombre" class="inp" placeholder="Nombre corto (ej: Service balanzas)" value="${escH(S.nsDirNombre||"")}" oninput="S.nsDirNombre=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation()}"/>
+        <input id="ns-dir-calle" class="inp" placeholder="Dirección (ej: Av. Colón 1234, Mar del Plata)" value="${escH(S.nsDirCalle||"")}" oninput="S.nsDirCalle=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();buscarDireccionNuevaSol()}"/>
+        <button type="button" class="btn btn-teal btn-sm" onclick="buscarDireccionNuevaSol()">📍 Buscar</button>
+      </div>
+      <div id="ns-dir-msg" style="font-size:12.5px;margin-top:6px">${S.nsDirMsg||""}</div>
+      <div class="dir-g-wrap"><div class="ar-mini">O elegí una que ya está cargada</div>
+        <input class="inp" placeholder="🔎 Buscar entre las cargadas" oninput="filtrarDirsGuardadas('ns-dir-g',this.value,'usarDireccionGuardadaNuevaSol')"/>
+        <div id="ns-dir-g" class="dir-g-lista">${listaDirsGuardadasHtml("","usarDireccionGuardadaNuevaSol")}</div></div>
     </div>
   </div>
-  <!-- Aviso Otra dirección — se muestra dinámicamente -->
-  <div id="otra-dir-aviso" style="display:${S.nsOtraDir?"block":"none"};background:#f5a62318;border-radius:8px;padding:11px 14px;margin-bottom:14px;font-size:13px;border-left:3px solid var(--amber)">
-    📍 <strong>Otra dirección:</strong> es obligatorio aclarar la dirección exacta en Observaciones.
-    En este caso no se requerirá código de entrega ya que el destinatario no tiene la app.
-    <div style="margin-top:10px;font-weight:600">Si querés, buscala ahora (así se ubica sola en el recorrido):</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
-      <input id="ns-dir-nombre" class="inp" style="flex:1;min-width:140px" placeholder="Nombre corto (ej: Service balanzas)" value="${escH(S.nsDirNombre||"")}" oninput="S.nsDirNombre=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation()}"/>
-      <input id="ns-dir-calle" class="inp" style="flex:2;min-width:180px" placeholder="Dirección (ej: Av. Colón 1234, Mar del Plata)" value="${escH(S.nsDirCalle||"")}" oninput="S.nsDirCalle=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();buscarDireccionNuevaSol()}"/>
-      <button type="button" class="btn btn-teal btn-sm" onclick="buscarDireccionNuevaSol()">📍 Buscar</button>
+  <div class="nf-sec">
+    <div class="nf-tit"><span>2</span> ¿Qué se lleva?</div>
+    <textarea id="f-desc" class="nf-desc ${e.desc?"err":""}" rows="2" placeholder="Ej: 2 cajas de bandejas descartables" oninput="_nf().desc=this.value">${escH(nf.desc)}</textarea>
+    ${e.desc?`<span class="err-msg">${escH(e.desc)}</span>`:""}
+    <div class="nf-cant">
+      <div class="nf-step ${e.cant?"err":""}">
+        <button type="button" onclick="nfCant(-1)" aria-label="Menos">−</button>
+        <input id="f-cant" type="number" min="1" inputmode="numeric" placeholder="0" value="${escH(nf.cant)}" oninput="_nf().cant=this.value"/>
+        <button type="button" onclick="nfCant(1)" aria-label="Más">+</button>
+      </div>
+      <div class="nf-chips">${UNIDADES.map(x=>`<button type="button" class="nf-chip nf-uchip ${nf.unidad===x?"on":""}" data-u="${x}" onclick="nfUnidad('${x}')">${x}</button>`).join("")}</div>
+      <input type="hidden" id="f-unit" value="${escH(nf.unidad||"Unidades")}"/>
     </div>
-    <div id="ns-dir-msg" style="font-size:12.5px;margin-top:6px">${S.nsDirMsg||""}</div>
-    <div class="dir-g-wrap"><div class="ar-mini">O elegí una que ya está cargada</div>
-      <input class="inp" placeholder="🔎 Buscar entre las cargadas" oninput="filtrarDirsGuardadas('ns-dir-g',this.value,'usarDireccionGuardadaNuevaSol')"/>
-      <div id="ns-dir-g" class="dir-g-lista">${(()=>{ if(!S.flotaDirecciones && !S._dirsPedidas){ S._dirsPedidas=true; setTimeout(()=>cargarDireccionesGuardadas().then(()=>filtrarDirsGuardadas('ns-dir-g','','usarDireccionGuardadaNuevaSol')),0); } return listaDirsGuardadasHtml("","usarDireccionGuardadaNuevaSol"); })()}</div></div>
+    ${e.cant?`<span class="err-msg">${escH(e.cant)}</span>`:""}
   </div>
-  <div class="field">
-    <label>Observaciones<span id="obs-req-mark" style="display:none" class="req"> *</span></label>
-    <textarea id="f-obs" class="${e.obs?"err":""}" rows="2" placeholder="Horarios, contacto, dirección exacta si es 'Otra dirección'..."></textarea>
-    ${e.obs?`<span class="err-msg">${e.obs}</span>`:""}
+  <div class="nf-sec">
+    <div class="nf-tit"><span>3</span> ¿Para cuándo?</div>
+    <div class="nf-chips">
+      <button type="button" class="nf-chip nf-fchip ${fecha===hoy?"on":""}" data-f="${hoy}" onclick="nfFecha('${hoy}')">Hoy</button>
+      <button type="button" class="nf-chip nf-fchip ${fecha===man?"on":""}" data-f="${man}" onclick="nfFecha('${man}')">Mañana</button>
+      <input id="f-fecha" type="date" class="inp nf-fecha" min="${hoy}" value="${escH(fecha)}" onchange="nfFecha(this.value)"/>
+    </div>
+    ${e.fecha?`<span class="err-msg">${escH(e.fecha)}</span>`:""}
   </div>
-  <div class="field">
-    <label>Adjuntar foto o archivo <span style="color:var(--faint);font-size:12px">(opcional — ej. foto de dónde retirar, factura, etc.)</span></label>
-    <input id="f-adjunto" type="file" accept="image/*,.pdf" class="inp"/>
+  <div class="nf-sec">
+    <div class="nf-tit"><span>4</span> Algo más <small>(opcional)</small></div>
+    <textarea id="f-obs" class="${e.obs?"err":""}" rows="2" placeholder="Horarios, contacto, dirección exacta si es 'Otra dirección'…" oninput="_nf().obs=this.value">${escH(nf.obs)}</textarea>
+    <span id="obs-req-mark" style="display:none"></span>
+    ${e.obs?`<span class="err-msg">${escH(e.obs)}</span>`:""}
+    <label class="nf-adj"><input id="f-adjunto" type="file" accept="image/*,.pdf" onchange="this.parentElement.querySelector('span').textContent=this.files[0]?('📎 '+this.files[0].name):'📎 Adjuntar foto o archivo'"/><span>📎 Adjuntar foto o archivo</span></label>
   </div>
-  ${Object.keys(e).length?`<div class="alert-err">⚠️ Completá los campos marcados en rojo.</div>`:""}
-  <div style="display:flex;gap:10px;justify-content:flex-end;padding-top:4px">
-    <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
-    <button id="btn-submit-nueva" class="btn btn-success btn-md" onclick="submitNueva()" ${S.saving?"disabled":""}>
-      ${S.saving?`<span class="spinner"></span> Guardando...`:(S.user?.rol==="logistica"?"✓ Crear transferencia":"✓ Enviar solicitud")}
-    </button>
+  <div class="nf-pie">
+    <div class="nf-nota">${u.rol==="logistica" ? `✅ Se crea <strong>ya aprobada</strong>, a nombre de <strong>${escH(u.nombre||"Logística")}</strong>.` : `🔒 Al enviar se te pide el <strong>DNI</strong>. Si es urgente, aclaralo en la descripción.`}</div>
+    ${Object.keys(e).length?`<div class="alert-err" id="nf-alerta">⚠️ Revisá lo marcado en rojo.</div>`:""}
+    <div class="nf-btns">
+      <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
+      <button id="btn-submit-nueva" class="btn btn-success btn-md" onclick="submitNueva()" ${S.saving?"disabled":""}>
+        ${S.saving?`<span class="spinner"></span> Guardando...`:(u.rol==="logistica"?"✓ Crear transferencia":"✓ Enviar solicitud")}</button>
+    </div>
+  </div>
   </div>`;
 }
 
@@ -14981,7 +15272,7 @@ function closeModal(){
 }
 function handleBg(e){ if(e.target.id==="modal-bg") closeModal(); }
 function openModal(m){
-  if(m==="nuevaSol"){ S.nsOtraDir=false; S.nsDireccion=null; S.nsDirNombre=""; S.nsDirCalle=""; S.nsDirMsg=""; }   // formulario nuevo, sin lo de la vez anterior
+  if(m==="nuevaSol"){ S.nf=null; S.formErr={}; S.nsRetiro=false; S.nsOtraDir=false; S.nsDireccion=null; S.nsDirNombre=""; S.nsDirCalle=""; S.nsDirMsg=""; }   // formulario nuevo, sin lo de la vez anterior
   if(arguments[0]==="nuevaSol" && !puede("nuevaTransferencia")){ avisoSinPermiso(); return; } S.modal=m; S.formErr={}; S.form=emptyForm(); render(); }
 function openDetalle(id){
   if(S.histSol) delete S.histSol[id];   // historial fresco
@@ -17677,7 +17968,11 @@ async function submitNueva(){
 
   // Validar
   const e={};
-  if(!destino)                                         e.dest="Seleccioná un destino";
+  if(!destino)                                         e.dest=(_nf().txt.dest||"").trim()?`«${_nf().txt.dest.trim()}» no existe: elegí un destino de la lista`:"Elegí el destino";
+  else if(!_lugarValido("dest",destino))               e.dest="Elegí un destino de la lista";
+  { const oTxt=(_nf().txt.origen||"").trim(), oVal=($("f-origen")?.value||"").trim();
+    if(["logistica","planificacion"].includes(S.user.rol) && oTxt && !oVal) e.origen=`«${oTxt}» no existe: elegí un origen de la lista`;
+    else if(oVal && !_lugarValido("origen",oVal)) e.origen="Elegí un origen de la lista"; }
   if(!descripcion)                                     e.desc="Campo requerido";
   if(!cantidad||isNaN(+cantidad)||+cantidad<=0)        e.cant="Cantidad inválida";
   if(fechaReq && fechaReq < fechaISO())                e.fecha="La fecha requerida no puede ser anterior a hoy";
@@ -17730,6 +18025,7 @@ async function submitNueva(){
     const creada = await sheetsAdd(nueva);
     S.requests = [creada||nueva, ...S.requests];
     S.form     = emptyForm();
+    S.nf       = null;   // formulario limpio para la próxima
     S.saving   = false;
     S.modal    = null;
     render();
