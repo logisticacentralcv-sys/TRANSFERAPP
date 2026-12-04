@@ -1444,19 +1444,21 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .ar-mapa-card{background:var(--s2);border:1px solid var(--border2);border-radius:14px;overflow:hidden;margin:0 0 12px}
 .ar-mapa-cab{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--text);font-family:var(--font);font-weight:700;font-size:14px;padding:10px 14px;cursor:pointer}
 .ar-mapa-cab .rs-chev{font-size:12px;color:var(--muted);font-weight:600}
-.ar-mapa{height:300px;background:#0f1522}
+.ar-mapa{height:340px;background:#e9e5dc;transition:height .2s}
+.ar-mapa-card.grande .ar-mapa{height:min(72vh,640px)}
 .ar-mapa-sin{font-size:12px;color:var(--faint);padding:8px 14px}
 .ar-mapa-avi{color:var(--amber,#f5b544);padding-top:0}
-.ar-mapa .tl-oscuro{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}
 .ar-mapa-err{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:13px}
 .mk-wrap{background:none;border:0}
-.mk{height:28px;min-width:28px;padding:0 6px;border-radius:14px;background:#2de0c4;color:#032;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #0b1120;box-shadow:0 2px 8px rgba(0,0,0,.5);font-family:var(--font);white-space:nowrap}
-.mk.mk-rep{background:#f5a623}
-.mk.mk-base{background:#fff;font-size:15px;padding:0}
+.mk{height:28px;min-width:28px;padding:0 6px;border-radius:14px;background:#0d9488;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);font-family:var(--font);white-space:nowrap}
+.mk.mk-rep{background:#ea8a00}
+.mk.mk-base{background:#fff;font-size:15px;padding:0;border-color:#0b1120}
+.ar-mapa-tam{background:#fff;color:#0b1120;border:0;border-radius:6px;padding:6px 10px;font:600 12.5px var(--font);cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.ar-mapa-tam:hover{background:#f1f5f9}
 .leaflet-container{font-family:var(--font)}
 .leaflet-tooltip{background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:8px;font-size:12.5px}
 .leaflet-tooltip-top:before{border-top-color:#334155}
-@media(max-width:600px){ .ar-mapa{height:240px} }
+@media(max-width:600px){ .ar-mapa{height:280px} .ar-mapa-card.grande .ar-mapa{height:70vh} }
 
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -1482,7 +1484,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261204-1006";
+const APP_VERSION = "20261204-1159";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -5730,7 +5732,7 @@ function mapaArmadoHtml(a){
   if(S.mapaArmadoOculto) return `<div class="ar-mapa-card cerrado"><button class="ar-mapa-cab" onclick="S.mapaArmadoOculto=false;render()"><span>🗺️ Mapa del recorrido</span><span class="rs-chev">▼ Mostrar</span></button></div>`;
   if(S.coordsMapa===undefined){ S.coordsMapa=null; cargarCoordsMapa(); }   // ubicaciones de sucursales y direcciones
   const {sin}=S.coordsMapa?puntosMapaArmado(a):{sin:[]};
-  return `<div class="ar-mapa-card">
+  return `<div class="ar-mapa-card${S.mapaGrande?" grande":""}">
     <button class="ar-mapa-cab" onclick="S.mapaArmadoOculto=true;render()"><span>🗺️ Mapa del recorrido</span><span class="rs-chev">▲ Ocultar</span></button>
     <div id="ar-mapa" class="ar-mapa" data-armado="${escH(a.id)}"></div>
     ${S.ubicandoMapa||S.coordsMapa===null?`<div class="ar-mapa-sin">📍 Ubicando las sucursales en el mapa…</div>`
@@ -5747,14 +5749,23 @@ async function actualizarMapaArmado(){
   if(!_mapaL || _mapaL.getContainer()!==el){
     if(_mapaL){ try{ _mapaL.remove(); }catch(e){} }
     _mapaL=L.map(el,{zoomControl:true, attributionControl:true, scrollWheelZoom:false});
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19, className:"tl-oscuro",
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,
       attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(_mapaL);
+    // la rueda del mouse acerca/aleja recién después de hacer clic en el mapa (así no se traba el scroll de la página)
+    _mapaL.on("click focus",()=>_mapaL.scrollWheelZoom.enable());
+    _mapaL.on("mouseout blur",()=>_mapaL.scrollWheelZoom.disable());
+    const Tam=L.Control.extend({ options:{position:"topright"}, onAdd(){
+      const b=L.DomUtil.create("button","ar-mapa-tam"); b.type="button"; b.textContent=S.mapaGrande?"⤡ Achicar":"⤢ Agrandar";
+      L.DomEvent.disableClickPropagation(b);
+      L.DomEvent.on(b,"click",()=>{ S.mapaGrande=!S.mapaGrande; b.textContent=S.mapaGrande?"⤡ Achicar":"⤢ Agrandar"; _mapaKey=""; render(); });
+      return b; } });
+    new Tam().addTo(_mapaL);
     _mapaL.setView([-38.0,-57.55],12); _mapaKey="";
   }
   const {pts}=puntosMapaArmado(a);
   if(_mapaCapa){ _mapaCapa.remove(); }
   _mapaCapa=L.layerGroup().addTo(_mapaL);
-  if(pts.length>1) L.polyline(pts.map(p=>[p.lat,p.lon]),{color:"#2de0c4", weight:3, opacity:.85, dashArray:"7 7"}).addTo(_mapaCapa);
+  if(pts.length>1) L.polyline(pts.map(p=>[p.lat,p.lon]),{color:"#0d9488", weight:4, opacity:.9, dashArray:"8 7"}).addTo(_mapaCapa);
   // un marcador por lugar (si se pasa dos veces, los dos números juntos)
   const porLugar=new Map();
   pts.forEach(p=>{ const k=p.lat.toFixed(5)+","+p.lon.toFixed(5); if(!porLugar.has(k)) porLugar.set(k,{...p, ns:[], ets:[], dj:0, rt:0}); const g=porLugar.get(k);
@@ -5768,8 +5779,9 @@ async function actualizarMapaArmado(){
   });
   // encuadrar solo si cambió el recorrido o el conjunto de lugares (al reordenar, el mapa no salta)
   const key=a.id+"|"+[...porLugar.keys()].sort().join(";");
-  if(key!==_mapaKey && pts.length){ _mapaKey=key; const b=L.latLngBounds(pts.map(p=>[p.lat,p.lon])); if(pts.length===1) _mapaL.setView(b.getCenter(),14); else _mapaL.fitBounds(b,{padding:[28,28], maxZoom:15}); }
-  setTimeout(()=>{ try{ _mapaL.invalidateSize(); }catch(e){} },60);
+  const encuadrar=()=>{ const b=L.latLngBounds(pts.map(p=>[p.lat,p.lon])); if(pts.length===1) _mapaL.setView(b.getCenter(),15); else _mapaL.fitBounds(b,{padding:[28,28], maxZoom:16}); };
+  const nuevo=key!==_mapaKey && pts.length; if(nuevo){ _mapaKey=key; encuadrar(); }
+  setTimeout(()=>{ try{ _mapaL.invalidateSize(); if(nuevo) encuadrar(); }catch(e){} },260);
 }
 function morphSeguro(el, html){
   // Nunca tocar el elemento donde el usuario está escribiendo ahora mismo
