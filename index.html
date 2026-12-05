@@ -1500,6 +1500,53 @@ body.arrastrando-parada *{cursor:grabbing!important}
 @keyframes mvHalo{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.25);opacity:0}}
 .flota-vivo-btn{margin-top:10px}
 .flota-orden{font-size:12.5px;color:var(--amber);margin-top:6px}
+/* ── Carne: desperdicios ─────────────────────────────── */
+.cn{margin-top:14px;display:flex;flex-direction:column}
+.cn-aviso{display:flex;gap:10px;align-items:flex-start;background:#fb71851a;border:1px solid #fb718555;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45}
+.cn-aviso>span{font-size:20px;line-height:1}
+.cn-subs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.cn-sub{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--s2);border:2px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);cursor:pointer;font-family:var(--font)}
+.cn-sub strong{font-size:15px}.cn-sub small{font-size:12.5px;color:var(--muted)}.cn-sub-i{font-size:24px;margin-bottom:2px}
+.cn-sub.on{border-color:#fb7185;background:#fb71851f}
+.cn-lbl-ayuda{font-weight:400;color:var(--faint);text-transform:none;letter-spacing:0}
+.cn-prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;max-height:232px;overflow-y:auto;margin-top:8px;padding:2px}
+.cn-prod{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:9px 10px;color:var(--text);font:600 13px var(--font);cursor:pointer}
+.cn-prod:hover{border-color:#fb7185}.cn-prod em{font-style:normal;font-size:11px;color:var(--faint);font-weight:500}
+.cn-nada{font-size:13px;color:var(--muted);padding:8px}
+.cn-it{background:var(--s2);border:1px solid var(--border);border-left:4px solid #fb7185;border-radius:10px;padding:12px 14px;margin-top:12px}
+.cn-it-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
+.cn-it-cab strong{display:block;font-size:14.5px}.cn-it-cab .mono{font-size:11.5px;color:var(--faint)}
+.cn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.cn-it .field{margin-bottom:10px}
+.cn-mots{display:flex;gap:6px;flex-wrap:wrap}
+.cn-mot-fijo{display:inline-block;padding:7px 12px;border-radius:999px;background:#f0525222;border:1px solid #f0525266;color:#fca5a5;font-weight:700;font-size:13px}
+.cn-foto{position:relative;width:132px;height:132px;border-radius:10px;overflow:hidden;border:1px solid var(--border2)}
+.cn-foto img{width:100%;height:100%;object-fit:cover}
+.cn-subida{position:absolute;left:6px;bottom:6px;background:#16a34a;color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}
+.cn-foto-add{display:flex;align-items:center;gap:10px;border:2px dashed var(--border2);border-radius:10px;padding:14px;cursor:pointer;color:var(--muted);font-size:13.5px}
+.cn-foto-add span:first-child{font-size:22px}
+.cn-btn{margin-top:14px}
+.cn-nota{font-size:12.5px;color:var(--faint);margin-top:8px;text-align:center}
+.cn-lista-nota{margin-top:8px;font-size:12.5px;color:#fda4af}
+.cn-okm{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.cn-okm-i{font-size:44px;line-height:1}
+.cn-okm h3{font-size:19px}
+.cn-okm p{font-size:14px;color:var(--muted);line-height:1.45}
+.cn-okm-l{width:100%;display:flex;flex-direction:column;gap:4px;background:var(--s2);border-radius:10px;padding:8px 12px;margin:4px 0 8px}
+.cn-okm-l>div{display:flex;justify-content:space-between;gap:10px;font-size:14px;text-align:left}.cn-okm-l em{font-style:normal;color:var(--faint);font-size:12px}
+.dd-prod-foto{position:relative;display:inline-block;margin-top:6px;width:84px;height:84px;border-radius:8px;overflow:hidden;border:1px solid var(--border2);padding:0;cursor:pointer;background:none}
+.dd-prod-foto img{width:100%;height:100%;object-fit:cover}.dd-prod-foto span{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:10.5px;padding:2px}
+.cn-met{padding:22px;margin-bottom:20px;border-left:5px solid #fb7185}
+.cn-met h3{font-size:18px}
+.cn-met-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.cn-met-kpis{display:flex;gap:18px}.cn-met-kpis>div{display:flex;flex-direction:column;align-items:flex-end}
+.cn-met-kpis strong{font-size:24px;color:#fb7185}.cn-met-kpis span{font-size:12px;color:var(--muted)}
+.cn-met-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px}
+.cn-met-alerta{margin-top:16px;background:#f5a62318;border:1px solid #f5a62355;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.5}
+.cn-met-tit{font-size:15px;font-weight:700;margin:18px 0 8px}
+.cn-met-tabla{font-size:14px}.cn-met-th{width:40px;height:40px;object-fit:cover;border-radius:6px;display:block}
+@media(max-width:340px){ .cn-subs{grid-template-columns:1fr} }
+@media(max-width:560px){ .cn-met-kpis strong{font-size:20px} .cn-sub{padding:10px 12px} }
 @media(max-width:560px){
   .modal-bg:has(.mv){padding:0;align-items:stretch}
   .modal-box:has(.mv){max-height:100dvh;height:100dvh;border-radius:0;border:0}
@@ -1537,7 +1584,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261205-1219";
+const APP_VERSION = "20261205-1250";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -1658,7 +1705,7 @@ async function crearNotificacion(destinatario, mensaje, solicitudId){
   }catch(e){ console.warn("No se pudo crear notificación (¿corriste el SQL de la tabla 'notificaciones'?):", e); }
   // Push real (llega aunque tengan la página cerrada) — no bloquea nada si falla
   try{
-    fetch("/api/send-push", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({destinatario, mensaje, solicitudId})});
+    fetch("/api/send-push", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({destinatario, mensaje, solicitudId})}).catch(()=>{});
   }catch(e){}
 }
 
@@ -3089,12 +3136,19 @@ function puedeVerMetricasDevoluciones(){
   }
   return false;
 }
-function categoriaDevolucionFija(){
+function categoriasDevolucionPermitidas(){
   const u = S.user;
-  if(u?.rol==="calidad") return "Fresco";
-  if(esDeposito(u)) return "Secos";
-  return null;
+  if(u?.rol==="calidad") return ["Fresco","Carne"];
+  if(esDeposito(u)) return ["Secos"];
+  const t=tiposDevolucionVisibles();
+  const l=["Fresco","Secos","Congelado"].filter(x=>!t || t.includes(x));
+  return puedeVerCarne() ? [...l,"Carne"] : l;
 }
+function categoriaDevolucionFija(){
+  const l=categoriasDevolucionPermitidas();
+  return l.length===1 ? l[0] : null;
+}
+const enCategoriasPermitidas = d => categoriasDevolucionPermitidas().includes(d.tipoDevolucion||"Fresco");
 function puedeVerDevoluciones(){
   const u = S.user;
   if(!u) return false;
@@ -3106,15 +3160,171 @@ function puedeVerDevoluciones(){
 const DEVOLUCIONES_NUEVAS_HABILITADAS = true;
 // Las sucursales "Market" manejan los 3 tipos; las "Granja" solo
 // Fresco y Congelado (no reciben/devuelven Secos).
-const TIPOS_DEVOLUCION_MARKET = ["Fresco","Secos","Congelado"];
-const TIPOS_DEVOLUCION_GRANJA = ["Fresco","Congelado"];
+const TIPOS_DEVOLUCION_MARKET = ["Fresco","Secos","Congelado","Carne"];
+const TIPOS_DEVOLUCION_GRANJA = ["Fresco","Congelado","Carne"];
 const MOTIVOS_POR_TIPO_DEVOLUCION = {
+  Carne:     ["Pérdida de vacío","Mal estado","Vencido"],
   Fresco:    ["Mal estado","Pérdida de vacío","Vencido","Roto"],
   Secos:     ["Roto con cambio","Vencido con cambio","Vencido sin cambio","Roto sin cambio","Sobrestock"],
   Congelado: ["Vencido","Roto","Pérdida de frío"],
 };
 function tiposDevolucionDisponibles(sucursal){
   return esSucursalMarket(sucursal) ? TIPOS_DEVOLUCION_MARKET : TIPOS_DEVOLUCION_GRANJA;
+}
+// ═══════════════════════════════════════════════════════════════════
+//  CARNE — DESPERDICIOS
+//  No se transfiere: es el registro de la carne que se tira (o que se
+//  cambia al proveedor desde la sucursal). El repartidor no la levanta.
+//  Sirve para analizar qué pasa con la carne y por qué se tira.
+//  Lo ven Calidad, Logística y Compras (y la sucursal, lo suyo).
+// ═══════════════════════════════════════════════════════════════════
+const CARNE_FRESCA_DEFAULT=[["03557","ASADO"],["03502","PICADA ESPECIAL"],["03517","BIFE CHORIZO"],["03504","VACIO"],["03515","BIFE ANCHO"],["03507","NALGA"],
+  ["03519","PALETA"],["03520","ROAST BEEF"],["03523","CUADRIL"],["03513","LOMO"],["03508","BOLA DE LOMO"],["03510","CUADRADA"],["03526","TAPA ASADO"],["03521","CIMA"],
+  ["03509","PECETO"],["03522","COLITA CUADRIL"],["03512","OSOBUCO"],["03516","BIFE ANGOSTO"],["03506","TAPA NALGA"],["03514","MATAMBRE CARNE"],["03524","ENTRAÑA"],
+  ["03511","TORTUGUITA"],["03505","AMERICANO CARNE"],["03525","PALOMITA"],["03527","MARUCHA"],["03559","ESCONDIDO"],["03518","FALDA PARRILLERA"],
+  ["03568","OSOBUCO DEL REY"],["03535","ASADO BANDERITA"]].map(([codigo,nombre])=>({codigo,nombre}));
+const CARNE_VACIO_DEFAULT=[["03566","SWIFT BIFE ANCHO ENVASADO X PIEZA"],["03567","SWIFT BIFE ANGOSTO ENVASADO X PIEZA"],["03560","SWIFT VACIO ENVASADO X PIEZA"],
+  ["03549","SWIFT COLITA CUADRIL ENVASADA"],["03553","SWIFT ENTRAÑA ENVASADA"]].map(([codigo,nombre])=>({codigo,nombre}));
+const SUBTIPOS_CARNE={
+  fresca:{label:"Carne fresca", icon:"🥩", ayuda:"La que se compra en la sucursal", motivos:["Mal estado"], lote:false, foto:"Foto de la mercadería", fotoAyuda:"Sacale una foto a la mercadería"},
+  vacio: {label:"Carne al vacío", icon:"📦", ayuda:"La que viene en pieza, envasada al vacío", motivos:["Pérdida de vacío","Mal estado","Vencido"], lote:true, foto:"Foto de la etiqueta", fotoAyuda:"Sacale una foto a la etiqueta (que se lea el lote)"},
+};
+const esCarne = d => !!d && d.tipoDevolucion==="Carne";
+const subtipoCarneKey = x => x && /vac[ií]o/i.test(String(x.subtipo||"")) ? "vacio" : "fresca";
+function esCompras(u){ u=u||S.user; return !!u && u.rol==="planificacion" && (String(u.tipoReal||"").toUpperCase()==="COMPRAS" || normSinTildes(u.area||"")==="compras"); }
+function puedeVerCarne(){ const u=S.user; if(!u) return false; return ["calidad","logistica","admin","sucursal"].includes(u.rol) || esCompras(u); }
+function productosCarne(sub){
+  const k=sub==="vacio"?"carneVacio":"carneFresca";
+  try{ const a=JSON.parse(S.config?.[k]||"null"); if(Array.isArray(a) && a.length) return a; }catch(e){}
+  return sub==="vacio" ? CARNE_VACIO_DEFAULT : CARNE_FRESCA_DEFAULT;
+}
+function _cf(){ const f=S.devolucionForm; if(!f.carne) f.carne={sub:"", items:[], q:"", cargaId:"", loading:false, err:"", paso:""}; return f.carne; }
+function elegirSubCarne(k){
+  const c=_cf(); if(c.loading || c.sub===k) return;
+  if(c.items.length && !confirm("Cambiás el tipo de carne: se sacan los productos que ya agregaste. ¿Seguir?")) return;
+  c.items.forEach(it=>{ if(it.fotoPrev) try{ URL.revokeObjectURL(it.fotoPrev); }catch(e){} });
+  c.sub=k; c.items=[]; c.q=""; c.err=""; c.cargaId=""; render();
+  setTimeout(()=>document.getElementById("cn-q")?.focus(),60);
+}
+function agregarItemCarne(codigo){
+  const c=_cf(), s=SUBTIPOS_CARNE[c.sub]; if(!s || c.loading) return;
+  const p=productosCarne(c.sub).find(x=>_codNorm(x.codigo)===_codNorm(codigo)); if(!p) return;
+  c.items.unshift({codigo:p.codigo, nombre:p.nombre, kg:"", lote:"", motivo:s.motivos.length===1?s.motivos[0]:"", foto:null, fotoPrev:"", fotoUrl:""});
+  c.q=""; c.err=""; c.cargaId=""; render();
+  setTimeout(()=>document.getElementById("cn-kg-0")?.focus(),60);
+}
+function quitarItemCarne(i){ const c=_cf(); if(c.loading) return; const it=c.items[i]; if(it&&it.fotoPrev) try{ URL.revokeObjectURL(it.fotoPrev); }catch(e){} c.items.splice(i,1); c.cargaId=""; render(); }
+function fotoItemCarne(i, input){
+  const c=_cf(), it=c.items[i], f=input.files&&input.files[0]; input.value=""; if(!it||!f) return;
+  if(it.fotoPrev) try{ URL.revokeObjectURL(it.fotoPrev); }catch(e){}
+  it.foto=f; it.fotoPrev=URL.createObjectURL(f); it.fotoUrl=""; c.err=""; c.cargaId=""; render();
+}
+function quitarFotoCarne(i){ const it=_cf().items[i]; if(!it||_cf().loading) return; if(it.fotoPrev) try{ URL.revokeObjectURL(it.fotoPrev); }catch(e){} it.foto=null; it.fotoPrev=""; it.fotoUrl=""; render(); }
+const _kgCarne = v => { const n=parseFloat(String(v??"").replace(",",".")); return isFinite(n)?n:NaN; };
+const _kgTxt = v => String(Math.round((+v||0)*100)/100).replace(".",",");   // 2,35 (sin redondear a 1 decimal)
+function renderFormCarne(){
+  const c=_cf(), s=SUBTIPOS_CARNE[c.sub];
+  const q=normNotif(c.q||"").trim();
+  const lista=c.sub?productosCarne(c.sub).filter(p=>!q || normNotif(p.nombre).includes(q) || _codNorm(p.codigo).includes(_codNorm(c.q))):[];
+  const item=(it,i)=>`<div class="cn-it">
+      <div class="cn-it-cab"><div><strong>${escH(it.nombre)}</strong><span class="mono">${escH(it.codigo)}</span></div>
+        <button class="btn btn-ghost btn-sm" onclick="quitarItemCarne(${i})" ${c.loading?"disabled":""} title="Sacar">✕</button></div>
+      <div class="cn-grid">
+        <div class="field"><label>Kg <span class="req">*</span></label>
+          <input id="cn-kg-${i}" class="inp" type="text" inputmode="decimal" placeholder="Ej: 1,5" value="${escH(it.kg||"")}" oninput="_cf().items[${i}].kg=this.value" ${c.loading?"disabled":""}/></div>
+        ${s.lote?`<div class="field"><label>Lote <span class="req">*</span></label>
+          <input class="inp" type="text" placeholder="El de la etiqueta" value="${escH(it.lote||"")}" oninput="_cf().items[${i}].lote=this.value" ${c.loading?"disabled":""}/></div>`:""}
+      </div>
+      <div class="field"><label>Motivo <span class="req">*</span></label>
+        ${s.motivos.length>1?`<div class="cn-mots">${s.motivos.map(m=>`<button type="button" class="nf-chip ${it.motivo===m?"on":""}" onclick="_cf().items[${i}].motivo='${m}';render()" ${c.loading?"disabled":""}>${m}</button>`).join("")}</div>`
+          :`<div class="cn-mot-fijo">${escH(s.motivos[0])}</div>`}</div>
+      <div class="field" style="margin-bottom:0"><label>${escH(s.foto)} <span class="req">*</span></label>
+        ${it.fotoPrev?`<div class="cn-foto"><img src="${escH(it.fotoPrev)}" alt=""/>${!c.loading?`<button class="foto-x" onclick="quitarFotoCarne(${i})" title="Cambiar la foto">✕</button>`:""}${it.fotoUrl?`<span class="cn-subida">✓ subida</span>`:""}</div>`
+          :`<label class="cn-foto-add"><span>📷</span><span>${escH(s.fotoAyuda)}</span><input type="file" accept="image/*" style="display:none" onchange="fotoItemCarne(${i},this)"/></label>`}
+      </div>
+    </div>`;
+  return `<div class="cn">
+    <div class="cn-aviso"><span>🗑️</span><div><strong>No se transfiere.</strong> Es el registro de la carne que se tira (o que se cambia al proveedor desde la sucursal). El repartidor no la levanta.</div></div>
+    <div class="cn-subs">${Object.entries(SUBTIPOS_CARNE).map(([k,x])=>`<button type="button" class="cn-sub ${c.sub===k?"on":""}" onclick="elegirSubCarne('${k}')" ${c.loading?"disabled":""}>
+      <span class="cn-sub-i">${x.icon}</span><strong>${x.label}</strong><small>${x.ayuda}</small></button>`).join("")}</div>
+    ${!s?"":`
+    <div class="field" style="margin-top:14px"><label>Producto <span class="req">*</span> <span class="cn-lbl-ayuda">tocá el que se tira (podés sumar varios)</span></label>
+      <input id="cn-q" class="inp" type="search" placeholder="🔎 Buscá por nombre o código…" value="${escH(c.q||"")}" oninput="_cf().q=this.value;render()" autocomplete="off" ${c.loading?"disabled":""}/>
+      <div class="cn-prods">${lista.length?lista.map(p=>`<button type="button" class="cn-prod" onclick="agregarItemCarne('${escH(p.codigo)}')" ${c.loading?"disabled":""}><span>${escH(p.nombre)}</span><em class="mono">${escH(p.codigo)}</em></button>`).join("")
+        :`<div class="cn-nada">No hay productos con «${escH(c.q)}».</div>`}</div>
+    </div>
+    ${c.items.map(item).join("")}
+    ${c.err?`<div class="err-msg" style="display:block;margin-top:10px">${escH(c.err)}</div>`:""}
+    <button class="btn btn-warn btn-md btn-full cn-btn" onclick="submitCarne()" ${c.loading||!c.items.length?"disabled":""}>${c.loading?`<span class="spinner"></span> ${escH(c.paso||"Guardando…")}`:`🗑️ Registrar desperdicio${c.items.length>1?` (${c.items.length} productos)`:""}`}</button>
+    <p class="cn-nota">${c.items.length?"Cuando quede guardado te avisamos que ya podés descartar la mercadería.":"Agregá el producto que se tira."}</p>`}
+  </div>`;
+}
+// Guardado SEGURO: fotos subidas, fila guardada y vuelta a leer de la base antes de avisar que se puede descartar.
+// Si algo falla no se pierde lo cargado y al reintentar no se duplica (cada carga tiene su código).
+async function _buscarCargaCarne(cargaId, suc){
+  try{ const { data } = await sb.from("devoluciones").select("*").eq("sucursal",suc).ilike("productos_json",`%${cargaId}%`).limit(1); return (data&&data[0])||null; }catch(e){ return null; }
+}
+async function submitCarne(){
+  const c=_cf(), s=SUBTIPOS_CARNE[c.sub]; if(c.loading || !s) return;
+  c.err="";
+  if(!c.items.length){ c.err="Agregá al menos un producto."; render(); return; }
+  for(const it of c.items){
+    const kg=_kgCarne(it.kg);
+    if(!(kg>0)){ c.err=`Poné los kg de ${it.nombre}.`; render(); return; }
+    if(kg>500){ c.err=`${fmtNum(kg)} kg de ${it.nombre} es demasiado: revisá el número.`; render(); return; }
+    if(s.lote && !String(it.lote||"").trim()){ c.err=`Poné el lote de ${it.nombre} (está en la etiqueta).`; render(); return; }
+    if(!it.motivo){ c.err=`Elegí el motivo de ${it.nombre}.`; render(); return; }
+    if(!it.foto && !it.fotoUrl){ c.err=`Falta la ${s.foto.toLowerCase()} de ${it.nombre}.`; render(); return; }
+  }
+  if(!c.cargaId) c.cargaId="CN-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
+  c.loading=true; c.paso="Preparando…"; renderNow();
+  await asegurarSesionCuenta().catch(()=>{});
+  // 1) las fotos (las que ya subieron no se vuelven a subir)
+  for(let i=0;i<c.items.length;i++){
+    const it=c.items[i]; if(it.fotoUrl) continue;
+    c.paso=`Subiendo foto ${i+1} de ${c.items.length}…`; renderNow();
+    let url=null;
+    for(let k=0;k<3 && !url;k++){ url=await subirArchivo(it.foto, "desperdicios-carne"); if(!url) await asegurarSesionCuenta().catch(()=>{}); }
+    if(!url){ c.loading=false; c.paso=""; c.err=`No se pudo subir la foto de ${it.nombre}. Revisá la señal y tocá «Registrar» de nuevo: no se pierde nada de lo cargado.`; render(); return; }
+    it.fotoUrl=url;
+  }
+  // 2) la fila (si un intento anterior llegó a guardarse, se usa esa: no se duplica)
+  c.paso="Guardando…"; renderNow();
+  const u=S.user, suc=u.area||"";
+  const lineas=c.items.map(it=>({descripcion:it.nombre, codigoInterno:it.codigo, cantidad:Math.round(_kgCarne(it.kg)*1000)/1000, unidad:"Kg",
+    motivo:it.motivo, subtipo:s.label, lote:s.lote?String(it.lote).trim():"", fotoUrl:it.fotoUrl, cargaId:c.cargaId}));
+  const payload=toSnakeRow({sucursal:suc, tipoDevolucion:"Carne", estado:"Registrada", creadoPor:quienFirmaSesion(),
+    motivo:`${s.label}: `+lineas.map(l=>`${l.descripcion} ${_kgTxt(l.cantidad)} kg (${l.motivo})`).join(", "),
+    fotoUrl:JSON.stringify(lineas.map(l=>l.fotoUrl)), productosJson:JSON.stringify(lineas)});
+  let fila=await _buscarCargaCarne(c.cargaId, suc);
+  for(let k=0;k<2 && !fila;k++){
+    try{ const { data, error } = await sb.from("devoluciones").insert(payload).select().single(); if(error) throw error; fila=data||null; }
+    catch(e){ console.warn("Desperdicio de carne:",e); await asegurarSesionCuenta().catch(()=>{}); fila=await _buscarCargaCarne(c.cargaId, suc); }
+  }
+  // 3) confirmación: se vuelve a leer de la base con sus fotos
+  let ok=null;
+  if(fila && fila.id!=null){
+    try{ const { data } = await sb.from("devoluciones").select("*").eq("id",fila.id).limit(1); const x=data&&data[0];
+      if(x && String(x.productos_json||"").includes(c.cargaId) && lineas.every(l=>String(x.foto_url||"").includes(l.fotoUrl))) ok=x; }catch(e){}
+  }
+  if(!ok){ c.loading=false; c.paso=""; c.err="No pudimos confirmar que haya quedado guardado. Revisá la señal y tocá «Registrar» de nuevo (no se duplica). Todavía no descartes la mercadería."; render(); return; }
+  const d=toCamelRow(ok);
+  S.devoluciones=[d, ...(S.devoluciones||[]).filter(x=>String(x.id)!==String(d.id))];
+  c.items.forEach(it=>{ if(it.fotoPrev) try{ URL.revokeObjectURL(it.fotoPrev); }catch(e){} });
+  S.devolucionForm={tipo:"", items:[], fotos:[], loading:false, err:"", productoQuery:"", productoResultados:[], productoBuscando:false};
+  S.carneOk={id:d.id, sub:s.label, lineas}; S.modal="carneOk"; render();
+  const msg=`🥩 ${suc}: desperdicio de ${s.label.toLowerCase()} (N° ${d.id}) · ${lineas.map(l=>`${l.descripcion} ${_kgTxt(l.cantidad)} kg — ${l.motivo}${l.lote?` (lote ${l.lote})`:""}`).join(" · ")}`;
+  crearNotificacion("Calidad", msg, null); crearNotificacion("Compras", msg, null);
+}
+function renderCarneOkModal(){
+  const o=S.carneOk||{};
+  return `<div class="cn-okm">
+    <div class="cn-okm-i">✅</div>
+    <h3>Ya podés descartar la mercadería</h3>
+    <p>Quedó guardado con el <strong>N° ${escH(String(o.id??""))}</strong>${o.sub?` · ${escH(o.sub)}`:""}. Calidad y Compras ya tienen el aviso.</p>
+    <div class="cn-okm-l">${(o.lineas||[]).map(l=>`<div><span>${escH(l.descripcion)}${l.lote?` <em>lote ${escH(l.lote)}</em>`:""}</span><strong>${_kgTxt(l.cantidad)} kg</strong></div>`).join("")}</div>
+    <button class="btn btn-success btn-md btn-full" onclick="S.carneOk=null;closeModal()">Entendido</button>
+  </div>`;
 }
 
 async function abrirDevoluciones(){
@@ -3548,6 +3758,9 @@ function trazaDevolucion(d){
   const hora = iso => iso ? fdt(iso) : "";
   const unir = (...x)=>x.filter(Boolean).join(" · ");
   const col={ok:"#34d399",info:"var(--blue)",warn:"var(--amber)",mal:"var(--red)",fin:"var(--teal)"};
+  if(esCarne(d)) return [
+    {dot:col.info, t:"🗑️ Desperdicio registrado", m:unir(hora(d.createdAt), d.creadoPor?`por ${d.creadoPor}`:"", `${fmtNum(Math.round(prods.reduce((s,x)=>s+(+x.cantidad||0),0)*100)/100)} kg`, fotosDe(d).length?`${fotosDe(d).length} foto${fotosDe(d).length!==1?"s":""}`:"")},
+    {dot:col.ok, t:"✅ Guardado: la sucursal puede descartarlo", m:"No se transfiere ni lo levanta el repartidor · se avisó a Calidad y Compras"}];
   pasos.push({dot:col.info, t:"📦 Devolución cargada", m:unir(hora(d.createdAt), d.creadoPor?`por ${d.creadoPor}`:"", fotosDe(d).length?`${fotosDe(d).length} foto${fotosDe(d).length!==1?"s":""}`:"")});
   // Secos: evaluación del sobrestock
   const evals=prods.filter(x=>x.evaluadoPor||x.evaluadoAt);
@@ -3607,11 +3820,11 @@ function renderDetalleDevolucion(){
   if(!d) return `<p style="color:var(--muted)">No se encontró la devolución.</p>`;
   const prods=productosDeDevolucion(d), fotos=fotosDe(d), pasos=trazaDevolucion(d);
   const u=S.user||{};
-  const colTipo={Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)"}[d.tipoDevolucion]||"var(--muted)";
+  const colTipo={Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"}[d.tipoDevolucion]||"var(--muted)";
   return `
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
     ${badge(d.estado, d.estado==="En camino"?"var(--blue)":d.estado==="En fábrica"?"var(--teal)":colorEstadoDev(d.estado))}
-    ${d.tipoDevolucion?badge(d.tipoDevolucion,colTipo):""}
+    ${d.tipoDevolucion?badge(esCarne(d)?`🥩 ${prods[0]?.subtipo||"Carne"}`:d.tipoDevolucion,colTipo):""}
     ${badge("N° "+d.id,"var(--blue)")}
   </div>
   <div class="dd-datos">
@@ -3629,6 +3842,8 @@ function renderDetalleDevolucion(){
           <div class="dd-prod-n">${escH(x.descripcion)}</div>
           <div class="dd-prod-c">${x.codigoInterno?`Int. ${escH(x.codigoInterno)}`:""}${x.codigoInterno&&x.codigoBarras?" · ":""}${x.codigoBarras?`EAN ${escH(x.codigoBarras)}`:""}</div>
           <div class="dd-prod-m"><span style="color:${colorMotivoCalidad(mot[0],0)};font-weight:700">${escH(mot[0])}</span>${mot[1]?` — ${escH(mot.slice(1).join(" — "))}`:""}</div>
+          ${x.lote?`<div class="dd-prod-c" style="margin-top:3px">Lote <strong style="color:var(--text)">${escH(x.lote)}</strong></div>`:""}
+          ${esCarne(d)&&x.fotoUrl?`<button class="dd-prod-foto" onclick="verGaleria(${escH(JSON.stringify(fotos))},${Math.max(0,fotos.indexOf(x.fotoUrl))})" title="${/vac/i.test(x.subtipo||"")?"Foto de la etiqueta":"Foto de la mercadería"}"><img src="${escH(x.fotoUrl)}" loading="lazy" alt=""/><span>${/vac/i.test(x.subtipo||"")?"Etiqueta":"Mercadería"}</span></button>`:""}
           ${(x.cantidadRecibida!==undefined||x.cantidadAceptada!==undefined&&x.cantidadAceptada!==null&&+x.cantidadAceptada!==+x.cantidad||x.clasificacion||x.reclamo)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">
             ${x.cantidadAceptada!==undefined&&x.cantidadAceptada!==null&&+x.cantidadAceptada!==+x.cantidad?`<span class="sk-chip amber">aceptadas ${fmtNum(+x.cantidadAceptada)}</span>`:""}
             ${x.cantidadRecibida!==undefined?`<span class="sk-chip ${+x.cantidadRecibida===+(x.cantidadAceptada??x.cantidad)?"green":"red"}">recibidas ${fmtNum(+x.cantidadRecibida)}</span>`:""}
@@ -3641,7 +3856,7 @@ function renderDetalleDevolucion(){
   </div>`:`<p style="font-size:14px;color:var(--muted)">${escH(unificarMotivoDevol(d.motivo)||"—")}</p>`}
 
   <div class="dd-tit">Fotos (${fotos.length})</div>
-  ${fotos.length?`<div class="dd-fotos">${fotos.map((url,i)=>`<button class="dd-foto" onclick="verGaleria(${escH(JSON.stringify(fotos))},${i})" title="Ver foto ${i+1} de ${fotos.length}"><img src="${escH(url)}" loading="lazy" alt="Foto ${i+1}"/>${i===0?`<span>Ticket</span>`:""}</button>`).join("")}</div>`
+  ${fotos.length?`<div class="dd-fotos">${fotos.map((url,i)=>`<button class="dd-foto" onclick="verGaleria(${escH(JSON.stringify(fotos))},${i})" title="Ver foto ${i+1} de ${fotos.length}"><img src="${escH(url)}" loading="lazy" alt="Foto ${i+1}"/>${i===0&&!esCarne(d)?`<span>Ticket</span>`:""}</button>`).join("")}</div>`
     :`<p style="font-size:13px;color:var(--muted)">Esta devolución no tiene fotos cargadas.</p>`}
 
   <div class="dd-tit">Trazabilidad</div>
@@ -3663,7 +3878,7 @@ function renderDetalleDevolucion(){
     <button class="btn btn-ghost btn-md" style="flex:1" onclick="closeModal()">Cerrar</button>
   </div>`;
 }
-const colorEstadoDev = e => e==="Clasificada" ? "var(--green)" : e==="Confirmada" ? "#1fa86a" : (e==="No confirmada"||e==="Rechazada") ? "var(--red)" : e==="En evaluación" ? "var(--purple)" : "var(--amber)";
+const colorEstadoDev = e => e==="Registrada" ? "#1fa86a" : e==="Clasificada" ? "var(--green)" : e==="Confirmada" ? "#1fa86a" : (e==="No confirmada"||e==="Rechazada") ? "var(--red)" : e==="En evaluación" ? "var(--purple)" : "var(--amber)";
 
 function openTomarDevoluciones(idsExplicitos){
   if(S.user?.rol==="repartidor"){ toast("🤝 Las devoluciones te las entrega la sucursal: te va a pedir tu DNI","warn"); return; }
@@ -4545,6 +4760,7 @@ function esSecosParaClasificar(d){ return d.tipoDevolucion==="Secos" && d.estado
 // "Final" = ya no hay nada más que hacer. Un Secos controlado todavía espera
 // su clasificación (solo para quien puede clasificarlo).
 function devolucionFinal(d){
+  if(esCarne(d) || d.estado==="Registrada") return true;   // desperdicio: no se transfiere
   if(["No confirmada","Rechazada","Clasificada"].includes(d.estado)) return true;
   if(d.estado==="Confirmada") return !(d.tipoDevolucion==="Secos" && puedeClasificarSecos());
   return false;
@@ -5234,6 +5450,36 @@ async function agregarProductoReingreso(){
   try{ const { data } = await sb.from("productos").select("descripcion,codigo_interno").eq("codigo_interno",cod).limit(1); if(data&&data[0]) nombre=data[0].descripcion; }catch(e){}
   await guardarProductosReingreso([...productosReingreso(),{codigo:cod,nombre}]);
 }
+// ── Admin: productos de cada familia de Carne (desperdicios) ──
+async function guardarProductosCarne(sub, lista){
+  const clave=sub==="vacio"?"carneVacio":"carneFresca", valor=JSON.stringify(lista);
+  try{ const { error } = await sb.from("config").upsert({clave, valor}); if(error) throw error; S.config={...S.config, [clave]:valor}; }
+  catch(e){ toast("⚠️ No se pudo guardar","warn"); }
+  render();
+}
+function quitarProductoCarne(sub, cod){ guardarProductosCarne(sub, productosCarne(sub).filter(p=>_codNorm(p.codigo)!==_codNorm(cod))); }
+async function agregarProductoCarne(sub){
+  const ec=$(`carne-cod-${sub}`), en=$(`carne-nom-${sub}`);
+  const cod=String(ec?.value||"").trim(); let nombre=String(en?.value||"").trim(); if(!cod){ toast("Poné el código","warn"); return; }
+  if(productosCarne(sub).some(p=>_codNorm(p.codigo)===_codNorm(cod))){ toast("Ese código ya está en la lista","warn"); return; }
+  if(!nombre){ try{ const { data } = await sb.from("productos").select("descripcion,codigo_interno").eq("codigo_interno",cod).limit(1); if(data&&data[0]) nombre=data[0].descripcion; }catch(e){} }
+  await guardarProductosCarne(sub, [...productosCarne(sub), {codigo:cod, nombre:nombre||cod}]);
+}
+function renderConfigCarne(){
+  return `
+    <div class="card cfg-card cfg-doble">
+      <div class="cfg-tit"><div><h3>🥩 Carne: productos para registrar desperdicios</h3>
+        <p>Lo que la sucursal puede elegir al cargar un desperdicio de carne. No se transfiere: es para analizar por qué se tira.</p></div></div>
+      ${Object.entries(SUBTIPOS_CARNE).map(([k,s])=>{ const l=productosCarne(k); return `
+      <div style="margin-top:12px"><strong>${s.icon} ${s.label}</strong> <span class="ar-sub">· ${l.length} producto${l.length!==1?"s":""}${s.lote?" · pide lote, kg, motivo y foto de la etiqueta":" · pide kg y foto de la mercadería (motivo: mal estado)"}</span></div>
+      <div class="rp-cfg">${l.map(p=>`<span class="rp-tag"><span class="mono">${escH(p.codigo)}</span> ${escH(p.nombre||"")}<button onclick="quitarProductoCarne('${k}','${escH(p.codigo)}')" title="Quitar">✕</button></span>`).join("")}</div>
+      <div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap">
+        <input id="carne-cod-${k}" class="inp" style="max-width:150px" type="text" inputmode="numeric" placeholder="Código"/>
+        <input id="carne-nom-${k}" class="inp" style="flex:1;min-width:160px" type="text" placeholder="Nombre (si lo dejás vacío, sale del catálogo)" onkeydown="if(event.key==='Enter')agregarProductoCarne('${k}')"/>
+        <button class="btn btn-ghost btn-md" onclick="agregarProductoCarne('${k}')">+ Agregar</button>
+      </div>`; }).join("")}
+    </div>`;
+}
 function renderConfigReingreso(){
   const lista=productosReingreso();
   return `
@@ -5323,15 +5569,15 @@ function renderDevoluciones(){
   } else {
     lista = (S.tabDevGestor==="produccion" && puedeRevisarProduccion())
             ? S.devoluciones.filter(S.prodVista==="revisadas" ? revisadaPorProduccion : pideRevisionProduccion)
-          : S.tabDevGestor==="historial" ? S.devoluciones.filter(devolucionFinal)
+          : (S.tabDevGestor==="carne" && puedeVerCarne()) ? S.devoluciones.filter(esCarne)
+          : S.tabDevGestor==="historial" ? S.devoluciones.filter(d=>devolucionFinal(d) && !esCarne(d))
           : (S.tabDevGestor==="clasificar" && puedeClasificarSecos()) ? S.devoluciones.filter(esSecosParaClasificar)
           : S.devoluciones.filter(d=>!devolucionFinal(d) && !esSecosParaClasificar(d));
     // Calidad solo ve Fresco, Depósito solo ve Secos — es su alcance fijo,
     // no un filtro que puedan sacar. Logística/Admin ven todo, con un
     // filtro de categoría normal que sí pueden cambiar.
-    const catFija = categoriaDevolucionFija();
-    if(catFija) lista = lista.filter(d=>(d.tipoDevolucion||"Fresco")===catFija);
-    else if(S.devolucionFiltroTipo) lista = lista.filter(d=>(d.tipoDevolucion||"Fresco")===S.devolucionFiltroTipo);
+    lista = lista.filter(enCategoriasPermitidas);
+    if(S.devolucionFiltroTipo && S.tabDevGestor!=="carne") lista = lista.filter(d=>(d.tipoDevolucion||"Fresco")===S.devolucionFiltroTipo);
     if(S.devolucionFiltroSucursal) lista = lista.filter(d=>d.sucursal===S.devolucionFiltroSucursal);
     if(S.devolucionFiltroEstado)   lista = lista.filter(d=>d.estado===S.devolucionFiltroEstado);
     if(S.devolucionFiltroFecha)    lista = lista.filter(d=>d.createdAt && d.createdAt.slice(0,10)===S.devolucionFiltroFecha);
@@ -5346,7 +5592,7 @@ function renderDevoluciones(){
   }
   const enReclamo = esGestor && S.tabDevGestor==="reclamo" && puedeVerReclamos();
   const sucursalesUnicas = [...new Set(S.devoluciones.map(d=>d.sucursal).filter(Boolean))].sort();
-  const colorEstado = e => e==="Clasificada" ? "var(--green)" : e==="Confirmada" ? "#1fa86a" : (e==="No confirmada"||e==="Rechazada") ? "var(--red)" : e==="En evaluación" ? "var(--purple)" : e==="En fábrica" ? "var(--teal)" : e==="En camino" ? "var(--blue)" : "var(--amber)";
+  const colorEstado = e => e==="Registrada" ? "#1fa86a" : e==="Clasificada" ? "var(--green)" : e==="Confirmada" ? "#1fa86a" : (e==="No confirmada"||e==="Rechazada") ? "var(--red)" : e==="En evaluación" ? "var(--purple)" : e==="En fábrica" ? "var(--teal)" : e==="En camino" ? "var(--blue)" : "var(--amber)";
 
   return `
   <div style="animation:fadeUp .3s ease">
@@ -5364,8 +5610,10 @@ function renderDevoluciones(){
       ${puedeClasificarSecos()?`<button class="tab ${S.tabDevGestor==="clasificar"?"active":""}" onclick="S.tabDevGestor='clasificar';render()">🗂️ Para clasificar<span class="tab-n">${S.devoluciones.filter(esSecosParaClasificar).length}</span></button>`:""}
       ${puedeVerReclamos()?`<button class="tab ${S.tabDevGestor==="reclamo"?"active":""}" onclick="S.tabDevGestor='reclamo';render()">🔁 Reclamo a proveedor</button>`:""}
       ${puedeRevisarProduccion()?`<button class="tab ${S.tabDevGestor==="produccion"?"active":""}" onclick="S.tabDevGestor='produccion';render()">🏭 Producción<span class="tab-n">${S.devoluciones.filter(pideRevisionProduccion).length}</span></button>`:""}
+      ${puedeVerCarne()?`<button class="tab ${S.tabDevGestor==="carne"?"active":""}" onclick="S.tabDevGestor='carne';render()">🥩 Carne (desperdicios)<span class="tab-n">${S.devoluciones.filter(esCarne).length}</span></button>`:""}
       <button class="tab ${S.tabDevGestor==="historial"?"active":""}" onclick="S.tabDevGestor='historial';render()">📚 Historial</button>
     </div>
+    ${S.tabDevGestor==="carne" && puedeVerCarne()?`<div class="cn-aviso" style="margin-bottom:14px"><span>🗑️</span><div>Lo que las sucursales registran como <strong>desperdicio de carne</strong>: no se transfiere, la sucursal lo descarta. El análisis (kg, motivos, productos, lotes) está en <strong>Métricas de devoluciones → Carne</strong>.</div></div>`:""}
     ${S.tabDevGestor==="produccion" && puedeRevisarProduccion()?`
     <div class="tes-chips" style="margin:-4px 0 14px">
       <button class="tes-chip ${S.prodVista!=="revisadas"?"on":""}" onclick="S.prodVista='pendientes';render()">Para revisar <b>${S.devoluciones.filter(pideRevisionProduccion).length}</b></button>
@@ -5379,10 +5627,10 @@ function renderDevoluciones(){
         <label>Tipo de devolución <span class="req">*</span></label>
         <select id="devol-tipo" class="inp" onchange="S.devolucionForm.tipo=this.value;render()">
           <option value="">— Elegí un tipo —</option>
-          ${tiposDevolucionDisponibles(u.area).map(t=>`<option ${S.devolucionForm.tipo===t?"selected":""}>${t}</option>`).join("")}
+          ${tiposDevolucionDisponibles(u.area).map(t=>`<option value="${t}" ${S.devolucionForm.tipo===t?"selected":""}>${t==="Carne"?"🥩 Carne (desperdicio, no se transfiere)":t}</option>`).join("")}
         </select>
       </div>
-      ${S.devolucionForm.tipo==="Secos" ? pickeoLauncherHtml() : `
+      ${S.devolucionForm.tipo==="Secos" ? pickeoLauncherHtml() : S.devolucionForm.tipo==="Carne" ? renderFormCarne() : `
       <div class="field" style="position:relative;margin-top:14px;${!S.devolucionForm.tipo?"opacity:.5;pointer-events:none":""}">
         <label>Buscar producto</label>
         <input id="devol-producto-query" class="inp" type="text" placeholder="Escribí la descripción o el código interno..."
@@ -5505,13 +5753,12 @@ function renderDevoluciones(){
       </select>
       <input type="text" class="inp" style="width:200px" placeholder="🔎 N°, producto, código o persona..." value="${escH(S.devolucionFiltroProducto)}" oninput="S.devolucionFiltroProducto=this.value;render()"/>
       ${(()=>{
-        const catFija = categoriaDevolucionFija();
-        if(catFija) return `<span class="btn btn-ghost btn-md" style="pointer-events:none;opacity:.8" title="Tu alcance es fijo">🔒 ${catFija}</span>`;
+        if(S.tabDevGestor==="carne") return "";
+        const cats = categoriasDevolucionPermitidas();
+        if(cats.length===1) return `<span class="btn btn-ghost btn-md" style="pointer-events:none;opacity:.8" title="Tu alcance es fijo">🔒 ${cats[0]}</span>`;
         return `<select class="inp" style="width:160px" onchange="S.devolucionFiltroTipo=this.value;render()">
           <option value="">Todas las categorías</option>
-          <option ${S.devolucionFiltroTipo==="Fresco"?"selected":""}>Fresco</option>
-          ${!tiposDevolucionVisibles()||tiposDevolucionVisibles().includes("Secos")?`<option ${S.devolucionFiltroTipo==="Secos"?"selected":""}>Secos</option>`:""}
-          <option ${S.devolucionFiltroTipo==="Congelado"?"selected":""}>Congelado</option>
+          ${cats.map(k=>`<option ${S.devolucionFiltroTipo===k?"selected":""}>${k}</option>`).join("")}
         </select>`;
       })()}`:""}
     </div>`:""}
@@ -5531,7 +5778,7 @@ function renderDevoluciones(){
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
-              ${d.tipoDevolucion?badge(d.tipoDevolucion, {Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)"}[d.tipoDevolucion]||"var(--muted)"):""}
+              ${d.tipoDevolucion?badge(esCarne(d)?`🥩 ${productosDeDevolucion(d)[0]?.subtipo||"Carne"}`:d.tipoDevolucion, {Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"}[d.tipoDevolucion]||"var(--muted)"):""}
               ${badge(d.estado, colorEstado(d.estado))}
               ${pideRevisionProduccion(d) && puedeRevisarProduccion()?`<button class="btn btn-success btn-sm" onclick="abrirRevisionProduccion('${escH(d.id)}')">🏭 Revisar</button>`
                 :(puedeRevisarProduccion() && esFresco(d) && LLEGO_A_FABRICA.includes(d.estado))?`<button class="btn btn-ghost btn-sm" onclick="abrirRevisionProduccion('${escH(d.id)}')" title="Corregir productos mal cargados o cambiar lo que decidió Producción">✏️ Revisar / corregir</button>`
@@ -5544,16 +5791,17 @@ function renderDevoluciones(){
           ${d.tipoDevolucion==="Secos" ? renderSecosBloque(d) : ""}
           ${(()=>{ const prods = productosDeDevolucion(d); return (prods.length && d.tipoDevolucion!=="Secos")?`
           <div style="margin-top:6px;display:flex;flex-direction:column;gap:3px">
-            ${prods.map(p=>`<div style="font-size:13px"><strong>${escH(p.descripcion)}</strong>${p.cantidad?` <span style="color:var(--teal);font-weight:600">${escH(String(p.cantidad))} ${escH(p.unidad||"")}</span>`:""}${(p.cantidadOriginal!==undefined&&+p.cantidadOriginal!==+p.cantidad)?` <span class="sk-chip amber" title="Corregida por ${escH(p.editadoPor||"Admin")}">✏️ era ${fmtNum(+p.cantidadOriginal)}</span>`:""}${p.cantidadRecibida!==undefined && +p.cantidadRecibida!==+p.cantidad?` <span style="color:var(--red);font-weight:600">→ recibido ${escH(String(p.cantidadRecibida))} ${escH(p.unidad||"")}</span>`:""}${p.codigoInterno?` <span style="color:var(--faint)">(${escH(p.codigoInterno)})</span>`:""}${p.motivo?` <span style="color:var(--muted)">— ${escH(p.motivo)}</span>`:""}${esFresco(d)?` ${chipProduccion(p)}`:""}${p.correccionProduccion?.agregado?` <span class="sk-chip amber">➕ agregado por Producción</span>`:p.correccionProduccion?` <span class="sk-chip amber" title="Corregido por ${escH(p.correccionProduccion.por||"Producción")}">✏️ era ${escH(p.correccionProduccion.antes?.descripcion||"")}${p.correccionProduccion.antes?.cantidad!==undefined?` · ${fmtNum(p.correccionProduccion.antes.cantidad)} ${escH(p.correccionProduccion.antes.unidad||"")}`:""}</span>`:""}</div>`).join("")}
+            ${prods.map(p=>`<div style="font-size:13px"><strong>${escH(p.descripcion)}</strong>${p.cantidad?` <span style="color:var(--teal);font-weight:600">${escH(String(p.cantidad))} ${escH(p.unidad||"")}</span>`:""}${(p.cantidadOriginal!==undefined&&+p.cantidadOriginal!==+p.cantidad)?` <span class="sk-chip amber" title="Corregida por ${escH(p.editadoPor||"Admin")}">✏️ era ${fmtNum(+p.cantidadOriginal)}</span>`:""}${p.cantidadRecibida!==undefined && +p.cantidadRecibida!==+p.cantidad?` <span style="color:var(--red);font-weight:600">→ recibido ${escH(String(p.cantidadRecibida))} ${escH(p.unidad||"")}</span>`:""}${p.codigoInterno?` <span style="color:var(--faint)">(${escH(p.codigoInterno)})</span>`:""}${p.lote?` <span class="sk-chip">lote ${escH(p.lote)}</span>`:""}${p.motivo?` <span style="color:var(--muted)">— ${escH(p.motivo)}</span>`:""}${esFresco(d)?` ${chipProduccion(p)}`:""}${p.correccionProduccion?.agregado?` <span class="sk-chip amber">➕ agregado por Producción</span>`:p.correccionProduccion?` <span class="sk-chip amber" title="Corregido por ${escH(p.correccionProduccion.por||"Producción")}">✏️ era ${escH(p.correccionProduccion.antes?.descripcion||"")}${p.correccionProduccion.antes?.cantidad!==undefined?` · ${fmtNum(p.correccionProduccion.antes.cantidad)} ${escH(p.correccionProduccion.antes.unidad||"")}`:""}</span>`:""}</div>`).join("")}
           </div>`:""; })()}
           ${miniaturasFotos(fotosDe(d),5)}
           ${d.nombreQuienLevanto?`<p style="margin-top:8px;font-size:12px;color:var(--muted)">🤲 Tomada por ${escH(d.nombreQuienLevanto)}</p>`:""}
           ${d.nombreRepartidor?`<p style="margin-top:4px;font-size:12px;color:var(--muted)">📦 Dejada en fábrica por ${escH(d.nombreRepartidor)}</p>`:""}
           ${d.respuesta?`<div class="alert-info" style="margin-top:10px"><strong>Respuesta (${escH(d.respondidoPor||"—")}):</strong> ${escH(d.respuesta)}</div>`:""}
-          ${!d.respuesta && !["Pendiente","En camino","En fábrica","En evaluación"].includes(d.estado)?`<div class="alert-info" style="margin-top:10px"><strong>${escH(d.respondidoPor||"—")}</strong> cerró esta devolución.</div>`:""}
+          ${esCarne(d)?`<p class="cn-lista-nota">🗑️ Desperdicio registrado: no se transfiere, la sucursal lo descarta.</p>`:""}
+          ${!esCarne(d) && !d.respuesta && !["Pendiente","En camino","En fábrica","En evaluación"].includes(d.estado)?`<div class="alert-info" style="margin-top:10px"><strong>${escH(d.respondidoPor||"—")}</strong> cerró esta devolución.</div>`:""}
           ${!esGestor && !esRepartidor && d.estado==="No confirmada"?`<p style="margin-top:8px;font-size:12px;color:var(--muted)">Si hace falta, comunicate con logística por otro medio para resolverlo.</p>`:""}
           ${esGestor && d.tipoDevolucion==="Secos" ? renderAccionesSecos(d) : ""}
-          ${esGestor && d.tipoDevolucion!=="Secos" && !["Confirmada","No confirmada","Rechazada"].includes(d.estado)?`
+          ${esGestor && d.tipoDevolucion!=="Secos" && !esCarne(d) && !["Confirmada","No confirmada","Rechazada","Registrada"].includes(d.estado)?`
             ${S.devolucionAccionId===d.id?`
             ${S.devolucionAccionTipo==="confirmar" && (S.devolucionAccionCantidades||[]).length?`
             <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
@@ -6525,7 +6773,7 @@ function renderCalidad(){
   const tab = S.tabCalidad || "metricas";
   return `
   <div style="animation:fadeUp .3s ease">
-    ${pageHead("🔍 Calidad","Devoluciones de Fresco",accesosRapidosHtml())}
+    ${pageHead("🔍 Calidad","Devoluciones de Fresco y desperdicios de carne",accesosRapidosHtml())}
     <div class="tabs" style="margin-bottom:20px">
       <button class="tab ${tab==="metricas"?"active":""}" onclick="S.tabCalidad='metricas';render()">📊 Métricas</button>
       <button class="tab ${tab==="transferencias"?"active":""}" onclick="S.tabCalidad='transferencias';render()">🚚 Transferencias</button>
@@ -6843,9 +7091,10 @@ function difDevolucion(d){
 }
 function cardDiferenciasDevoluciones(){
   const desde=S.calidadDesde||"", hasta=S.calidadHasta||"", cat=categoriaDevolucionFija() || S.devMetCategoria || "";
+  if(cat==="Carne") return "";   // los desperdicios de carne no se controlan en fábrica
   const devs=(S.devoluciones||[]).filter(d=>{
     const f=(d.createdAt||"").slice(0,10);
-    return (!cat || (d.tipoDevolucion||"Fresco")===cat) && (!desde || f>=desde) && (!hasta || f<=hasta) && (!S.calidadSucursal || d.sucursal===S.calidadSucursal);
+    return !esCarne(d) && enCategoriasPermitidas(d) && (!cat || (d.tipoDevolucion||"Fresco")===cat) && (!desde || f>=desde) && (!hasta || f<=hasta) && (!S.calidadSucursal || d.sucursal===S.calidadSucursal);
   });
   const porSuc={};
   devs.forEach(d=>{ const x=difDevolucion(d); if(!x.controlada) return;
@@ -6867,14 +7116,52 @@ function cardDiferenciasDevoluciones(){
     </tbody></table></div>`:""}
   </div>`;
 }
+// ── Análisis de la carne que se tira (desperdicios) ──
+function cardCarneMetricas(devs, items){
+  const its=items.filter(p=>esCarne(devs.find(d=>String(d.id)===String(p.devId))));
+  const kg=its.reduce((s,p)=>s+(+p.cantidad||0),0), r1=v=>Math.round(v*10)/10;
+  if(!its.length) return `<div class="card cn-met"><h3>🥩 Carne que se tira</h3><p class="ar-sub">Todavía no hay desperdicios de carne con estos filtros.</p></div>`;
+  const motivoBase=p=>(p.motivo||"Sin motivo").split(" — ")[0];
+  const rkSub=rankingCantidad(its,p=>p.subtipo||"Carne",{colorFn:k=>/vac/i.test(k)?"#4f9eff":"#fb7185"});
+  const rkMot=rankingCantidad(its,motivoBase,{colorFn:(k,i)=>colorMotivoCalidad(k,i)});
+  const rkMotV=rankingCantidad(its.filter(p=>subtipoCarneKey(p)==="vacio"),motivoBase,{colorFn:(k,i)=>colorMotivoCalidad(k,i)});
+  const rkProd=rankingCantidad(its,p=>p.descripcion||"—",{color:"#fb7185",limite:12});
+  const rkSuc=rankingCantidad(its,p=>p.sucursal,{color:"#2de0c4",limite:12});
+  const kgV=its.filter(p=>subtipoCarneKey(p)==="vacio").reduce((s,p)=>s+(+p.cantidad||0),0);
+  const lotes=its.filter(p=>p.lote).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  // lotes que aparecen en más de una carga (mismo lote, distintas sucursales o días): señal de un problema del lote
+  const porLote={}; lotes.forEach(p=>{ const k=normNotif(p.lote); (porLote[k]=porLote[k]||{lote:p.lote, kg:0, n:0, sucs:new Set()}); porLote[k].kg+=+p.cantidad||0; porLote[k].n++; porLote[k].sucs.add(p.sucursal); });
+  const repetidos=Object.values(porLote).filter(x=>x.n>1).sort((a,b)=>b.kg-a.kg);
+  return `<div class="card cn-met">
+    <div class="cn-met-cab"><div><h3>🥩 Carne que se tira</h3><p class="ar-sub">Desperdicios registrados por las sucursales (no se transfieren).</p></div>
+      <div class="cn-met-kpis"><div><strong>${fmtNum(r1(kg))}</strong><span>kg en total</span></div><div><strong>${fmtNum(devs.filter(esCarne).length)}</strong><span>cargas</span></div>
+        <div><strong>${kg?Math.round(100*kgV/kg):0}%</strong><span>al vacío</span></div></div></div>
+    <div class="cn-met-grid">
+      <div>${tituloRanking("Fresca o al vacío",rkSub)}${barrasHorizontales(rkSub.filas,null,rkSub.total)}</div>
+      <div>${tituloRanking("¿Por qué se tira?",rkMot)}${barrasHorizontales(rkMot.filas,null,rkMot.total)}
+        ${rkMotV.filas.length?`<p class="ar-sub" style="margin-top:6px">Al vacío: ${rkMotV.filas.map(f=>`${escH(f.label)} ${fmtNum(f.valor)} kg`).join(" · ")}</p>`:""}</div>
+      <div>${tituloRanking("Productos",rkProd)}${barrasHorizontales(rkProd.filas,"#fb7185",rkProd.total)}${notaRanking(rkProd)}</div>
+      <div>${tituloRanking("Sucursales",rkSuc)}${barrasHorizontales(rkSuc.filas,"#2de0c4",rkSuc.total)}${notaRanking(rkSuc)}</div>
+    </div>
+    ${repetidos.length?`<div class="cn-met-alerta">⚠️ <strong>Lotes que se repiten:</strong> ${repetidos.slice(0,6).map(x=>`lote <strong>${escH(x.lote)}</strong> (${x.n} veces, ${fmtNum(r1(x.kg))} kg${x.sucs.size>1?`, ${x.sucs.size} sucursales`:""})`).join(" · ")}</div>`:""}
+    ${lotes.length?`<div class="cn-met-tit">Carne al vacío por lote</div>
+    <div class="table-wrap"><table class="cn-met-tabla"><thead><tr><th>Fecha</th><th>Sucursal</th><th>Producto</th><th>Lote</th><th>Kg</th><th>Motivo</th><th>Etiqueta</th></tr></thead><tbody>
+      ${lotes.slice(0,40).map(p=>`<tr class="fila-clic" onclick="abrirDetalleDevolucion('${escH(String(p.devId))}')">
+        <td>${escH(fechaCortaISO(p.fecha))}</td><td><strong>${escH(p.sucursal)}</strong></td><td>${escH(p.descripcion||"")}</td><td class="mono">${escH(p.lote)}</td>
+        <td class="mono"><strong>${fmtNum(+p.cantidad||0)}</strong></td><td><span style="color:${colorMotivoCalidad(motivoBase(p),0)};font-weight:700">${escH(motivoBase(p))}</span></td>
+        <td>${p.fotoUrl?`<img class="cn-met-th" src="${escH(p.fotoUrl)}" loading="lazy" alt=""/>`:"—"}</td></tr>`).join("")}
+    </tbody></table></div>${lotes.length>40?`<p class="ar-sub">Mostrando los 40 más recientes de ${lotes.length}.</p>`:""}`:""}
+  </div>`;
+}
 function renderMetricasDevoluciones(){
   const desde=S.calidadDesde||"", hasta=S.calidadHasta||"";
   const q=(S.calidadProducto||"").trim();
   const metrica=S.calidadMetrica||"devs";
   // Calidad tiene una categoría fija (Fresco); el resto elige: todas o una.
   const catFija=categoriaDevolucionFija();
-  const cat=catFija || S.devMetCategoria || "";
-  const enCategoria=d=>!cat || (d.tipoDevolucion||"Fresco")===cat;
+  const cats=categoriasDevolucionPermitidas();
+  const cat=catFija || (cats.includes(S.devMetCategoria)?S.devMetCategoria:"") || "";
+  const enCategoria=d=>enCategoriasPermitidas(d) && (!cat || (d.tipoDevolucion||"Fresco")===cat);
   let devs=S.devoluciones.filter(enCategoria);
   if(desde) devs=devs.filter(d=>d.createdAt && d.createdAt.slice(0,10)>=desde);
   if(hasta) devs=devs.filter(d=>d.createdAt && d.createdAt.slice(0,10)<=hasta);
@@ -7073,13 +7360,13 @@ function renderMetricasDevoluciones(){
     </div>
     ${devsLista.length>listaMax?`<div style="display:flex;justify-content:center;margin-top:12px"><button class="btn btn-ghost btn-md" onclick="S.devListaMax=${listaMax+25};render()">Ver más (${devsLista.length-listaMax})</button></div>`:""}`}
   </div>`;
-  const COLOR_CAT={Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)"};
+  const COLOR_CAT={Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"};
   return `${cardDiferenciasDevoluciones()}
   <div id="cal-filtros" class="card" style="${cardStyle};margin-bottom:16px">
     ${!catFija?`
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
       <span style="font-size:13px;font-weight:700;color:#a9b8d0;text-transform:uppercase;letter-spacing:.07em;margin-right:6px">Categoría</span>
-      ${["","Fresco","Secos","Congelado"].filter(k=>!k||!tiposDevolucionVisibles()||tiposDevolucionVisibles().includes(k)).map(k=>`<button class="btn ${cat===k?"btn-primary":"btn-ghost"} btn-sm" ${cat===k&&k?`style="border-color:${COLOR_CAT[k]}"`:""} onclick="S.devMetCategoria='${k}';S.calidadMotivoSel='';S.calidadProducto='';S.calidadSucursal='';S.calidadDiaSel='';render()">${k||"Todas"}</button>`).join("")}
+      ${["",...cats].map(k=>`<button class="btn ${cat===k?"btn-primary":"btn-ghost"} btn-sm" ${cat===k&&k?`style="border-color:${COLOR_CAT[k]}"`:""} onclick="S.devMetCategoria='${k}';S.calidadMotivoSel='';S.calidadProducto='';S.calidadSucursal='';S.calidadDiaSel='';render()">${k==="Carne"?"🥩 Carne (desperdicios)":k||"Todas"}</button>`).join("")}
     </div>`:""}
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
       <div class="field" style="margin-bottom:0">
@@ -7109,6 +7396,7 @@ function renderMetricasDevoluciones(){
   </div>
 
   ${barraSticky}
+  ${cat==="Carne" ? cardCarneMetricas(devs, items) : ""}
 
   <div id="cal-dest-slot">${(topProd||topMotivo)?`
   <div id="cal-dest" class="card" style="padding:12px 18px;margin-bottom:16px;border-left:4px solid var(--amber);display:flex;align-items:baseline;gap:10px 16px;flex-wrap:wrap">
@@ -8045,6 +8333,7 @@ function renderAdminConfig(){
     ${renderConfigPerfiles()}
 
     ${renderConfigReingreso()}
+    ${renderConfigCarne()}
 
     <div class="card cfg-card cfg-doble">
       <div class="cfg-tit"><div><h3>🏪 Sucursales tipo Market</h3>
@@ -8562,7 +8851,7 @@ function tiposDevolucionVisibles(){
   const t=permisosDePerfil(pf).tiposDev;
   return Array.isArray(t) && t.length ? t : PERFILES[pf].tiposDev;
 }
-const devolucionVisiblePerfil = d => { const t=tiposDevolucionVisibles(); return !t || t.includes(d.tipoDevolucion||"Fresco"); };
+const devolucionVisiblePerfil = d => { if(esCarne(d)) return puedeVerCarne(); const t=tiposDevolucionVisibles(); return !t || t.includes(d.tipoDevolucion||"Fresco"); };
 async function guardarTiposDevPerfil(pf, tipo, on){
   const actual=permisosDePerfil(pf);
   let t=new Set(actual.tiposDev||[]); on ? t.add(tipo) : t.delete(tipo);
@@ -13542,7 +13831,7 @@ const list = S.tabRep==="tomadas" ? tomadasGeneral
             <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;gap:8px">
               <div style="font-size:19px;font-weight:700">${escH(d.sucursal||"—")}</div>
               <div style="display:flex;gap:5px;flex-shrink:0">
-                ${d.tipoDevolucion?badge(d.tipoDevolucion, {Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)"}[d.tipoDevolucion]||"var(--muted)"):""}
+                ${d.tipoDevolucion?badge(esCarne(d)?`🥩 ${productosDeDevolucion(d)[0]?.subtipo||"Carne"}`:d.tipoDevolucion, {Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"}[d.tipoDevolucion]||"var(--muted)"):""}
                 ${badge(d.estado, d.estado==="En camino"?"var(--blue)":"var(--amber)")}
               </div>
             </div>
@@ -13649,6 +13938,7 @@ function renderModals(){
   if(S.modal==="sinFirma")      return wrapModal("m","🔒 Retirar sin firma (excepción)",renderSinFirmaModal(),520);
   if(S.modal==="entregaRep")    return wrapModal("m","🤝 Entregar al repartidor",renderEntregaRepModal(),560);
   if(S.modal==="mapaVivo")      return wrapModal("m","🚚 Recorrido en vivo",renderMapaVivoModal(),860);
+  if(S.modal==="carneOk")       return wrapModal("m","✅ Desperdicio registrado",renderCarneOkModal(),460);
   if(S.modal==="etiquetaInfo")  return wrapModal("m","📦 Preparala así",renderEtiquetaInfoModal(),460);
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
   if(S.modal==="productoCatalogo")  return wrapModal("m",S.catModal?.id?"✏️ Editar producto":"+ Nuevo producto",renderProductoCatalogoModal(),520);
