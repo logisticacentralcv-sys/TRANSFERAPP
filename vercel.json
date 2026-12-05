@@ -5,6 +5,9 @@
     },
     "api/ubicar-direcciones.js": {
       "maxDuration": 30
+    },
+    "api/ruta-recorrido.js": {
+      "maxDuration": 30
     }
   }
 }

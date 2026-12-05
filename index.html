@@ -1447,7 +1447,10 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .ar-mapa{height:340px;background:#e9e5dc;transition:height .2s}
 .ar-mapa-card.grande .ar-mapa{height:min(72vh,640px)}
 .ar-mapa-sin{font-size:12px;color:var(--faint);padding:8px 14px}
-.ar-mapa-avi{color:var(--amber,#f5b544);padding-top:0}
+.ar-mapa-avi{color:var(--amber,#f5b544)}
+.ar-mapa-sin+.ar-mapa-sin{padding-top:0}
+.ar-mapa-ruta{color:var(--muted)}
+.ar-mapa-ruta strong{color:var(--text)}
 .ar-mapa-err{display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:13px}
 .mk-wrap{background:none;border:0}
 .mk{height:28px;min-width:28px;padding:0 6px;border-radius:14px;background:#0d9488;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);font-family:var(--font);white-space:nowrap}
@@ -1484,7 +1487,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261204-1159";
+const APP_VERSION = "20261205-0732";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -5731,14 +5734,42 @@ function puntosMapaArmado(a){
 function mapaArmadoHtml(a){
   if(S.mapaArmadoOculto) return `<div class="ar-mapa-card cerrado"><button class="ar-mapa-cab" onclick="S.mapaArmadoOculto=false;render()"><span>🗺️ Mapa del recorrido</span><span class="rs-chev">▼ Mostrar</span></button></div>`;
   if(S.coordsMapa===undefined){ S.coordsMapa=null; cargarCoordsMapa(); }   // ubicaciones de sucursales y direcciones
-  const {sin}=S.coordsMapa?puntosMapaArmado(a):{sin:[]};
+  const {pts,sin}=S.coordsMapa?puntosMapaArmado(a):{pts:[],sin:[]};
+  const rk=pts.length>1?_claveRuta(pts):"", ru=rk?_rutasCache[rk]:null;
+  const rutaTxt=!rk||S.ubicandoMapa?"" : ru&&ru.puntos?`🛣️ Camino por las calles: <strong>${(ru.metros/1000).toFixed(1).replace(".",",")} km</strong> en total`
+    : ru&&ru.error?`⚠️ ${escH(ru.error)} Se muestran líneas rectas entre las paradas.` : `🛣️ Trazando el camino por las calles…`;
   return `<div class="ar-mapa-card${S.mapaGrande?" grande":""}">
     <button class="ar-mapa-cab" onclick="S.mapaArmadoOculto=true;render()"><span>🗺️ Mapa del recorrido</span><span class="rs-chev">▲ Ocultar</span></button>
     <div id="ar-mapa" class="ar-mapa" data-armado="${escH(a.id)}"></div>
     ${S.ubicandoMapa||S.coordsMapa===null?`<div class="ar-mapa-sin">📍 Ubicando las sucursales en el mapa…</div>`
       :sin.length?`<div class="ar-mapa-sin">Sin ubicación: ${sin.map(escH).join(" · ")}</div>`:""}
+    ${rutaTxt?`<div class="ar-mapa-sin ar-mapa-ruta${ru&&ru.error?" ar-mapa-avi":""}">${rutaTxt}</div>`:""}
     ${S.ubicarMapaError&&!S.ubicandoMapa?`<div class="ar-mapa-sin ar-mapa-avi">⚠️ ${escH(S.ubicarMapaError)}</div>`:""}
   </div>`;
+}
+// Camino por las calles entre las paradas (en su orden). Se pide al servidor
+// (/api/ruta-recorrido: Google, o OpenStreetMap si Google no responde) una vez por
+// cada orden de paradas; mientras llega se ven líneas rectas punteadas.
+const _rutasCache={};   // clave del orden → {puntos,metros} | {error} | {pidiendo}
+let _rutaTimer=null;
+function _claveRuta(pts){ const q=[]; pts.forEach(p=>{ const k=p.lat.toFixed(5)+","+p.lon.toFixed(5); if(q[q.length-1]!==k) q.push(k); }); return q.length>1?q.join("|"):""; }
+function rutaPorCalles(pts){
+  const k=_claveRuta(pts); if(!k) return null;
+  if(_rutasCache[k]) return _rutasCache[k];
+  clearTimeout(_rutaTimer);                   // al arrastrar paradas el orden cambia varias veces seguidas:
+  _rutaTimer=setTimeout(()=>pedirRuta(k),700); // se pide el último
+  return null;
+}
+async function pedirRuta(k){
+  if(_rutasCache[k]) return; _rutasCache[k]={pidiendo:true};
+  try{
+    const r=await fetch("/api/ruta-recorrido",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({puntos:k.split("|").map(s=>s.split(",").map(Number))})});
+    const j=await r.json().catch(()=>({}));
+    _rutasCache[k]=r.ok&&Array.isArray(j.puntos)&&j.puntos.length>1 ? {puntos:j.puntos, metros:+j.metros||0, fuente:j.fuente||""}
+      : {error:j.error||"No se pudo trazar el camino por las calles."};
+  }catch(e){ _rutasCache[k]={error:"No se pudo trazar el camino por las calles."}; }
+  if(document.getElementById("ar-mapa")) render();
 }
 async function actualizarMapaArmado(){
   const el=document.getElementById("ar-mapa"); if(!el) return;
@@ -5765,7 +5796,11 @@ async function actualizarMapaArmado(){
   const {pts}=puntosMapaArmado(a);
   if(_mapaCapa){ _mapaCapa.remove(); }
   _mapaCapa=L.layerGroup().addTo(_mapaL);
-  if(pts.length>1) L.polyline(pts.map(p=>[p.lat,p.lon]),{color:"#0d9488", weight:4, opacity:.9, dashArray:"8 7"}).addTo(_mapaCapa);
+  const ruta=pts.length>1?rutaPorCalles(pts):null;
+  if(ruta && ruta.puntos){
+    L.polyline(ruta.puntos,{color:"#ffffff", weight:9, opacity:.85, interactive:false}).addTo(_mapaCapa);   // borde blanco para que se lea sobre cualquier calle
+    L.polyline(ruta.puntos,{color:"#0d9488", weight:5, opacity:.95, interactive:false}).addTo(_mapaCapa);
+  } else if(pts.length>1) L.polyline(pts.map(p=>[p.lat,p.lon]),{color:"#0d9488", weight:3, opacity:.55, dashArray:"6 8", interactive:false}).addTo(_mapaCapa);
   // un marcador por lugar (si se pasa dos veces, los dos números juntos)
   const porLugar=new Map();
   pts.forEach(p=>{ const k=p.lat.toFixed(5)+","+p.lon.toFixed(5); if(!porLugar.has(k)) porLugar.set(k,{...p, ns:[], ets:[], dj:0, rt:0}); const g=porLugar.get(k);
