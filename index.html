@@ -1458,6 +1458,55 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .mk.mk-base{background:#fff;font-size:15px;padding:0;border-color:#0b1120}
 .ar-mapa-tam{background:#fff;color:#0b1120;border:0;border-radius:6px;padding:6px 10px;font:600 12.5px var(--font);cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.35)}
 .ar-mapa-tam:hover{background:#f1f5f9}
+/* ── Recorrido en vivo ─────────────────────────────────── */
+.mv{display:flex;flex-direction:column;gap:10px}
+.mv-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.mv-chip{flex-shrink:0;background:var(--s2);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:6px 12px;font:600 13px var(--font);cursor:pointer}
+.mv-chip span{font-weight:500}
+.mv-chip.on{background:#0d948826;border-color:#0d9488;color:var(--text)}
+.mv-cab{display:flex;flex-direction:column;gap:2px}
+.mv-cod{font-weight:800;font-size:18px}
+.mv-sub{font-size:13px;color:var(--muted)}
+.mv-estado{background:var(--s2);border-left:4px solid #0d9488;border-radius:8px;padding:10px 12px;font-size:14.5px;line-height:1.4}
+.mv-estado strong{color:var(--text)}
+.mv-tarde{color:#fb923c;font-weight:700}
+.mv-falta{color:var(--muted)}
+.mv-mapa-wrap{border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.mv-mapa{height:min(56vh,460px);background:#e9e5dc}
+.mv-lista{display:flex;flex-direction:column;max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:10px}
+.mv-p{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--border);font-size:14px}
+.mv-p:first-child{border-top:0}
+.mv-p-n{width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;border:2px solid var(--border2);color:var(--muted)}
+.mv-p-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-p-t{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.mv-p.ok .mv-p-n{background:#16a34a;border-color:#16a34a;color:#fff}
+.mv-p.ok .mv-p-t{color:var(--text)}
+.mv-p.prox{background:#f5a62314}
+.mv-p.prox .mv-p-n{border-color:var(--amber);color:var(--amber)}
+.mv-p.prox .mv-p-nom{font-weight:700;color:var(--amber)}
+.mv-nota{font-size:12px;color:var(--faint)}
+.mv-vacio{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:40px 10px;font-size:34px}
+.mv-vacio strong{font-size:16px}
+.mv-vacio span{font-size:13.5px;color:var(--muted)}
+.mk.mk-ok{background:#16a34a}
+.mk.mk-pend{background:#fff;color:#0f766e;border-color:#0d9488}
+.mk.mk-prox{background:#ea8a00;animation:mkLate 1.6s ease-in-out infinite}
+@keyframes mkLate{0%,100%{box-shadow:0 0 0 0 rgba(234,138,0,.55),0 2px 6px rgba(0,0,0,.45)}50%{box-shadow:0 0 0 9px rgba(234,138,0,0),0 2px 6px rgba(0,0,0,.45)}}
+.mv-camion{position:relative;width:40px;height:27px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.mv-camion svg{position:relative;display:block;transition:transform .3s}
+.mv-camion.izq svg{transform:scaleX(-1)}
+.mv-halo{position:absolute;left:50%;top:60%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(13,148,136,.28);animation:mvHalo 2s ease-out infinite}
+.mv-camion.quieto .mv-halo{display:none}
+@keyframes mvHalo{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.flota-vivo-btn{margin-top:10px}
+@media(max-width:560px){
+  .modal-bg:has(.mv){padding:0;align-items:stretch}
+  .modal-box:has(.mv){max-height:100dvh;height:100dvh;border-radius:0;border:0}
+  .modal-box:has(.mv) .modal-body{padding:12px}
+  .mv-mapa{height:50dvh}
+  .mv-lista{max-height:none}
+}
+
 .leaflet-container{font-family:var(--font)}
 .leaflet-tooltip{background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:8px;font-size:12.5px}
 .leaflet-tooltip-top:before{border-top-color:#334155}
@@ -1487,7 +1536,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261205-0732";
+const APP_VERSION = "20261205-0909";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2464,7 +2513,7 @@ function calcularParadasConEta(v, info){
   let horaConocida=v.horaSalida?new Date(v.horaSalida):null, ant=_ptoMatriz(ex.inicio);
   const seq=[...info.paradas.map(p=>({nombre:p.libre?`📍 ${p.obs||"Otra dirección"}`:p.nombre, repetida:!!p.repetida, libre:!!p.libre})), {nombre:_ptoMatriz(ex.fin), vuelta:true}];
   for(const p of seq){
-    if(p.libre){ res.push({sucursal:p.nombre, eta:null, horaReal:null}); continue; }   // dirección sin buscar: sin hora estimada
+    if(p.libre){ res.push({sucursal:p.nombre, eta:null, horaReal:null, libre:true}); continue; }   // dirección sin buscar: sin hora estimada
     const tramo=minutosEntre(ant,p.nombre);
     const eta=(horaConocida && tramo!=null) ? new Date(horaConocida.getTime()+tramo*60000) : null;
     let horaReal=null;
@@ -2475,7 +2524,7 @@ function calcularParadasConEta(v, info){
       const r=regs.find(r=>!usadas.has(r) && String(r.evento||"").toUpperCase()==="LLEGADA" && normNotif(r.sucursal)===normNotif(p.nombre));
       if(r){ usadas.add(r); horaReal=new Date(r.ts); }
     }
-    res.push({sucursal:p.vuelta?`${ex.fin} (vuelta)`:p.nombre, eta, horaReal, esVuelta:!!p.vuelta, repetida:!!p.repetida});
+    res.push({sucursal:p.vuelta?`${ex.fin} (vuelta)`:p.nombre, eta, horaReal, esVuelta:!!p.vuelta, repetida:!!p.repetida, sale:horaConocida});   // sale: cuándo deja el punto anterior
     const base=horaReal||eta;
     if(base && !p.vuelta){
       const d = p.repetida ? minDescargaSinPedido() : (a ? descargaParada(a.recorrido,p.nombre,manana,a).min : tiempoDescarga(v.recorrido,p.nombre));
@@ -2586,6 +2635,7 @@ function renderWidgetFlotaHoy(){
           <div style="font-size:13px;margin-top:2px;color:var(--teal);font-weight:600">🕐 Salió de ${escH(extremosDe(hojaDelViaje(v).a).inicio)} a las ${horaCorta(v.horaSalida)}</div>
           ${(camionDeViaje(v)||camionDeArmado(hojaDelViaje(v).a))?`<div style="font-size:13px;margin-top:2px;color:var(--muted);font-weight:600">🚚 ${escH(nombreCamion(camionDeViaje(v)||camionDeArmado(hojaDelViaje(v).a)))}</div>`:""}
           <div style="font-size:13px;margin-top:4px;color:var(--text)">${estadoTxt}</div>
+          ${activo?`<button class="btn btn-teal btn-sm flota-vivo-btn" onclick="abrirMapaVivo('${escH(String(v.id))}')">🗺️ Ver en el mapa</button>`:""}
           ${listaParadas}
         </div>`;
       }).join("")}
@@ -5706,7 +5756,7 @@ async function cargarCoordsMapa(){
   S.coordsMapa=m; S._coordsMapaCargando=false;
   if(faltan && !S._ubicarPedido){
     S._ubicarPedido=true; S.ubicandoMapa=true; S.ubicarMapaError="";
-    if(document.getElementById("ar-mapa")) render();
+    if(_hayMapa()) render();
     try{
       const r=await fetch("/api/ubicar-direcciones",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
       const j=await r.json().catch(()=>({}));
@@ -5717,8 +5767,9 @@ async function cargarCoordsMapa(){
     }catch(e){ S.ubicarMapaError="No se pudieron ubicar las direcciones en el mapa."; }
     S.ubicandoMapa=false; S.coordsMapa={...m};
   }
-  if(document.getElementById("ar-mapa")) render();
+  if(_hayMapa()) render();
 }
+const _hayMapa = () => !!(document.getElementById("ar-mapa") || document.getElementById("mv-mapa"));
 const _coordDe = n => { if(!n) return null; const c=S.coordsMapa||{}, k=_claveMapa(n);
   return c[k] || (_esDeposito(n)?Object.entries(c).find(([x])=>x.startsWith("deposito"))?.[1]:null) || null; };
 // Puntos del recorrido en orden: salida, paradas, vuelta (y las que no tienen ubicación)
@@ -5769,7 +5820,7 @@ async function pedirRuta(k){
     _rutasCache[k]=r.ok&&Array.isArray(j.puntos)&&j.puntos.length>1 ? {puntos:j.puntos, metros:+j.metros||0, fuente:j.fuente||""}
       : {error:j.error||"No se pudo trazar el camino por las calles."};
   }catch(e){ _rutasCache[k]={error:"No se pudo trazar el camino por las calles."}; }
-  if(document.getElementById("ar-mapa")) render();
+  if(_hayMapa()) render();
 }
 async function actualizarMapaArmado(){
   const el=document.getElementById("ar-mapa"); if(!el) return;
@@ -5818,6 +5869,211 @@ async function actualizarMapaArmado(){
   const nuevo=key!==_mapaKey && pts.length; if(nuevo){ _mapaKey=key; encuadrar(); }
   setTimeout(()=>{ try{ _mapaL.invalidateSize(); if(nuevo) encuadrar(); }catch(e){} },260);
 }
+// ══════════════════════════════════════════════════════════
+//  RECORRIDO EN VIVO — mapa con un camioncito que avanza por las
+//  calles según los tiempos estimados (viaje + descarga) y se corrige
+//  cada vez que el repartidor ficha con el QR (salida de Fábrica,
+//  llegada a cada parada). Lo ve Logística desde "Recorridos de hoy"
+//  y, si quieren, los perfiles de área.
+// ══════════════════════════════════════════════════════════
+let _mvL=null, _mvCapa=null, _mvCamion=null, _mvHecho=null, _mvFalta=null, _mvKey="", _mvGeo=null, _mvAnim=0, _mvTimer=null, _mvTicks=0;
+const _viajesVivos = () => (S.flotaHoy||[]).filter(v=>v.estado==="ACTIVO");
+const _mvVeResponsables = () => ["logistica","admin"].includes(S.user?.rol);   // quién lo lleva: solo Logística
+const _mvViaje = () => { const vs=_viajesVivos(); return vs.find(x=>String(x.id)===String(S.mapaVivo?.id)) || vs[0] || null; };
+const _hhmmV = d => d ? _hhmm2(new Date(d)) : "—";
+const _CAMION_SVG = `<svg width="40" height="27" viewBox="0 0 40 27" aria-hidden="true"><rect x="1.5" y="4" width="23" height="14.5" rx="2.2" fill="#0d9488" stroke="#fff" stroke-width="1.6"/><path d="M24.5 8.2h7.2l5.3 5.2v5.1H24.5z" fill="#0f766e" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><rect x="27.3" y="9.8" width="4.3" height="3.6" rx=".7" fill="#ccfbf1"/><circle cx="9" cy="20.6" r="3.4" fill="#0b1120" stroke="#fff" stroke-width="1.6"/><circle cx="30.5" cy="20.6" r="3.4" fill="#0b1120" stroke="#fff" stroke-width="1.6"/></svg>`;
+
+function abrirMapaVivo(id){
+  S.mapaVivo={id: id!=null?String(id):(_viajesVivos()[0]?String(_viajesVivos()[0].id):null)};
+  S.modal="mapaVivo"; _mvKey=""; render();
+  cargarEstadoFlotaHoy().catch(()=>{});            // fichadas al día al abrir (redibuja sola)
+  clearInterval(_mvTimer); _mvTicks=0;
+  _mvTimer=setInterval(()=>{
+    if(S.modal!=="mapaVivo"){ clearInterval(_mvTimer); _mvTimer=null; return; }
+    _mvTicks++; moverCamionVivo(true);
+    if(_mvTicks%15===0 && !document.hidden){        // cada minuto: fichadas nuevas y cambios de orden
+      const conArmados=["logistica","admin","planificacion"].includes(S.user?.rol);
+      (conArmados?cargarArmados().catch(()=>{}):Promise.resolve()).then(()=>cargarEstadoFlotaHoy()).catch(()=>{});
+    }
+  },4000);
+}
+
+// Dónde está (estimado) el recorrido ahora: etapas en orden y en qué tramo va
+function estadoVivo(v, ahora){
+  ahora=ahora||Date.now();
+  const info=hojaDelViaje(v), ex=extremosDe(info.a);
+  const res=info.paradas.length?calcularParadasConEta(v, info):[];
+  const etapas=[{nombre:ex.inicio, base:true, horaReal:v.horaSalida?new Date(v.horaSalida):null, eta:null, sale:null}];
+  let n=0;
+  res.forEach(x=>{
+    if(!x.esVuelta) n++;
+    if(x.libre) return;                              // dirección sin buscar: no tiene lugar en el mapa
+    etapas.push({nombre:x.esVuelta?ex.fin:x.sucursal, base:!!x.esVuelta, vuelta:!!x.esVuelta, num:x.esVuelta?null:n,
+      eta:x.eta, horaReal:x.horaReal, sale:x.sale});
+  });
+  const k=etapas.findIndex((e,i)=>i>0 && !e.horaReal);
+  let frac=0, texto="", demora=0;
+  if(k===-1){
+    const fin=etapas[etapas.length-1];
+    texto = etapas.length>1 ? `✅ Volvió a ${escH(ex.fin)}${fin.horaReal?` a las ${_hhmmV(fin.horaReal)}`:""}` : `🚚 Salió de ${escH(ex.inicio)} a las ${_hhmmV(v.horaSalida)}`;
+  } else {
+    const prev=etapas[k-1], dest=etapas[k], nom=dest.vuelta?`${escH(ex.fin)} (vuelta)`:`<strong>${escH(dest.nombre)}</strong>`;
+    const sale=dest.sale?new Date(dest.sale).getTime():null, llega=dest.eta?new Date(dest.eta).getTime():null;
+    if(sale==null || llega==null) texto=`🚚 Va hacia ${nom}`;
+    else if(ahora<sale) texto=`📦 Descargando en <strong>${escH(prev.nombre)}</strong> · sale hacia ${nom} ~${_hhmmV(sale)}`;
+    else {
+      frac = llega>sale ? (ahora-sale)/(llega-sale) : 1;
+      if(frac>=1){
+        frac=.96; demora=Math.round((ahora-llega)/60000);
+        texto = demora>=2 ? `🚚 Llegando a ${nom} · <span class="mv-tarde">${demora} min de demora</span> (se esperaba ${_hhmmV(llega)})` : `🚚 Llegando a ${nom}`;
+      } else texto=`🚚 En camino a ${nom} · llega ~${_hhmmV(llega)} <span class="mv-falta">(en ${Math.max(1,Math.round((llega-ahora)/60000))} min)</span>`;
+    }
+  }
+  return {etapas, k, frac:Math.max(0,Math.min(frac,.96)), texto, demora, ex};
+}
+
+// Índice del camino (por calles) donde queda cada punto, en orden
+function _indicesEnCamino(path, pts){
+  const d=(a,b)=>{ const dx=(a[1]-b.lon)*Math.cos(b.lat*Math.PI/180)*111320, dy=(a[0]-b.lat)*110540; return Math.hypot(dx,dy); };
+  const idx=[]; let desde=0;
+  pts.forEach((p,j)=>{
+    if(j===0){ idx.push(0); return; }
+    if(j===pts.length-1){ idx.push(path.length-1); return; }
+    let min=Infinity; for(let i=desde;i<path.length;i++) min=Math.min(min,d(path[i],p));
+    let elegido=desde; for(let i=desde;i<path.length;i++) if(d(path[i],p)<=min+30){ elegido=i; break; }   // la primera vez que pasa cerca
+    idx.push(elegido); desde=elegido;
+  });
+  return idx;
+}
+// Punto a una fracción del camino entre dos índices (por distancia)
+function _puntoEnCamino(path, i0, i1, f){
+  if(i1<=i0) return {lat:path[i0][0], lon:path[i0][1], seg:i0, dx:0};
+  const m=(a,b)=>Math.hypot((b[1]-a[1])*Math.cos(a[0]*Math.PI/180)*111320,(b[0]-a[0])*110540);
+  let total=0; for(let i=i0;i<i1;i++) total+=m(path[i],path[i+1]);
+  let falta=total*f;
+  for(let i=i0;i<i1;i++){
+    const t=m(path[i],path[i+1]);
+    if(falta<=t || i===i1-1){ const r=t?Math.min(1,falta/t):0;
+      return {lat:path[i][0]+(path[i+1][0]-path[i][0])*r, lon:path[i][1]+(path[i+1][1]-path[i][1])*r, seg:i, dx:path[i+1][1]-path[i][1]}; }
+    falta-=t;
+  }
+  return {lat:path[i1][0], lon:path[i1][1], seg:i1, dx:0};
+}
+
+async function actualizarMapaVivo(){
+  const el=document.getElementById("mv-mapa"); if(!el) return;
+  if(!(await cargarLeaflet())) return;
+  if(!document.body.contains(el)) return;
+  const v=_mvViaje(); if(!v) return;
+  if(_mvL && _mvL.getContainer()!==el){ try{ _mvL.remove(); }catch(e){} _mvL=null; _mvCamion=null; _mvKey=""; }
+  if(!_mvL){
+    _mvL=L.map(el,{zoomControl:true, attributionControl:true, scrollWheelZoom:false});
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(_mvL);
+    _mvL.on("click focus",()=>_mvL.scrollWheelZoom.enable());
+    _mvL.on("mouseout blur",()=>_mvL.scrollWheelZoom.disable());
+    _mvCapa=L.layerGroup().addTo(_mvL);
+  }
+  if(S.coordsMapa===undefined){ S.coordsMapa=null; cargarCoordsMapa(); }
+  const st=estadoVivo(v);
+  // Puntos con ubicación, en orden (cada uno sabe a qué etapa corresponde)
+  const pts=[]; st.etapas.forEach((e,i)=>{ const c=_coordDe(e.nombre); if(c) pts.push({lat:c.lat, lon:c.lon, etapa:i}); });
+  const ruta=pts.length>1?rutaPorCalles(pts):null;
+  let path, idx;
+  if(ruta && ruta.puntos){ if(!ruta._idx || ruta._n!==pts.length){ ruta._idx=_indicesEnCamino(ruta.puntos, pts); ruta._n=pts.length; } path=ruta.puntos; idx=ruta._idx; }
+  else { path=pts.map(p=>[p.lat,p.lon]); idx=pts.map((_,i)=>i); }
+  _mvGeo={id:String(v.id), pts, path, idx, porCalles:!!(ruta&&ruta.puntos)};
+
+  _mvCapa.clearLayers();
+  if(path.length>1){
+    L.polyline(path,{color:"#ffffff", weight:10, opacity:.8, interactive:false}).addTo(_mvCapa);
+    _mvFalta=L.polyline([],{color:"#0d9488", weight:5, opacity:.45, dashArray:_mvGeo.porCalles?"2 9":"6 8", lineCap:"round", interactive:false}).addTo(_mvCapa);
+    _mvHecho=L.polyline([],{color:"#0d9488", weight:6, opacity:1, interactive:false}).addTo(_mvCapa);
+  } else { _mvFalta=_mvHecho=null; }
+  // Marcadores: las paradas que vuelven al mismo lugar se juntan ("2·5")
+  const grupos=new Map();
+  pts.forEach(p=>{ const e=st.etapas[p.etapa], kk=(e.base?"base:":"")+p.lat.toFixed(5)+","+p.lon.toFixed(5);
+    if(!grupos.has(kk)) grupos.set(kk,{lat:p.lat, lon:p.lon, items:[]}); grupos.get(kk).items.push({e, i:p.etapa}); });
+  grupos.forEach((g,kk)=>{
+    const ok=g.items.every(x=>x.e.horaReal && !(x.e.vuelta && st.k!==-1)), prox=g.items.some(x=>x.i===st.k);
+    const tip=g.items.map(x=>{ const e=x.e, nom=e.vuelta?`${e.nombre} (vuelta)`:e.base?`${e.nombre} (salida)`:`${e.num}. ${e.nombre}`;
+      const t=e.base&&!e.vuelta?`Salió ${_hhmmV(e.horaReal)}`:e.horaReal?`Llegó ${_hhmmV(e.horaReal)}${formatoDiferencia(e.eta,new Date(e.horaReal))}`:e.eta?`Llegada estimada ${_hhmmV(e.eta)}`:"Sin hora estimada";
+      return `<b>${escH(nom)}</b><br>${escH(t)}`; }).join("<hr>");
+    let html, cls;
+    if(kk.startsWith("base:")){ html=_esDeposito(g.items[0].e.nombre)?"🏬":"🏭"; cls="mk mk-base"; }
+    else { html=g.items.map(x=>x.e.num).join("·"); cls="mk "+(prox?"mk-prox":ok?"mk-ok":"mk-pend"); }
+    const w=Math.max(28, 12+String(html).length*8);
+    L.marker([g.lat,g.lon],{icon:L.divIcon({className:"", html:`<div class="${cls}">${html}</div>`, iconSize:[w,28], iconAnchor:[w/2,14]}), zIndexOffset:prox?500:0})
+      .bindTooltip(tip,{direction:"top", offset:[0,-12]}).addTo(_mvCapa);
+  });
+  // Encuadre: al abrir y al cambiar de recorrido
+  const key=_mvGeo.id+"|"+pts.map(p=>p.lat.toFixed(4)+","+p.lon.toFixed(4)).join(";");
+  if(key!==_mvKey && pts.length){ _mvKey=key;
+    const enc=()=>{ const b=L.latLngBounds(pts.map(p=>[p.lat,p.lon])); if(pts.length===1) _mvL.setView(b.getCenter(),15); else _mvL.fitBounds(b,{padding:[34,34], maxZoom:16}); };
+    enc(); setTimeout(()=>{ try{ _mvL.invalidateSize(); enc(); }catch(e){} },260);
+  }
+  moverCamionVivo(false);
+}
+
+// Ubica el camión (y lo hecho / lo que falta del camino) para la hora actual
+function moverCamionVivo(animar){
+  if(!_mvL || !_mvGeo || !document.getElementById("mv-mapa")) return;
+  const v=_mvViaje(); if(!v || String(v.id)!==_mvGeo.id) return;
+  const st=estadoVivo(v), {pts, path, idx}=_mvGeo;
+  const est=document.getElementById("mv-estado"); if(est && est.innerHTML!==st.texto) est.innerHTML=st.texto;
+  if(!pts.length || !path.length){ if(_mvCamion){ _mvCamion.remove(); _mvCamion=null; } return; }
+  // Tramo actual: del último punto con ubicación antes de la etapa k al punto de la etapa k
+  let pos;
+  if(st.k===-1) pos={lat:path[path.length-1][0], lon:path[path.length-1][1], seg:path.length-1, dx:0};
+  else {
+    let jA=-1, jB=-1; pts.forEach((p,j)=>{ if(p.etapa<st.k) jA=j; if(p.etapa===st.k && jB===-1) jB=j; });
+    if(jA===-1) jA=0;
+    pos = jB===-1 ? {lat:path[idx[jA]][0], lon:path[idx[jA]][1], seg:idx[jA], dx:0} : _puntoEnCamino(path, idx[jA], idx[jB], st.frac);
+  }
+  if(_mvHecho){ _mvHecho.setLatLngs([...path.slice(0,pos.seg+1),[pos.lat,pos.lon]]); _mvFalta.setLatLngs([[pos.lat,pos.lon],...path.slice(pos.seg+1)]); }
+  const dest=[pos.lat,pos.lon];
+  if(!_mvCamion){
+    _mvCamion=L.marker(dest,{icon:L.divIcon({className:"", html:`<div class="mv-camion"><span class="mv-halo"></span>${_CAMION_SVG}</div>`, iconSize:[40,27], iconAnchor:[20,18]}), zIndexOffset:1000, interactive:false}).addTo(_mvL);
+  } else if(animar){
+    cancelAnimationFrame(_mvAnim);
+    const desde=_mvCamion.getLatLng(), t0=performance.now();
+    const paso=t=>{ const r=Math.min(1,(t-t0)/900), e=r<.5?2*r*r:1-Math.pow(-2*r+2,2)/2;
+      _mvCamion.setLatLng([desde.lat+(dest[0]-desde.lat)*e, desde.lng+(dest[1]-desde.lng)*e]); if(r<1) _mvAnim=requestAnimationFrame(paso); };
+    _mvAnim=requestAnimationFrame(paso);
+  } else _mvCamion.setLatLng(dest);
+  const ic=_mvCamion.getElement()?.querySelector(".mv-camion");
+  if(ic && pos.dx) ic.classList.toggle("izq", pos.dx<0);          // mira hacia donde va
+  if(ic) ic.classList.toggle("quieto", st.k===-1);
+}
+
+function renderMapaVivoModal(){
+  const vs=_viajesVivos();
+  if(!vs.length) return `<div class="mv"><div class="mv-vacio">🚚<strong>No hay recorridos en curso ahora.</strong><span>Cuando un repartidor salga de Fábrica, lo vas a ver moverse acá.</span></div></div>`;
+  const v=_mvViaje(); S.mapaVivo={id:String(v.id)};
+  const st=estadoVivo(v), veRep=_mvVeResponsables();
+  const chips = vs.length>1 ? `<div class="mv-chips">${vs.map(x=>`<button class="mv-chip ${String(x.id)===String(v.id)?"on":""}" onclick="S.mapaVivo={id:'${escH(String(x.id))}'};render()">${escH(codigoViaje(x))}${veRep&&x.repartidor?` <span>· ${escH(String(x.repartidor).split(/[ /]/)[0])}</span>`:""}</button>`).join("")}</div>` : "";
+  const camion=camionDeViaje(v)||camionDeArmado(hojaDelViaje(v).a);
+  const lista=st.etapas.slice(1).map((e,j)=>{
+    const i=j+1, ok=!!e.horaReal, prox=i===st.k;
+    const t = ok ? `Llegó ${_hhmmV(e.horaReal)}${formatoDiferencia(e.eta,new Date(e.horaReal))}` : e.eta ? `Estimada ${_hhmmV(e.eta)}` : "Sin hora estimada";
+    return `<div class="mv-p ${ok?"ok":prox?"prox":""}"><span class="mv-p-n">${ok?"✓":e.vuelta?"🏭":e.num}</span>
+      <span class="mv-p-nom">${escH(e.vuelta?`${e.nombre} (vuelta)`:e.nombre)}</span><span class="mv-p-t">${escH(t)}</span></div>`;
+  }).join("");
+  const sinUbic=st.etapas.filter(e=>S.coordsMapa && !_coordDe(e.nombre)).map(e=>e.nombre);
+  return `<div class="mv">
+    ${chips}
+    <div class="mv-cab">
+      <div class="mv-cod">${escH(codigoViaje(v))}</div>
+      <div class="mv-sub">Salió de ${escH(st.ex.inicio)} a las ${_hhmmV(v.horaSalida)}${veRep&&v.repartidor?` · 👤 ${escH(v.repartidor)}`:""}${veRep&&camion?` · 🚚 ${escH(nombreCamion(camion))}`:""}</div>
+    </div>
+    <div class="mv-estado" id="mv-estado">${st.texto}</div>
+    <div class="mv-mapa-wrap"><div id="mv-mapa" class="mv-mapa" data-viaje="${escH(String(v.id))}"></div></div>
+    <div class="mv-lista">${lista}</div>
+    ${sinUbic.length?`<div class="mv-nota">Sin ubicación en el mapa: ${sinUbic.map(escH).join(" · ")}</div>`:""}
+    <div class="mv-nota">La posición del camión es aproximada: sale de los tiempos de viaje y descarga, y se corrige cada vez que el repartidor escanea el QR.</div>
+  </div>`;
+}
+
 function morphSeguro(el, html){
   // Nunca tocar el elemento donde el usuario está escribiendo ahora mismo
   // (evita perder foco/cursor si un cambio de fondo llega mientras tipea).
@@ -5828,6 +6084,7 @@ function morphSeguro(el, html){
       if(fromEl.id==="pickeo-reader" && toEl.id==="pickeo-reader") return false;
       // El mapa del armado lo maneja Leaflet: no se redibuja (se le actualizan los marcadores)
       if(fromEl.id==="ar-mapa" && toEl.id==="ar-mapa"){ if(fromEl.dataset.armado!==toEl.dataset.armado) fromEl.dataset.armado=toEl.dataset.armado; return false; }
+      if(fromEl.id==="mv-mapa" && toEl.id==="mv-mapa"){ if(fromEl.dataset.viaje!==toEl.dataset.viaje) fromEl.dataset.viaje=toEl.dataset.viaje; return false; }
       // Un <input type=file> ya elegido: si se lo parchea, el navegador borra la
       // foto elegida cada vez que la pantalla se redibuja (por ejemplo al
       // aparecer un error de validación).
@@ -5846,7 +6103,6 @@ function morphSeguro(el, html){
       return true;
     }
   });
-  if(document.getElementById("ar-mapa")) setTimeout(actualizarMapaArmado,0);   // marcadores al día con el orden actual
 }
 
 // Transición de pantalla: cuando el usuario cambia de pestaña o de vista,
@@ -5902,6 +6158,10 @@ function aplicarRenderDOMInterno(){
     _ultimoHTMLModal = htmlModal;
     morphSeguro(elModal, `<div id="app-modal">${htmlModal}</div>`);
   }  actualizarIndicadoresTabs();
+  // Mapas (los maneja Leaflet): al día en cada redibujo, aunque el HTML no haya cambiado
+  // (por ejemplo cuando terminan de llegar las ubicaciones o el camino por calles)
+  if(document.getElementById("ar-mapa")) setTimeout(actualizarMapaArmado,0);
+  if(document.getElementById("mv-mapa")) setTimeout(actualizarMapaVivo,0);
   ajustarAnchoGraficos();
   rellenarDniIdentificado();
 }
@@ -8329,7 +8589,9 @@ function accesosRapidosHtml(){
   // En Logística, Quejas va en la barra de arriba, junto a las notificaciones
   const botonQuejas = u.rol==="logistica" ? "" :
     `<button class="btn ${S.vista==="quejas"?"btn-primary":"btn-purple"} btn-md" onclick="abrirQuejas()">💬 Quejas${nq>0?`<span class="nbadge">${nq}</span>`:""}</button>`;
-  return botonQuejas
+  const botonVivo = ["area","planificacion"].includes(u.rol)
+    ? `<button class="btn btn-ghost btn-md" onclick="abrirMapaVivo()">🚚 Recorridos en vivo</button>` : "";
+  return botonQuejas + botonVivo
     + (puedeVerDevoluciones() && u.rol!=="repartidor" && puede("devoluciones")
         ? `<button class="btn ${S.vista==="devoluciones"?"btn-primary":"btn-purple"} btn-md" onclick="abrirDevoluciones()">📦 Devoluciones${nd>0?`<span class="nbadge">${nd}</span>`:""}</button>`
         : "");
@@ -13324,6 +13586,7 @@ function renderModals(){
   if(S.modal==="portadorEdit")  return wrapModal("m","🔁 Corregir quién la lleva",renderPortadorEditModal(),460);
   if(S.modal==="sinFirma")      return wrapModal("m","🔒 Retirar sin firma (excepción)",renderSinFirmaModal(),520);
   if(S.modal==="entregaRep")    return wrapModal("m","🤝 Entregar al repartidor",renderEntregaRepModal(),560);
+  if(S.modal==="mapaVivo")      return wrapModal("m","🚚 Recorrido en vivo",renderMapaVivoModal(),860);
   if(S.modal==="etiquetaInfo")  return wrapModal("m","📦 Preparala así",renderEtiquetaInfoModal(),460);
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
   if(S.modal==="productoCatalogo")  return wrapModal("m",S.catModal?.id?"✏️ Editar producto":"+ Nuevo producto",renderProductoCatalogoModal(),520);
