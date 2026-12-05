@@ -1499,6 +1499,7 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .mv-camion.quieto .mv-halo{display:none}
 @keyframes mvHalo{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.25);opacity:0}}
 .flota-vivo-btn{margin-top:10px}
+.flota-orden{font-size:12.5px;color:var(--amber);margin-top:6px}
 @media(max-width:560px){
   .modal-bg:has(.mv){padding:0;align-items:stretch}
   .modal-box:has(.mv){max-height:100dvh;height:100dvh;border-radius:0;border:0}
@@ -1536,7 +1537,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261205-1145";
+const APP_VERSION = "20261205-1219";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2511,7 +2512,10 @@ function calcularParadasConEta(v, info){
   const regs=(S.flotaRegistrosHoy||[]).filter(r=>r.id_viaje===v.id).sort((x,y)=>String(x.ts).localeCompare(String(y.ts)));
   const usadas=new Set(), res=[];
   let horaConocida=v.horaSalida?new Date(v.horaSalida):null, ant=_ptoMatriz(ex.inicio);
-  const seq=[...info.paradas.map(p=>({nombre:p.libre?`📍 ${p.obs||"Otra dirección"}`:p.nombre, repetida:!!p.repetida, libre:!!p.libre})), {nombre:_ptoMatriz(ex.fin), vuelta:true}];
+  // ORDEN REAL: si el repartidor cambió el orden (tenía Independencia → Castelli y fue primero a Castelli),
+  // donde ya fichó va primero, en el orden en que llegó; lo que falta sigue en el orden armado
+  const {paradas:enOrden, cambio:ordenCambiado}=_ordenReal(info.paradas, regs, a);
+  const seq=[...enOrden.map(p=>({nombre:p.libre?`📍 ${p.obs||"Otra dirección"}`:p.nombre, repetida:!!p.repetida, libre:!!p.libre})), {nombre:_ptoMatriz(ex.fin), vuelta:true}];
   for(const p of seq){
     if(p.libre){ res.push({sucursal:p.nombre, eta:null, horaReal:null, libre:true}); continue; }   // dirección sin buscar: sin hora estimada
     const tramo=minutosEntre(ant,p.nombre);
@@ -2532,7 +2536,38 @@ function calcularParadasConEta(v, info){
     } else horaConocida=base;
     ant=p.nombre;
   }
+  res.ordenCambiado=ordenCambiado;
   return res;
+}
+// Paradas en el orden en que se hicieron: las fichadas (LLEGADA) primero, por hora; después las que faltan, como estaban.
+// "cambio": si lo hecho no siguió el orden con el que salió (la foto del día, o el armado si no hay foto).
+function _ordenReal(paradas, regs, a){
+  const lleg=(regs||[]).filter(r=>String(r.evento||"").toUpperCase()==="LLEGADA").sort((x,y)=>String(x.ts).localeCompare(String(y.ts)));
+  const items=paradas.map((p,i)=>({p,i,ts:null}));
+  lleg.forEach(r=>{ const x=items.find(y=>y.ts==null && !y.p.libre && normNotif(y.p.nombre)===normNotif(r.sucursal)); if(x) x.ts=r.ts; });
+  const hechas=items.filter(x=>x.ts!=null).sort((x,y)=>String(x.ts).localeCompare(String(y.ts)));
+  const orden=[...hechas, ...items.filter(x=>x.ts==null)].map(x=>x.p);
+  // ¿cambió respecto de cómo salió?
+  const plan=(a&&a.estimacion&&Array.isArray(a.estimacion.paradas)&&a.estimacion.paradas.length) ? a.estimacion.paradas.map(x=>x.nombre) : paradas.map(x=>x.nombre);
+  // se comparan las dos secuencias (solo los lugares que están en ambas, contando repeticiones)
+  const comunes=(X,Y)=>{ const c={}; Y.forEach(k=>c[k]=(c[k]||0)+1); return X.filter(k=>c[k]>0 && c[k]--); };
+  const A=orden.map(x=>normNotif(x.nombre)), B=plan.map(n=>normNotif(n));
+  const cambio=hechas.length>0 && comunes(A,B).join("|")!==comunes(B,A).join("|");
+  return {paradas:orden, cambio};
+}
+// Al fichar fuera de orden, el recorrido armado se reordena solo (así Logística, el mapa del armado y la guía
+// del repartidor lo ven como realmente se está haciendo). La foto del día conserva el orden con el que salió.
+async function reordenarArmadoPorLlegadas(v){
+  try{
+    const { data:ar } = await sb.from("recorridos_armados").select("id,paradas,estado").eq("id_viaje",v.id).eq("estado","EN_CURSO").limit(1);
+    const a=ar&&ar[0]; if(!a) return;
+    const base=paradasDeArmado(a); if(base.length<2) return;
+    const { data:regs } = await sb.from("flota_registros_qr").select("sucursal,ts,evento").eq("id_viaje",v.id).eq("evento","LLEGADA");
+    const nuevo=_ordenReal(base.map(n=>({nombre:n})), regs||[], null).paradas.map(x=>x.nombre);
+    if(nuevo.join("|")===base.join("|")) return;
+    const { error } = await sb.from("recorridos_armados").update({paradas:nuevo}).eq("id",a.id).eq("estado","EN_CURSO");
+    if(!error){ const loc=armadoDe(a.id); if(loc) loc.paradas=nuevo; }
+  }catch(e){ console.warn("Reordenar por llegadas:",e); }
 }
 // ¿Cuándo llega a una sucursal? Con los recorridos de hoy tal como se armaron
 function buscarEstadoSucursal(sucursalQuery){
@@ -2635,6 +2670,7 @@ function renderWidgetFlotaHoy(){
           <div style="font-size:13px;margin-top:2px;color:var(--teal);font-weight:600">🕐 Salió de ${escH(extremosDe(hojaDelViaje(v).a).inicio)} a las ${horaCorta(v.horaSalida)}</div>
           ${(camionDeViaje(v)||camionDeArmado(hojaDelViaje(v).a))?`<div style="font-size:13px;margin-top:2px;color:var(--muted);font-weight:600">🚚 ${escH(nombreCamion(camionDeViaje(v)||camionDeArmado(hojaDelViaje(v).a)))}</div>`:""}
           <div style="font-size:13px;margin-top:4px;color:var(--text)">${estadoTxt}</div>
+          ${paradasConEta.ordenCambiado?`<div class="flota-orden">↕️ Cambió el orden de las paradas: se muestra como lo está haciendo</div>`:""}
           ${activo?`<button class="btn btn-teal btn-sm flota-vivo-btn" onclick="abrirMapaVivo('${escH(String(v.id))}')">🗺️ Ver en el mapa</button>`:""}
           ${listaParadas}
         </div>`;
@@ -5901,6 +5937,7 @@ function estadoVivo(v, ahora){
   ahora=ahora||Date.now();
   const info=hojaDelViaje(v), ex=extremosDe(info.a);
   const res=info.paradas.length?calcularParadasConEta(v, info):[];
+  const ordenCambiado=!!res.ordenCambiado;
   const etapas=[{nombre:ex.inicio, base:true, horaReal:v.horaSalida?new Date(v.horaSalida):null, eta:null, sale:null}];
   let n=0;
   res.forEach(x=>{
@@ -5927,7 +5964,7 @@ function estadoVivo(v, ahora){
       } else texto=`🚚 En camino a ${nom} · llega ~${_hhmmV(llega)} <span class="mv-falta">(en ${Math.max(1,Math.round((llega-ahora)/60000))} min)</span>`;
     }
   }
-  return {etapas, k, frac:Math.max(0,Math.min(frac,.96)), texto, demora, ex};
+  return {etapas, k, frac:Math.max(0,Math.min(frac,.96)), texto, demora, ex, ordenCambiado};
 }
 
 // Índice del camino (por calles) donde queda cada punto, en orden
@@ -6065,6 +6102,7 @@ function renderMapaVivoModal(){
       <div class="mv-sub">Salió de ${escH(st.ex.inicio)} a las ${_hhmmV(v.horaSalida)}${veRep&&v.repartidor?` · 👤 ${escH(v.repartidor)}`:""}${veRep&&camion?` · 🚚 ${escH(nombreCamion(camion))}`:""}</div>
     </div>
     <div class="mv-estado" id="mv-estado">${st.texto}</div>
+    ${st.ordenCambiado?`<div class="flota-orden">↕️ Cambió el orden de las paradas: los números son el orden en que las está haciendo</div>`:""}
     <div class="mv-mapa-wrap"><div id="mv-mapa" class="mv-mapa" data-viaje="${escH(String(v.id))}"></div></div>
     <div class="mv-lista">${lista}</div>
     ${sinUbic.length?`<div class="mv-nota">Sin ubicación en el mapa: ${sinUbic.map(escH).join(" · ")}</div>`:""}
@@ -11090,6 +11128,7 @@ async function qrRegistrarLlegada(v, lugar, obs){
   const ts=new Date().toISOString();
   const { error } = await sb.from("flota_registros_qr").insert({ts, id_viaje:v.id, sucursal:lugar, evento:"LLEGADA", gps_obs:obs, recorrido:v.recorrido});
   if(error) throw error;
+  await reordenarArmadoPorLlegadas(v);     // si vino fuera de orden, el recorrido queda en el orden real
   programarRecordatorioCierre(v, lugar);   // si es la última sucursal, a la hora estimada de llegada a Fábrica le recuerda cerrar
   return {ts, yaEstaba:false};
 }
