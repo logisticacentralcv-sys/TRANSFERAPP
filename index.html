@@ -1536,7 +1536,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261205-0909";
+const APP_VERSION = "20261205-1145";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -3683,9 +3683,11 @@ async function submitTomarDevoluciones(){
   const changes = {estado:"En camino", nombreQuienLevanto:nombre, dniQuienLevanto:dni, levantadoAt:nowTs, updatedAt:nowTs};
   try{
     const resultados = await Promise.all(
-      d.ids.map(id => sb.from("devoluciones").update(toSnakeRow(changes)).eq("id",id))
+      d.ids.map(id => updVerificado("devoluciones", toSnakeRow(changes), q=>q.eq("id",id)))
     );
-    const fallidas = resultados.filter(r=>r.error);
+    const okSet = new Set(d.ids.filter((id,i)=>resultados[i].ok).map(String));
+    S.devoluciones = S.devoluciones.map(x=>okSet.has(String(x.id)) ? {...x,...changes} : x);   // solo lo que de verdad quedó
+    const fallidas = resultados.filter(r=>!r.ok);
     if(fallidas.length===0){
       const idsSet = new Set(d.ids);
       S.devoluciones = S.devoluciones.map(x=>idsSet.has(String(x.id)) ? {...x,...changes} : x);
@@ -3694,7 +3696,7 @@ async function submitTomarDevoluciones(){
       toast(`🤲 ${nombre} tomó ${d.ids.length} ${d.ids.length!==1?"devoluciones":"devolución"} — camino a fábrica`);
     } else {
       S.tomarDevolucionesModal.loading=false;
-      S.tomarDevolucionesModal.err = `No se pudieron tomar ${fallidas.length} de ${d.ids.length}. Probá de nuevo.`;
+      S.tomarDevolucionesModal.err = `No se pudieron tomar ${fallidas.length} de ${d.ids.length}: ${MSG_NO_QUEDO}`;
     }
   } catch(e){
     S.tomarDevolucionesModal.loading=false;
@@ -3758,9 +3760,11 @@ async function submitDejarDevolucionesFabrica(){
   const changes = {estado:"En fábrica", nombreRepartidor:nombre, dejadoFabricaAt:nowTs, updatedAt:nowTs};
   try{
     const resultados = await Promise.all(
-      d.ids.map(id => sb.from("devoluciones").update(toSnakeRow(changes)).eq("id",id))
+      d.ids.map(id => updVerificado("devoluciones", toSnakeRow(changes), q=>q.eq("id",id)))
     );
-    const fallidas = resultados.filter(r=>r.error);
+    const okSet = new Set(d.ids.filter((id,i)=>resultados[i].ok).map(String));
+    S.devoluciones = S.devoluciones.map(x=>okSet.has(String(x.id)) ? {...x,...changes} : x);   // solo lo que de verdad quedó
+    const fallidas = resultados.filter(r=>!r.ok);
     if(fallidas.length===0){
       const idsSet = new Set(d.ids);
       S.devoluciones = S.devoluciones.map(x=>idsSet.has(String(x.id)) ? {...x,...changes} : x);
@@ -3769,7 +3773,7 @@ async function submitDejarDevolucionesFabrica(){
       toast(`📦 ${nombre} dejó ${d.ids.length} ${d.ids.length!==1?"devoluciones":"devolución"} en fábrica`);
     } else {
       S.dejarDevolucionesModal.loading=false;
-      S.dejarDevolucionesModal.err = `No se pudieron dejar ${fallidas.length} de ${d.ids.length}. Probá de nuevo.`;
+      S.dejarDevolucionesModal.err = `No se pudieron dejar ${fallidas.length} de ${d.ids.length}: ${MSG_NO_QUEDO}`;
     }
   } catch(e){
     S.dejarDevolucionesModal.loading=false;
@@ -5629,24 +5633,18 @@ async function sheetsAdd(row){
 }
 
 async function sheetsUpdate(id,data){
-  if(!USE_SHEETS) return;
-  try{
-    const { error } = await sb.from("solicitudes").update(toSnakeRow(data)).eq("id",id);
-    if(error) throw error;
+  if(!USE_SHEETS) return true;
+  // verificada: si la sesión se cortó y el cambio no quedó en la base, se reintenta y, si no, se avisa
+  let res=await updVerificado("solicitudes", toSnakeRow(data), q=>q.eq("id",id));
+  // Las columnas de "cambiado a mano" son nuevas: si todavía no se corrió el SQL, no se pierde el
+  // cambio de estado — se guarda sin ese dato y se avisa qué falta.
+  if(!res.ok && /cambio_manual/i.test(String(res.error&&(res.error.message||res.error.details||"")))){
+    const resto={...data}; delete resto.cambioManualEstado; delete resto.cambioManualPor; delete resto.cambioManualAt;
+    res=await updVerificado("solicitudes", toSnakeRow(resto), q=>q.eq("id",id));
+    if(res.ok && S.user?.rol==="admin") toast("⚠️ Se guardó el cambio, pero falta correr solicitudes_01_cambio_manual.sql en Supabase para registrar quién lo hizo","warn");
   }
-  catch(e){
-    console.warn("Supabase update:",e);
-    // Las columnas de "cambiado a mano" son nuevas: si todavía no se corrió el SQL, no se pierde el
-    // cambio de estado — se guarda sin ese dato y se avisa qué falta.
-    if(/cambio_manual/i.test(String(e&&(e.message||e.details||"")))){
-      const resto={...data}; delete resto.cambioManualEstado; delete resto.cambioManualPor; delete resto.cambioManualAt;
-      try{
-        const { error:e2 } = await sb.from("solicitudes").update(toSnakeRow(resto)).eq("id",id);
-        if(e2) throw e2;
-        if(S.user?.rol==="admin") toast("⚠️ Se guardó el cambio, pero falta correr solicitudes_01_cambio_manual.sql en Supabase para registrar quién lo hizo","warn");
-      }catch(e3){ console.warn("Supabase update (sin columnas nuevas):",e3); }
-    }
-  }
+  if(!res.ok){ console.warn("Supabase update:",res.error); if(!String(id).startsWith("tmp-")) toast(`⚠️ ${id}: ${MSG_NO_QUEDO}`,"warn"); }
+  return res.ok;
 }
 
 // ──────────────────────────────────────────────────────────
@@ -8898,13 +8896,13 @@ async function entregarARepartidor(ids, devIds, rep, arm, entrego){
                    : {estado:"En tránsito", nombreQuienLevanto:rep.nombre, dniRepartidor:dni, levantadoAt:ts, updatedAt:ts};
     ch.nombreEntregoOrigen=entrego;
     if(arm && r.armadoId!==arm.id){ ch.armadoId=arm.id; ch.recorrido=arm.recorrido; }   // queda en el recorrido de quien realmente la lleva
-    const { data, error } = await sb.from("solicitudes").update(toSnakeRow(ch)).eq("id",id).eq("estado",r.estado).select();
-    if(!error && data && data.length){ ok.push(id); S.requests=S.requests.map(x=>x.id===id?{...x,...ch}:x); }
+    const res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",id).eq("estado",r.estado));
+    if(res.ok){ ok.push(id); S.requests=S.requests.map(x=>x.id===id?{...x,...ch}:x); }
   }
   for(const id of devIds){
     const ch={estado:"En camino", nombreQuienLevanto:rep.nombre, dniQuienLevanto:dni, levantadoAt:ts, updatedAt:ts};
-    const { data, error } = await sb.from("devoluciones").update(toSnakeRow(ch)).eq("id",id).eq("estado","Pendiente").select();
-    if(!error && data && data.length){ okDev.push(id); S.devoluciones=S.devoluciones.map(x=>String(x.id)===String(id)?{...x,...ch}:x); }
+    const res=await updVerificado("devoluciones", toSnakeRow(ch), q=>q.eq("id",id).eq("estado","Pendiente"));
+    if(res.ok){ okDev.push(id); S.devoluciones=S.devoluciones.map(x=>String(x.id)===String(id)?{...x,...ch}:x); }
   }
   return {ok, okDev};
 }
@@ -9144,8 +9142,8 @@ async function dejarEnFabricaLoQueTengo(info, auto){
             motivoNoRecibido:`No la entregó ${nombreDe(quien)} en ${r.destino}: ${auto?"quedó en Fábrica al cerrarse el recorrido":"la dejó en Fábrica"}`};
         falta=`No la entregó en ${r.destino}: ${auto?"quedó en Fábrica al cerrarse el recorrido":"la volvió a dejar en Fábrica"}`;
       }
-      const { error } = await sb.from("solicitudes").update(toSnakeRow(ch)).eq("id",r.id).eq("estado","En tránsito");
-      if(error) continue;
+      const res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",r.id).eq("estado","En tránsito"));
+      if(!res.ok) continue;
       total++; S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
       if(ch.estado==="En fábrica") asignarRecorridoAuto(S.requests.find(x=>x.id===r.id)).catch(()=>{});   // su recorrido de salida, si hay uno
       if(falta) faltas.push({dni:quien, id:r.id, detalle:falta});
@@ -9153,8 +9151,8 @@ async function dejarEnFabricaLoQueTengo(info, auto){
     const { data:dv } = await sb.from("devoluciones").select("*").eq("estado","En camino").in("dni_quien_levanto",dnis);
     for(const x of toCamelRows(dv||[]).filter(x=>!info.soloIds || info.soloIds.includes(`DEV-${x.id}`))){
       const ch={estado:"En fábrica", nombreRepartidor:x.nombreQuienLevanto||nombre, dejadoFabricaAt:ts, updatedAt:ts};
-      const { error } = await sb.from("devoluciones").update(toSnakeRow(ch)).eq("id",x.id).eq("estado","En camino");
-      if(error) continue;
+      const res=await updVerificado("devoluciones", toSnakeRow(ch), q=>q.eq("id",x.id).eq("estado","En camino"));
+      if(!res.ok) continue;
       total++; S.devoluciones=S.devoluciones.map(y=>String(y.id)===String(x.id)?{...y,...ch}:y);
       if(auto) faltas.push({dni:_dniLimpio(x.dniQuienLevanto), id:`DEV-${x.id}`, detalle:"No dejó la devolución en Fábrica por la app: se dio por dejada al cerrarse el recorrido"});
     }
@@ -9212,13 +9210,17 @@ async function qrDejarBuzon(){
   const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||!yo||e.loading) return;
   const ids=bolsinesParaBuzon(e).map(r=>r.id); if(!ids.length) return;
   e.loading=true; renderNow();
-  await ejecutarDejarBolsines(ids, _dniLimpio(yo.dni), yo.nombre);
-  e.loading=false; toast(`📫 Dejaste ${ids.length} bolsín${ids.length!==1?"es":""} en el buzón`); render();
+  const ok=await ejecutarDejarBolsines(ids, _dniLimpio(yo.dni), yo.nombre);
+  e.loading=false; toast(ok?`📫 Dejaste ${ids.length} bolsín${ids.length!==1?"es":""} en el buzón`:`⚠️ ${MSG_NO_QUEDO}`, ok?undefined:"warn"); render();
 }
+// Bolsines que salen de Tesorería hacia las sucursales. Los lotes diarios se guardan con origen "Fábrica"
+// y área "Tesorería": antes solo se miraba el origen, así que en el QR del buzón no aparecían para llevar.
+const esBolsinDeTesoreria = r => !!r && r.tipoPedido==="bolsin" && esSucursalReal(r.destino) &&
+  (_esTesoreriaLugar(origenLabel(r)) || _esTesoreriaLugar(r.area) || !!r.loteId);
 function bolsinesParaLlevar(e){
   const yo=_dniLimpio(S.miIdentidadRep?.dni);
   const deOtro=r=>{ const a=r.armadoId&&armadoDe(r.armadoId); return a && a.estado==="EN_CURSO" && !(e.socios||[yo]).includes(_dniLimpio(a.dniRep)); };
-  return S.requests.filter(r=>r.tipoPedido==="bolsin" && _esTesoreriaLugar(origenLabel(r)) && puedeTomarAhora(r) && !deOtro(r));
+  return S.requests.filter(r=>esBolsinDeTesoreria(r) && puedeTomarAhora(r) && !deOtro(r));
 }
 function renderBuzon(e, pagina){
   const paraLlevar=bolsinesParaLlevar(e);
@@ -10792,6 +10794,24 @@ function puedeTomarAhora(r){
 // Si la sesión con la base se cortó (se venció o el celular la borró), se reabre sola.
 // Solo para cuentas sin contraseña visible (sucursales y repartidores): usan la que quedó guardada.
 let _reabriendoSesion=null;
+// ═══ Escritura VERIFICADA ═══
+// Si la sesión con la base se cortó, Supabase NO da error al modificar: las reglas de seguridad
+// ignoran el cambio en silencio. La app creía que había funcionado (por ejemplo "Tomaste 2 bolsines")
+// pero en la base no quedaba nada a su nombre. Ahora se pide la fila de vuelta: si no vuelve, se
+// reabre la sesión y se reintenta una vez; si igual no queda, se avisa y no se muestra como hecho.
+async function updVerificado(tabla, cambios, filtrar){
+  let ultimo=null;
+  for(let intento=0; intento<2; intento++){
+    try{
+      const { data, error } = await filtrar(sb.from(tabla).update(cambios)).select("id");
+      if(!error && data && data.length) return {ok:true, data};
+      ultimo=error||null;
+    }catch(e){ ultimo=e; }
+    if(intento===0){ const ses=await asegurarSesionCuenta().catch(()=>false); if(!ses) break; }
+  }
+  return {ok:false, error:ultimo};
+}
+const MSG_NO_QUEDO="No quedó registrado (se cortó la conexión con la base). Revisá la señal y probá de nuevo.";
 async function asegurarSesionCuenta(){
   const u=S.user; if(!u) return false;
   try{
@@ -11167,11 +11187,14 @@ async function qrTomar(ids, firmaOrigen, sucursalCerrada){
     if(arm && x && x.armadoId!==arm.id && (!x.armadoId || x.tipoPedido==="bolsin")){ ch.armadoId=arm.id; ch.recorrido=arm.recorrido; }   // queda en el recorrido de quien lo lleva
     return {id, changes:ch}; });
   S.qrOcupado=true; render();
-  const res=await Promise.all(cambios.map(c=>sb.from("solicitudes").update(toSnakeRow(c.changes)).eq("id",c.id)));
-  const okIds=new Set(cambios.filter((c,i)=>!res[i].error).map(c=>c.id));
+  await asegurarSesionCuenta().catch(()=>{});
+  const res=await Promise.all(cambios.map(c=>updVerificado("solicitudes", toSnakeRow(c.changes), q=>q.eq("id",c.id))));   // que quede en la base, no solo en el celular
+  const okIds=new Set(cambios.filter((c,i)=>res[i].ok).map(c=>c.id));
   S.requests=S.requests.map(x=>okIds.has(x.id)?{...x,...cambios.find(c=>c.id===x.id).changes}:x);
   S.qrOcupado=false;
-  toast(okIds.size===ids.length ? `🚚 Tomaste ${okIds.size===1?`la ${ids[0]}`:`${okIds.size}`}` : `⚠️ Se tomaron ${okIds.size} de ${ids.length} — probá de nuevo con las que faltan`, okIds.size===ids.length?undefined:"warn");
+  if(okIds.size===ids.length) toast(`🚚 Tomaste ${okIds.size===1?`la ${ids[0]}`:`${okIds.size}`}: ya figura${okIds.size!==1?"n":""} a tu nombre`);
+  else if(!okIds.size) toast(`⚠️ ${MSG_NO_QUEDO}`,"warn");
+  else toast(`⚠️ Se tomaron ${okIds.size} de ${ids.length}: ${MSG_NO_QUEDO}`,"warn");
   render();
 }
 // ── Entregar con el DNI de quien recibe ──
@@ -11218,12 +11241,12 @@ async function confirmarEntregaFirma(){
         comentario:[String(r.comentario||"").trim(), `🏬 Llegó al Depósito (recibió ${chk.nombre})`].filter(Boolean).join("\n")};
     }
     if(!seg && changes.estado==="Entregada"){ changes.nombreQuienEntrego=yo.nombre; changes.dniEntrega=yo.dni; }
-    const { error } = await sb.from("solicitudes").update(toSnakeRow(changes)).eq("id",r.id);
-    if(!error){ ok++; S.requests=S.requests.map(x=>x.id===r.id?{...x,...changes}:x);
+    const res=await updVerificado("solicitudes", toSnakeRow(changes), q=>q.eq("id",r.id));
+    if(res.ok){ ok++; S.requests=S.requests.map(x=>x.id===r.id?{...x,...changes}:x);
       if(changes.estado==="En fábrica") asignarRecorridoAuto(S.requests.find(x=>x.id===r.id)).catch(()=>{}); }
   }
   S.modal=null; S.entregaFirma=null;
-  toast(ok===rs.length?`✅ ${ok===1?rs[0].id+" entregada":ok+" entregadas"} · recibió ${chk.nombre}`:`⚠️ Se entregaron ${ok} de ${rs.length}`, ok===rs.length?undefined:"warn");
+  toast(ok===rs.length?`✅ ${ok===1?rs[0].id+" entregada":ok+" entregadas"} · recibió ${chk.nombre}`:`⚠️ Se entregaron ${ok} de ${rs.length}: ${MSG_NO_QUEDO}`, ok===rs.length?undefined:"warn");
   render();
 }
 // Tarjeta simple para la pantalla del QR
@@ -15231,9 +15254,11 @@ async function ejecutarDejarBolsines(ids, dni, nombre){
   const nowTs = now();
   const changes = {estado:"En el buzón", nombreQuienEntrego:nombre, dniEntrega:dni, deliveredAt:nowTs, updatedAt:nowTs};
   const resultados = await Promise.all(
-    ids.map(id => sb.from("solicitudes").update(toSnakeRow(changes)).eq("id",id))
+    ids.map(id => updVerificado("solicitudes", toSnakeRow(changes), q=>q.eq("id",id)))
   );
-  const fallidas = resultados.filter(r=>r.error);
+  const okSet = new Set(ids.filter((id,i)=>resultados[i].ok));
+  S.requests = S.requests.map(x=>okSet.has(x.id) ? {...x,...changes} : x);   // solo lo que de verdad quedó
+  const fallidas = resultados.filter(r=>!r.ok);
   if(fallidas.length===0){
     const idsSet = new Set(ids);
     S.requests = S.requests.map(x=>idsSet.has(x.id) ? {...x,...changes} : x);
