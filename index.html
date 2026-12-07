@@ -1500,6 +1500,7 @@ body.arrastrando-parada *{cursor:grabbing!important}
 @keyframes mvHalo{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.25);opacity:0}}
 .flota-vivo-btn{margin-top:10px}
 .flota-orden{font-size:12.5px;color:var(--amber);margin-top:6px}
+.ar-actualizando{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:12px}
 .qr-banner.cerrada{display:flex;gap:10px;align-items:flex-start;background:#f5a6231c;border:1px solid #f5a62366;color:var(--text);line-height:1.45}
 .hor-tabla{font-size:14px;min-width:1240px}.hor-tabla td{vertical-align:middle;padding:6px 5px}.hor-tabla .inp{min-width:138px;padding:7px 8px;font-size:13px}
 .hor-tabla td:first-child{position:sticky;left:0;background:var(--s1);z-index:1}.hor-tabla .hor-todas td:first-child{background:var(--s2)}
@@ -1602,7 +1603,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261207-0720";
+const APP_VERSION = "20261207-0736";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -9450,11 +9451,13 @@ async function barrerEnTransitoColgado(){
 async function asignarPendientesEnFabrica(){
   // solo cuenta como asignada si tiene un recorrido PREPARADO (todavía no salió); si quedó atada al que la trajo, se suelta
   const pend=S.requests.filter(r=>r.estado==="En fábrica" && r.tipoPedido!=="devolucion" && !(r.armadoId && armadoDe(r.armadoId)?.estado==="PREPARADO"));
+  if(!pend.length) return;
+  // las que quedaron atadas al recorrido que las trajo se sueltan todas juntas
+  const atadas=pend.filter(r=>r.armadoId);
+  await Promise.all(atadas.map(async r=>{ const { error } = await sb.from("solicitudes").update({armado_id:null, updated_at:now()}).eq("id",r.id); if(!error) S.requests=S.requests.map(x=>x.id===r.id?{...x,armadoId:null}:x); }));
+  await cargarArmados({reciente:15000});
   let n=0;
-  for(const r of pend){
-    if(r.armadoId){ const ch={armadoId:null}; const { error } = await sb.from("solicitudes").update({armado_id:null}).eq("id",r.id); if(!error) S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x); }
-    if(await asignarRecorridoAuto(S.requests.find(x=>x.id===r.id))) n++;
-  }
+  for(const r of pend){ if(await asignarRecorridoAuto(S.requests.find(x=>x.id===r.id))) n++; }
   if(n){ toast(`🏭 ${n} que esperaba${n!==1?"n":""} en Fábrica se asignaron solas a su recorrido de salida`); render(); }
 }
 // ¿Está lista para ir en un recorrido? (aprobada o más adelante; un quiebre de stock, además, planificado)
@@ -9464,11 +9467,11 @@ const listaParaRecorrido = r => !!r && ESTADOS_LISTOS_RECORRIDO.includes(r.estad
 async function soltarNoAprobadasDeRecorridos(){
   if(!["logistica","admin"].includes(S.user?.rol)) return 0;
   const mal=S.requests.filter(r=>r.armadoId && r.estado!=="En tránsito" && ["Pendiente","En revisión","Pendiente Tesorería"].includes(r.estado));
-  for(const r of mal){
+  await Promise.all(mal.map(async r=>{
     const ch={armadoId:null, updatedAt:now()};
     const { error } = await sb.from("solicitudes").update(toSnakeRow(ch)).eq("id",r.id);
     if(!error) S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
-  }
+  }));
   if(mal.length){ toast(`↩️ ${mal.length} que todavía no estaba${mal.length!==1?"n":""} aprobada${mal.length!==1?"s":""} se sacaron de los recorridos`); render(); }
   return mal.length;
 }
@@ -9477,7 +9480,7 @@ async function asignarRecorridoAuto(r){
   if(!listaParaRecorrido(r)) return null;   // todavía no está aprobada (o es un quiebre sin planificar): no va en un recorrido
   const esBolsin = r.tipoPedido==="bolsin";
   try{ await cargarDatosQR(); }catch(e){}
-  await cargarArmados();
+  await cargarArmados({reciente:15000});   // los recorridos de hace un momento alcanzan (antes se recargaban por cada una)
   const enDep=enDepositoEsperando(r);                       // ya está en el Depósito: sale en un recorrido desde el Depósito
   const o=origenLabel(r), dst=destinoEf(r), desdeFab=!enDep && (esOrigenEnFabrica(r) || _esTesoreriaLugar(o) || _esDeposito(o) || r.estado==="En fábrica");   // lo que llegó a Fábrica sale desde Fábrica   // Tesorería está en Fábrica; el Depósito se agrega como parada
   const abiertos=(S.armados||[]).filter(_armadoAbierto).sort((x,y)=>String(x.createdAt||"").localeCompare(String(y.createdAt||"")));
@@ -11897,7 +11900,19 @@ async function cerrarRecorridosVencidos(){
     }
   }catch(e){ console.warn("Cierre automático:",e); }
 }
-async function cargarArmados(){
+// Una sola carga a la vez: si ya hay una en curso, se espera esa (antes cada transferencia que se asignaba
+// sola recargaba todos los recorridos, y con muchas esperando en Fábrica la pantalla de armar tardaba
+// minutos en completarse: las transferencias "iban apareciendo" de a poco).
+// {reciente:ms}: si se cargaron hace menos de eso, se usan los que hay (para los barridos en lote).
+let _cargaArmadosProm=null, _cargaArmadosAt=0;
+function cargarArmados(opts){
+  if(_cargaArmadosProm) return _cargaArmadosProm;
+  const rec=opts&&opts.reciente;
+  if(rec && S.armados && Date.now()-_cargaArmadosAt<rec) return Promise.resolve();
+  _cargaArmadosProm=_cargarArmadosDeLaBase().finally(()=>{ _cargaArmadosAt=Date.now(); _cargaArmadosProm=null; });
+  return _cargaArmadosProm;
+}
+async function _cargarArmadosDeLaBase(){
   await cerrarRecorridosVencidos();
   try{   // los de días anteriores que siguen abiertos (pasó la medianoche) se cierran solos
     const { data:viejos } = await sb.from("recorridos_armados").select("*").in("estado",["PREPARADO","EN_CURSO"]).lt("fecha",fechaISO());
@@ -11910,12 +11925,25 @@ async function cargarArmados(){
     S.armados=toCamelRows(data||[]); S.armadosFalta=false;
   }catch(e){ console.warn("Recorridos armados:",e); S.armados=S.armados||[]; S.armadosFalta=true; }
 }
+let _puestaAlDiaProm=null;
 async function abrirArmarDelDia(){
   S.subTabRec="armar";
-  await Promise.all([cargarArmados().then(()=>soltarNoAprobadasDeRecorridos()).then(()=>barrerEnTransitoColgado()).then(()=>corregirBolsinesMalAsignados()).then(()=>asignarPendientesEnFabrica()).catch(()=>{}), cargarDatosQR(true).catch(()=>{}), (S.flotaMatrizTiempos&&S.flotaMatrizTiempos.length)?null:cargarEstadoFlotaHoy().catch(()=>{})   /* una lista vacía también hay que cargarla */]);
-  if(!S.armadoSel || !armadoDe(S.armadoSel)) S.armadoSel=(S.armados.find(_armadoAbierto)||{}).id||"";
+  // 1) lo necesario para ver la pantalla: recorridos, hojas de ruta y tiempos (en paralelo)
+  await Promise.all([cargarArmados().catch(()=>{}), cargarDatosQR(true).catch(()=>{}), (S.flotaMatrizTiempos&&S.flotaMatrizTiempos.length)?null:cargarEstadoFlotaHoy().catch(()=>{})]);
+  if(!S.armadoSel || !armadoDe(S.armadoSel)) S.armadoSel=((S.armados||[]).find(_armadoAbierto)||{}).id||"";
   if(S.armadoSel) cargarAvanceArmado(S.armadoSel);
   render();
+  // 2) la puesta al día (soltar lo no aprobado, lo colgado en tránsito, bolsines, lo que espera en Fábrica)
+  //    corre atrás, una sola vez aunque se entre varias veces, y al final se redibuja todo junto
+  if(!_puestaAlDiaProm){
+    S.armadoActualizando=true; render();
+    _puestaAlDiaProm=(async()=>{
+      try{ await soltarNoAprobadasDeRecorridos(); }catch(e){}
+      try{ await barrerEnTransitoColgado(); }catch(e){}
+      try{ await corregirBolsinesMalAsignados(); }catch(e){}
+      try{ await asignarPendientesEnFabrica(); }catch(e){}
+    })().finally(()=>{ _puestaAlDiaProm=null; S.armadoActualizando=false; if(!_arrP) render(); });
+  }
 }
 async function cargarAvanceArmado(id){
   const a=armadoDe(id); if(!a||!a.idViaje){ S.avanceArmado=null; return; }
@@ -13168,6 +13196,10 @@ function detalleRecorridoMetricas(a, x){
 }
 function renderArmarDelDia(){
   if(S.armadosFalta) return `<div class="card" style="padding:20px">⚠️ Para armar recorridos falta correr una vez <strong>recorridos_01_armados.sql</strong> en Supabase.</div>`;
+  if(S.armadoActualizando) return `<div class="ar-actualizando"><span class="spinner"></span> Poniendo al día las transferencias (las que esperan en Fábrica, las que quedaron colgadas…)</div>`+_renderArmarDelDia();
+  return _renderArmarDelDia();
+}
+function _renderArmarDelDia(){
   const admin=esAdminRec();
   const visibles=(S.armados||[]).filter(x=>_armadoAbierto(x) || (admin && S.verCerradosRec));
   const a=armadoDe(S.armadoSel);
@@ -18475,10 +18507,39 @@ function renderDiferido(){
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible" && _renderPendienteRT && !S.modal){ _renderPendienteRT=false; render(); }
 });
-let _rtChannel = null;
+let _rtChannel = null, _rtReintento=null, _ultimaSyncSol=Date.now();
+// Trae lo que cambió en las transferencias desde la última vez (por si el tiempo real se cortó: celular
+// dormido, señal, sesión vencida). Sin esto, lo que cambiaban otros "aparecía" recién al recargar.
+let _syncSolProm=null;
+async function sincronizarSolicitudes(){
+  if(!S.user || S.view!=="app" || !USE_SHEETS || _syncSolProm) return;
+  const t0=Date.now(), desde=new Date(_ultimaSyncSol-3*60000).toISOString();
+  _syncSolProm=(async()=>{
+    try{
+      const { data, error } = await sb.from("solicitudes").select("*").or(`updated_at.gte."${desde}",created_at.gte."${desde}"`).limit(2000);
+      if(error) return;
+      let cambio=false;
+      for(const fila of toCamelRows(data||[])){
+        const i=S.requests.findIndex(r=>r.id===fila.id);
+        if(i<0){ S.requests=[fila, ...S.requests]; cambio=true; }
+        else if(JSON.stringify(S.requests[i])!==JSON.stringify(fila)){ const antes=S.requests[i]; S.requests=S.requests.map(r=>r.id===fila.id?fila:r); avisoDirAlRecibir(fila, antes); cambio=true; }
+      }
+      _ultimaSyncSol=t0;
+      if(cambio) renderDiferido();
+    }catch(e){}
+  })().finally(()=>{ _syncSolProm=null; });
+  return _syncSolProm;
+}
+setInterval(()=>{ if(!document.hidden) sincronizarSolicitudes(); }, 60000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) sincronizarSolicitudes(); });
+function _reconectarTiempoReal(){
+  if(_rtReintento) return;
+  _rtReintento=setTimeout(()=>{ _rtReintento=null; try{ if(_rtChannel) sb.removeChannel(_rtChannel); }catch(e){} _rtChannel=null; startAutoRefresh(); sincronizarSolicitudes(); }, 5000);
+}
 function startAutoRefresh(){
   if(!USE_SHEETS) return;
   if(_rtChannel) return; // ya suscripto
+  _ultimaSyncSol=Date.now();
   _rtChannel = sb.channel("solicitudes-rt")
     .on("postgres_changes", {event:"*", schema:"public", table:"solicitudes"}, (payload)=>{
       if(S.view!=="app") return;
@@ -18552,8 +18613,12 @@ function startAutoRefresh(){
     .on("postgres_changes", {event:"*", schema:"public", table:"flota_viz_verd"}, ()=>{
       if(S.view!=="app") return;
       debounceRefrescarFlota();
-    })
-    .subscribe();
+    });
+  const canal=_rtChannel;
+  canal.subscribe(status=>{
+    if(canal!==_rtChannel) return;   // uno viejo que ya se reemplazó
+    if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)) _reconectarTiempoReal();   // se cortó: se vuelve a conectar y se trae lo que pasó
+  });
 }
 let _timerRefrescarFlota = null;
 function debounceRefrescarFlota(){
