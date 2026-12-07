@@ -1523,7 +1523,7 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .cn{margin-top:14px;display:flex;flex-direction:column}
 .cn-aviso{display:flex;gap:10px;align-items:flex-start;background:#fb71851a;border:1px solid #fb718555;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45}
 .cn-aviso>span{font-size:20px;line-height:1}
-.cn-subs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.cn-subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
 .cn-sub{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--s2);border:2px solid var(--border);border-radius:12px;padding:12px 14px;color:var(--text);cursor:pointer;font-family:var(--font)}
 .cn-sub strong{font-size:15px}.cn-sub small{font-size:12.5px;color:var(--muted)}.cn-sub-i{font-size:24px;margin-bottom:2px}
 .cn-sub.on{border-color:#fb7185;background:#fb71851f}
@@ -1545,6 +1545,23 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .cn-foto-add{display:flex;align-items:center;gap:10px;border:2px dashed var(--border2);border-radius:10px;padding:14px;cursor:pointer;color:var(--muted);font-size:13.5px}
 .cn-foto-add span:first-child{font-size:22px}
 .cn-btn{margin-top:14px}
+.cn-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cn-fotos .cn-fs{margin:0}
+.cn-fs,.field label.cn-fs{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  border:2px dashed var(--border2);color:var(--muted);cursor:pointer;text-align:center;padding:6px;font-size:12.5px;font-weight:600;background:var(--s1)}
+.cn-fs:hover{border-color:#fb7185}.cn-fs.off{opacity:.5;pointer-events:none}.cn-fs-i{font-size:24px;line-height:1}
+.cn-fs.con{border:1px solid var(--border2);padding:0;cursor:default}
+.cn-fs.con img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cn-fs.con .cn-fs-l{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#fff;font-size:11px;padding:3px 2px}
+.cn-fs.con .cn-subida{left:auto;right:6px;top:6px;bottom:auto}
+.cn-fs .foto-x{position:absolute;top:4px;left:4px}
+.cn-prod.sin-plu{border-style:dashed}
+.cn-nota-cebo{margin-top:12px;font-size:13.5px;color:var(--muted)}
+.cn-lista-obs{margin-top:8px;font-size:13px;color:var(--text);background:var(--s2);border-radius:8px;padding:7px 10px}
+.dd-obs{font-size:14px;line-height:1.5;background:var(--s2);border-radius:10px;padding:10px 12px;white-space:pre-wrap}
+.dd-prod-fotos{display:flex;gap:6px;flex-wrap:wrap}
+.cn-met.cebo{border-left-color:#f5c26b}.cn-met.cebo .cn-met-kpis strong{color:#f5c26b}
+.rp-tag.fijo{opacity:.85;border-style:dashed}
 .cn-nota{font-size:12.5px;color:var(--faint);margin-top:8px;text-align:center}
 .cn-lista-nota{margin-top:8px;font-size:12.5px;color:#fda4af}
 .cn-okm{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -1565,6 +1582,7 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .cn-met-tit{font-size:15px;font-weight:700;margin:18px 0 8px}
 .cn-met-tabla{font-size:14px}.cn-met-th{width:40px;height:40px;object-fit:cover;border-radius:6px;display:block}
 @media(max-width:340px){ .cn-subs{grid-template-columns:1fr} }
+@media(max-width:560px){ .cn-subs{grid-template-columns:1fr 1fr} .cn-subs .cn-sub:nth-child(3){grid-column:1/-1} }
 @media(max-width:560px){ .cn-met-kpis strong{font-size:20px} .cn-sub{padding:10px 12px} }
 @media(max-width:560px){
   .modal-bg:has(.mv){padding:0;align-items:stretch}
@@ -1603,7 +1621,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261207-0833";
+const APP_VERSION = "20261207-1241";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -3206,64 +3224,92 @@ const CARNE_FRESCA_DEFAULT=[["03557","ASADO"],["03502","PICADA ESPECIAL"],["0351
   ["03568","OSOBUCO DEL REY"],["03535","ASADO BANDERITA"]].map(([codigo,nombre])=>({codigo,nombre}));
 const CARNE_VACIO_DEFAULT=[["03566","SWIFT BIFE ANCHO ENVASADO X PIEZA"],["03567","SWIFT BIFE ANGOSTO ENVASADO X PIEZA"],["03560","SWIFT VACIO ENVASADO X PIEZA"],
   ["03549","SWIFT COLITA CUADRIL ENVASADA"],["03553","SWIFT ENTRAÑA ENVASADA"]].map(([codigo,nombre])=>({codigo,nombre}));
+// Fotos de cada línea: "campo" es dónde queda guardada la foto en la línea (fotoUrl se mantiene
+// como estaba: mercadería en fresca, etiqueta en vacío, para que lo ya cargado se siga viendo igual).
+const FOTO_BALANZA_CARNE={k:"bal", campo:"fotoBalanzaUrl", corto:"En balanza", nombre:"foto en la balanza", req:true};
 const SUBTIPOS_CARNE={
-  fresca:{label:"Carne fresca", icon:"🥩", ayuda:"La que se compra en la sucursal", motivos:["Mal estado"], lote:false, foto:"Foto de la mercadería", fotoAyuda:"Sacale una foto a la mercadería"},
-  vacio: {label:"Carne al vacío", icon:"📦", ayuda:"La que viene en pieza, envasada al vacío", motivos:["Pérdida de vacío","Mal estado","Vencido"], lote:true, foto:"Foto de la etiqueta", fotoAyuda:"Sacale una foto a la etiqueta (que se lea el lote)"},
+  fresca:{label:"Carne fresca", icon:"🥩", ayuda:"La que se compra en la sucursal", motivos:["Mal estado"], lote:false,
+    fotos:[{k:"prod", campo:"fotoUrl", corto:"Mercadería", nombre:"foto de la mercadería", req:true}, FOTO_BALANZA_CARNE],
+    fotosAyuda:"la mercadería y el producto arriba de la balanza (que se lea el peso)"},
+  vacio: {label:"Carne al vacío", icon:"📦", ayuda:"La que viene en pieza, envasada al vacío", motivos:["Pérdida de vacío","Mal estado","Vencido"], lote:true,
+    fotos:[{k:"eti", campo:"fotoUrl", corto:"Etiqueta", nombre:"foto de la etiqueta", req:true}, {k:"prod", campo:"fotoProductoUrl", corto:"Producto", nombre:"foto del producto", req:true}, FOTO_BALANZA_CARNE],
+    fotosAyuda:"la etiqueta (que se lea el lote), el producto (que se vea el mal estado o la pérdida de vacío) y arriba de la balanza (que se lea el peso)"},
+  cebo:  {label:"Cebo", icon:"🦴", ayuda:"Grasa y hueso que se descartan", motivos:["Cebo"], lote:false, fijos:[["GRASA","🧈 Grasa"],["HUESO","🦴 Hueso"]],
+    fotos:[{...FOTO_BALANZA_CARNE, req:false}], fotosAyuda:"arriba de la balanza, que se lea el peso (opcional)"},
 };
+const RECORTE_CARNE={codigo:"", nombre:"RECORTE", sinPlu:true};   // fijo en Carne fresca: lo que iba para picada y estaba en mal estado
 const esCarne = d => !!d && d.tipoDevolucion==="Carne";
-const subtipoCarneKey = x => x && /vac[ií]o/i.test(String(x.subtipo||"")) ? "vacio" : "fresca";
+const subtipoCarneKey = x => { const s=String(x?.subtipo||""); return /cebo/i.test(s) ? "cebo" : /vac[ií]o/i.test(s) ? "vacio" : "fresca"; };
+const esCeboDev = d => esCarne(d) && (()=>{ const l=productosDeDevolucion(d); return l.length>0 && l.every(p=>subtipoCarneKey(p)==="cebo"); })();
+function etiquetaSubCarne(d){ const sub=productosDeDevolucion(d)[0]?.subtipo||"Carne"; return `${SUBTIPOS_CARNE[subtipoCarneKey({subtipo:sub})]?.icon||"🥩"} ${sub}`; }
+const _claveProdCarne = p => p.codigo ? _codNorm(p.codigo) : "N:"+normNotif(p.nombre);
 function esCompras(u){ u=u||S.user; return !!u && u.rol==="planificacion" && (String(u.tipoReal||"").toUpperCase()==="COMPRAS" || normSinTildes(u.area||"")==="compras"); }
 function puedeVerCarne(){ const u=S.user; if(!u) return false;
   if(u.rol==="lecturaDev") return (tiposDevolucionVisibles()||[]).includes("Carne");   // solo si Admin se lo habilita
   return ["calidad","logistica","admin","sucursal"].includes(u.rol) || esCompras(u); }
-function productosCarne(sub){
+// La lista que se edita en Admin (sin los fijos)
+function productosCarneEditables(sub){
+  if(sub==="cebo") return [];
   const k=sub==="vacio"?"carneVacio":"carneFresca";
   try{ const a=JSON.parse(S.config?.[k]||"null"); if(Array.isArray(a) && a.length) return a; }catch(e){}
   return sub==="vacio" ? CARNE_VACIO_DEFAULT : CARNE_FRESCA_DEFAULT;
 }
-function _cf(){ const f=S.devolucionForm; if(!f.carne) f.carne={sub:"", items:[], q:"", cargaId:"", loading:false, err:"", paso:""}; return f.carne; }
+// Lo que se puede elegir al cargar: en fresca siempre está RECORTE (sin PLU)
+function productosCarne(sub){
+  const l=productosCarneEditables(sub);
+  return sub==="fresca" && !l.some(p=>!p.codigo && normNotif(p.nombre)==="recorte") ? [RECORTE_CARNE, ...l] : l;
+}
+function _cf(){ const f=S.devolucionForm; if(!f.carne) f.carne={sub:"", items:[], q:"", obs:"", cargaId:"", loading:false, err:"", paso:""}; return f.carne; }
+const _nuevoItemCarne = (s, p, fijo) => ({codigo:p.codigo||"", nombre:p.nombre, titulo:fijo||"", fijo:!!fijo, kg:"", lote:"", motivo:s.motivos.length===1?s.motivos[0]:"", f:{}});
+function _soltarFotosItemCarne(it){ Object.values(it?.f||{}).forEach(x=>{ if(x&&x.prev) try{ URL.revokeObjectURL(x.prev); }catch(e){} }); }
+const _itemCarneTocado = it => !it.fijo || String(it.kg||"").trim() || Object.values(it.f||{}).some(x=>x&&(x.file||x.url));
 function elegirSubCarne(k){
   const c=_cf(); if(c.loading || c.sub===k) return;
-  if(c.items.length && !confirm("Cambiás el tipo de carne: se sacan los productos que ya agregaste. ¿Seguir?")) return;
-  c.items.forEach(it=>{ if(it.fotoPrev) try{ URL.revokeObjectURL(it.fotoPrev); }catch(e){} });
-  c.sub=k; c.items=[]; c.q=""; c.err=""; c.cargaId=""; render();
-  setTimeout(()=>document.getElementById("cn-q")?.focus(),60);
+  if(c.items.some(_itemCarneTocado) && !confirm("Cambiás el tipo: se saca lo que ya cargaste. ¿Seguir?")) return;
+  c.items.forEach(_soltarFotosItemCarne);
+  const s=SUBTIPOS_CARNE[k];
+  c.sub=k; c.items=(s?.fijos||[]).map(([nombre,titulo])=>_nuevoItemCarne(s,{nombre},titulo)); c.q=""; c.err=""; c.cargaId=""; render();
+  setTimeout(()=>document.getElementById(s?.fijos?"cn-kg-0":"cn-q")?.focus(),60);
 }
-function agregarItemCarne(codigo){
-  const c=_cf(), s=SUBTIPOS_CARNE[c.sub]; if(!s || c.loading) return;
-  const p=productosCarne(c.sub).find(x=>_codNorm(x.codigo)===_codNorm(codigo)); if(!p) return;
-  c.items.unshift({codigo:p.codigo, nombre:p.nombre, kg:"", lote:"", motivo:s.motivos.length===1?s.motivos[0]:"", foto:null, fotoPrev:"", fotoUrl:""});
+function agregarItemCarne(clave){
+  const c=_cf(), s=SUBTIPOS_CARNE[c.sub]; if(!s || c.loading || s.fijos) return;
+  const p=productosCarne(c.sub).find(x=>_claveProdCarne(x)===String(clave)); if(!p) return;
+  c.items.unshift(_nuevoItemCarne(s,p));
   c.q=""; c.err=""; c.cargaId=""; render();
   setTimeout(()=>document.getElementById("cn-kg-0")?.focus(),60);
 }
-function quitarItemCarne(i){ const c=_cf(); if(c.loading) return; const it=c.items[i]; if(it&&it.fotoPrev) try{ URL.revokeObjectURL(it.fotoPrev); }catch(e){} c.items.splice(i,1); c.cargaId=""; render(); }
-function fotoItemCarne(i, input){
-  const c=_cf(), it=c.items[i], f=input.files&&input.files[0]; input.value=""; if(!it||!f) return;
-  if(it.fotoPrev) try{ URL.revokeObjectURL(it.fotoPrev); }catch(e){}
-  it.foto=f; it.fotoPrev=URL.createObjectURL(f); it.fotoUrl=""; c.err=""; c.cargaId=""; render();
+function quitarItemCarne(i){ const c=_cf(); if(c.loading) return; const it=c.items[i]; if(!it || it.fijo) return; _soltarFotosItemCarne(it); c.items.splice(i,1); c.cargaId=""; render(); }
+function fotoItemCarne(i, k, input){
+  const c=_cf(), it=c.items[i], f=input.files&&input.files[0]; input.value=""; if(!it||!f||c.loading) return;
+  const ant=it.f[k]; if(ant&&ant.prev) try{ URL.revokeObjectURL(ant.prev); }catch(e){}
+  it.f[k]={file:f, prev:URL.createObjectURL(f), url:""}; c.err=""; c.cargaId=""; render();
 }
-function quitarFotoCarne(i){ const it=_cf().items[i]; if(!it||_cf().loading) return; if(it.fotoPrev) try{ URL.revokeObjectURL(it.fotoPrev); }catch(e){} it.foto=null; it.fotoPrev=""; it.fotoUrl=""; render(); }
+function quitarFotoCarne(i, k){ const c=_cf(), it=c.items[i]; if(!it||c.loading) return; const x=it.f[k]; if(x&&x.prev) try{ URL.revokeObjectURL(x.prev); }catch(e){} delete it.f[k]; c.cargaId=""; render(); }
 const _kgCarne = v => { const n=parseFloat(String(v??"").replace(",",".")); return isFinite(n)?n:NaN; };
 const _kgTxt = v => String(Math.round((+v||0)*100)/100).replace(".",",");   // 2,35 (sin redondear a 1 decimal)
 function renderFormCarne(){
   const c=_cf(), s=SUBTIPOS_CARNE[c.sub];
   const q=normNotif(c.q||"").trim();
-  const lista=c.sub?productosCarne(c.sub).filter(p=>!q || normNotif(p.nombre).includes(q) || _codNorm(p.codigo).includes(_codNorm(c.q))):[];
+  const lista=(c.sub && !s?.fijos)?productosCarne(c.sub).filter(p=>!q || normNotif(p.nombre).includes(q) || (p.codigo && _codNorm(p.codigo).includes(_codNorm(c.q)))):[];
+  const fotoSlot=(it,i,fd)=>{ const x=it.f[fd.k];
+    return x ? `<div class="cn-fs con"><img src="${escH(x.prev||x.url)}" alt=""/><span class="cn-fs-l">${escH(fd.corto)}</span>${x.url?`<span class="cn-subida">✓</span>`:""}
+        ${!c.loading?`<button class="foto-x" onclick="quitarFotoCarne(${i},'${fd.k}')" title="Cambiar la foto">✕</button>`:""}</div>`
+      : `<label class="cn-fs ${c.loading?"off":""}"><span class="cn-fs-i">📷</span><span class="cn-fs-l">${escH(fd.corto)}${fd.req?` <span class="req">*</span>`:""}</span>
+        <input type="file" accept="image/*" style="display:none" onchange="fotoItemCarne(${i},'${fd.k}',this)" ${c.loading?"disabled":""}/></label>`; };
   const item=(it,i)=>`<div class="cn-it">
-      <div class="cn-it-cab"><div><strong>${escH(it.nombre)}</strong><span class="mono">${escH(it.codigo)}</span></div>
-        <button class="btn btn-ghost btn-sm" onclick="quitarItemCarne(${i})" ${c.loading?"disabled":""} title="Sacar">✕</button></div>
+      <div class="cn-it-cab"><div><strong>${escH(it.titulo||it.nombre)}</strong>${it.fijo?"":`<span class="mono">${it.codigo?escH(it.codigo):"sin PLU"}</span>`}</div>
+        ${it.fijo?"":`<button class="btn btn-ghost btn-sm" onclick="quitarItemCarne(${i})" ${c.loading?"disabled":""} title="Sacar">✕</button>`}</div>
       <div class="cn-grid">
-        <div class="field"><label>Kg <span class="req">*</span></label>
+        <div class="field"><label>Kg ${it.fijo?"":`<span class="req">*</span>`}</label>
           <input id="cn-kg-${i}" class="inp" type="text" inputmode="decimal" placeholder="Ej: 1,5" value="${escH(it.kg||"")}" oninput="_cf().items[${i}].kg=this.value" ${c.loading?"disabled":""}/></div>
         ${s.lote?`<div class="field"><label>Lote <span class="req">*</span></label>
           <input class="inp" type="text" placeholder="El de la etiqueta" value="${escH(it.lote||"")}" oninput="_cf().items[${i}].lote=this.value" ${c.loading?"disabled":""}/></div>`:""}
       </div>
-      <div class="field"><label>Motivo <span class="req">*</span></label>
+      ${it.fijo?"":`<div class="field"><label>Motivo <span class="req">*</span></label>
         ${s.motivos.length>1?`<div class="cn-mots">${s.motivos.map(m=>`<button type="button" class="nf-chip ${it.motivo===m?"on":""}" onclick="_cf().items[${i}].motivo='${m}';render()" ${c.loading?"disabled":""}>${m}</button>`).join("")}</div>`
-          :`<div class="cn-mot-fijo">${escH(s.motivos[0])}</div>`}</div>
-      <div class="field" style="margin-bottom:0"><label>${escH(s.foto)} <span class="req">*</span></label>
-        ${it.fotoPrev?`<div class="cn-foto"><img src="${escH(it.fotoPrev)}" alt=""/>${!c.loading?`<button class="foto-x" onclick="quitarFotoCarne(${i})" title="Cambiar la foto">✕</button>`:""}${it.fotoUrl?`<span class="cn-subida">✓ subida</span>`:""}</div>`
-          :`<label class="cn-foto-add"><span>📷</span><span>${escH(s.fotoAyuda)}</span><input type="file" accept="image/*" style="display:none" onchange="fotoItemCarne(${i},this)"/></label>`}
+          :`<div class="cn-mot-fijo">${escH(s.motivos[0])}</div>`}</div>`}
+      <div class="field" style="margin-bottom:0"><label>${s.fotos.length>1?"Fotos":"Foto"} ${s.fotos.some(x=>x.req)?`<span class="req">*</span>`:""} <span class="cn-lbl-ayuda">${escH(s.fotosAyuda)}</span></label>
+        <div class="cn-fotos">${s.fotos.map(fd=>fotoSlot(it,i,fd)).join("")}</div>
       </div>
     </div>`;
   return `<div class="cn">
@@ -3271,15 +3317,18 @@ function renderFormCarne(){
     <div class="cn-subs">${Object.entries(SUBTIPOS_CARNE).map(([k,x])=>`<button type="button" class="cn-sub ${c.sub===k?"on":""}" onclick="elegirSubCarne('${k}')" ${c.loading?"disabled":""}>
       <span class="cn-sub-i">${x.icon}</span><strong>${x.label}</strong><small>${x.ayuda}</small></button>`).join("")}</div>
     ${!s?"":`
+    ${s.fijos?`<div class="cn-nota-cebo">Poné los kg de grasa, de hueso o de los dos.</div>`:`
     <div class="field" style="margin-top:14px"><label>Producto <span class="req">*</span> <span class="cn-lbl-ayuda">tocá el que se tira (podés sumar varios)</span></label>
       <input id="cn-q" class="inp" type="search" placeholder="🔎 Buscá por nombre o código…" value="${escH(c.q||"")}" oninput="_cf().q=this.value;render()" autocomplete="off" ${c.loading?"disabled":""}/>
-      <div class="cn-prods">${lista.length?lista.map(p=>`<button type="button" class="cn-prod" onclick="agregarItemCarne('${escH(p.codigo)}')" ${c.loading?"disabled":""}><span>${escH(p.nombre)}</span><em class="mono">${escH(p.codigo)}</em></button>`).join("")
+      <div class="cn-prods">${lista.length?lista.map(p=>`<button type="button" class="cn-prod ${p.codigo?"":"sin-plu"}" onclick="agregarItemCarne('${escH(_claveProdCarne(p))}')" ${c.loading?"disabled":""}><span>${escH(p.nombre)}</span><em class="mono">${p.codigo?escH(p.codigo):"sin PLU"}</em></button>`).join("")
         :`<div class="cn-nada">No hay productos con «${escH(c.q)}».</div>`}</div>
-    </div>
+    </div>`}
     ${c.items.map(item).join("")}
+    ${(c.items.length || s.fijos)?`<div class="field" style="margin-top:14px;margin-bottom:0"><label>Observaciones <span class="cn-lbl-ayuda">opcional</span></label>
+      <textarea id="cn-obs" class="inp" rows="2" maxlength="600" placeholder="Algo que quieras aclarar (ej: cómo llegó, qué se vio, a quién se avisó)…" oninput="_cf().obs=this.value" ${c.loading?"disabled":""}>${escH(c.obs||"")}</textarea></div>`:""}
     ${c.err?`<div class="err-msg" style="display:block;margin-top:10px">${escH(c.err)}</div>`:""}
-    <button class="btn btn-warn btn-md btn-full cn-btn" onclick="submitCarne()" ${c.loading||!c.items.length?"disabled":""}>${c.loading?`<span class="spinner"></span> ${escH(c.paso||"Guardando…")}`:`🗑️ Registrar desperdicio${c.items.length>1?` (${c.items.length} productos)`:""}`}</button>
-    <p class="cn-nota">${c.items.length?"Cuando quede guardado te avisamos que ya podés descartar la mercadería.":"Agregá el producto que se tira."}</p>`}
+    <button class="btn btn-warn btn-md btn-full cn-btn" onclick="submitCarne()" ${c.loading||!c.items.length?"disabled":""}>${c.loading?`<span class="spinner"></span> ${escH(c.paso||"Guardando…")}`:s.fijos?`🗑️ Registrar cebo`:`🗑️ Registrar desperdicio${c.items.length>1?` (${c.items.length} productos)`:""}`}</button>
+    <p class="cn-nota">${(c.items.length||s.fijos)?`Cuando quede guardado te avisamos que ya podés descartar${s.fijos?"lo":" la mercadería"}.`:"Agregá el producto que se tira."}</p>`}
   </div>`;
 }
 // Guardado SEGURO: fotos subidas, fila guardada y vuelta a leer de la base antes de avisar que se puede descartar.
@@ -3291,34 +3340,49 @@ async function submitCarne(){
   const c=_cf(), s=SUBTIPOS_CARNE[c.sub]; if(c.loading || !s) return;
   c.err="";
   if(!c.items.length){ c.err="Agregá al menos un producto."; render(); return; }
-  for(const it of c.items){
+  const nom=it=>it.fijo?String(it.titulo||it.nombre).replace(/^\S+\s/,"").toLowerCase():it.nombre;
+  // en cebo cuenta solo lo que tiene kg (grasa, hueso o los dos)
+  const usar=s.fijos ? c.items.filter(it=>String(it.kg||"").trim()) : c.items;
+  if(s.fijos){
+    const sinKg=c.items.find(it=>!String(it.kg||"").trim() && Object.keys(it.f||{}).length);
+    if(sinKg){ c.err=`Pusiste la foto de ${nom(sinKg)} pero no los kg.`; render(); return; }
+    if(!usar.length){ c.err="Poné los kg de grasa, de hueso o de los dos."; render(); return; }
+  }
+  for(const it of usar){
     const kg=_kgCarne(it.kg);
-    if(!(kg>0)){ c.err=`Poné los kg de ${it.nombre}.`; render(); return; }
-    if(kg>500){ c.err=`${fmtNum(kg)} kg de ${it.nombre} es demasiado: revisá el número.`; render(); return; }
-    if(s.lote && !String(it.lote||"").trim()){ c.err=`Poné el lote de ${it.nombre} (está en la etiqueta).`; render(); return; }
-    if(!it.motivo){ c.err=`Elegí el motivo de ${it.nombre}.`; render(); return; }
-    if(!it.foto && !it.fotoUrl){ c.err=`Falta la ${s.foto.toLowerCase()} de ${it.nombre}.`; render(); return; }
+    if(!(kg>0)){ c.err=`Poné los kg de ${nom(it)}.`; render(); return; }
+    if(kg>500){ c.err=`${fmtNum(kg)} kg de ${nom(it)} es demasiado: revisá el número.`; render(); return; }
+    if(s.lote && !String(it.lote||"").trim()){ c.err=`Poné el lote de ${nom(it)} (está en la etiqueta).`; render(); return; }
+    if(!it.motivo){ c.err=`Elegí el motivo de ${nom(it)}.`; render(); return; }
+    const falta=s.fotos.find(fd=>fd.req && !it.f[fd.k]);
+    if(falta){ c.err=`Falta la ${falta.nombre} de ${nom(it)}.`; render(); return; }
   }
   if(!c.cargaId) c.cargaId="CN-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
   c.loading=true; c.paso="Preparando…"; renderNow();
   await asegurarSesionCuenta().catch(()=>{});
   // 1) las fotos (las que ya subieron no se vuelven a subir)
-  for(let i=0;i<c.items.length;i++){
-    const it=c.items[i]; if(it.fotoUrl) continue;
-    c.paso=`Subiendo foto ${i+1} de ${c.items.length}…`; renderNow();
+  const subir=[]; usar.forEach(it=>s.fotos.forEach(fd=>{ const x=it.f[fd.k]; if(x && !x.url) subir.push([it,fd,x]); }));
+  for(let n=0;n<subir.length;n++){
+    const [it,fd,x]=subir[n];
+    c.paso=`Subiendo foto ${n+1} de ${subir.length}…`; renderNow();
     let url=null;
-    for(let k=0;k<3 && !url;k++){ url=await subirArchivo(it.foto, "desperdicios-carne"); if(!url) await asegurarSesionCuenta().catch(()=>{}); }
-    if(!url){ c.loading=false; c.paso=""; c.err=`No se pudo subir la foto de ${it.nombre}. Revisá la señal y tocá «Registrar» de nuevo: no se pierde nada de lo cargado.`; render(); return; }
-    it.fotoUrl=url;
+    for(let k=0;k<3 && !url;k++){ url=await subirArchivo(x.file, "desperdicios-carne"); if(!url) await asegurarSesionCuenta().catch(()=>{}); }
+    if(!url){ c.loading=false; c.paso=""; c.err=`No se pudo subir la ${fd.nombre} de ${nom(it)}. Revisá la señal y tocá «Registrar» de nuevo: no se pierde nada de lo cargado.`; render(); return; }
+    x.url=url;
   }
   // 2) la fila (si un intento anterior llegó a guardarse, se usa esa: no se duplica)
   c.paso="Guardando…"; renderNow();
-  const u=S.user, suc=u.area||"";
-  const lineas=c.items.map(it=>({descripcion:it.nombre, codigoInterno:it.codigo, cantidad:Math.round(_kgCarne(it.kg)*1000)/1000, unidad:"Kg",
-    motivo:it.motivo, subtipo:s.label, lote:s.lote?String(it.lote).trim():"", fotoUrl:it.fotoUrl, cargaId:c.cargaId}));
+  const u=S.user, suc=u.area||"", obs=String(c.obs||"").trim().slice(0,600);
+  const lineas=usar.map((it,i)=>{
+    const l={descripcion:it.nombre, codigoInterno:it.codigo||"", cantidad:Math.round(_kgCarne(it.kg)*1000)/1000, unidad:"Kg",
+      motivo:it.motivo, subtipo:s.label, lote:s.lote?String(it.lote).trim():"", cargaId:c.cargaId};
+    s.fotos.forEach(fd=>{ if(it.f[fd.k]?.url) l[fd.campo]=it.f[fd.k].url; });
+    if(obs && i===0) l.observaciones=obs;
+    return l; });
+  const urls=lineas.flatMap(l=>s.fotos.map(fd=>l[fd.campo]).filter(Boolean));
   const payload=toSnakeRow({sucursal:suc, tipoDevolucion:"Carne", estado:"Registrada", creadoPor:quienFirmaSesion(),
-    motivo:`${s.label}: `+lineas.map(l=>`${l.descripcion} ${_kgTxt(l.cantidad)} kg (${l.motivo})`).join(", "),
-    fotoUrl:JSON.stringify(lineas.map(l=>l.fotoUrl)), productosJson:JSON.stringify(lineas)});
+    motivo:`${s.label}: `+lineas.map(l=>`${l.descripcion} ${_kgTxt(l.cantidad)} kg${s.fijos?"":` (${l.motivo})`}`).join(", ")+(obs?` · Obs: ${obs}`:""),
+    fotoUrl:JSON.stringify(urls), productosJson:JSON.stringify(lineas)});
   let fila=await _buscarCargaCarne(c.cargaId, suc);
   for(let k=0;k<2 && !fila;k++){
     try{ const { data, error } = await sb.from("devoluciones").insert(payload).select().single(); if(error) throw error; fila=data||null; }
@@ -3328,22 +3392,22 @@ async function submitCarne(){
   let ok=null;
   if(fila && fila.id!=null){
     try{ const { data } = await sb.from("devoluciones").select("*").eq("id",fila.id).limit(1); const x=data&&data[0];
-      if(x && String(x.productos_json||"").includes(c.cargaId) && lineas.every(l=>String(x.foto_url||"").includes(l.fotoUrl))) ok=x; }catch(e){}
+      if(x && String(x.productos_json||"").includes(c.cargaId) && urls.every(url=>String(x.foto_url||"").includes(url))) ok=x; }catch(e){}
   }
   if(!ok){ c.loading=false; c.paso=""; c.err="No pudimos confirmar que haya quedado guardado. Revisá la señal y tocá «Registrar» de nuevo (no se duplica). Todavía no descartes la mercadería."; render(); return; }
   const d=toCamelRow(ok);
   S.devoluciones=[d, ...(S.devoluciones||[]).filter(x=>String(x.id)!==String(d.id))];
-  c.items.forEach(it=>{ if(it.fotoPrev) try{ URL.revokeObjectURL(it.fotoPrev); }catch(e){} });
+  c.items.forEach(_soltarFotosItemCarne);
   S.devolucionForm={tipo:"", items:[], fotos:[], loading:false, err:"", productoQuery:"", productoResultados:[], productoBuscando:false};
-  S.carneOk={id:d.id, sub:s.label, lineas}; S.modal="carneOk"; render();
-  const msg=`🥩 ${suc}: desperdicio de ${s.label.toLowerCase()} (N° ${d.id}) · ${lineas.map(l=>`${l.descripcion} ${_kgTxt(l.cantidad)} kg — ${l.motivo}${l.lote?` (lote ${l.lote})`:""}`).join(" · ")}`;
+  S.carneOk={id:d.id, sub:s.label, lineas, cebo:!!s.fijos}; S.modal="carneOk"; render();
+  const msg=`${s.icon} ${suc}: ${s.fijos?"cebo":`desperdicio de ${s.label.toLowerCase()}`} (N° ${d.id}) · ${lineas.map(l=>`${l.descripcion} ${_kgTxt(l.cantidad)} kg${s.fijos?"":` — ${l.motivo}`}${l.lote?` (lote ${l.lote})`:""}`).join(" · ")}${obs?` · Obs: ${obs.length>140?obs.slice(0,140)+"…":obs}`:""}`;
   crearNotificacion("Calidad", msg, null); crearNotificacion("Compras", msg, null);
 }
 function renderCarneOkModal(){
   const o=S.carneOk||{};
   return `<div class="cn-okm">
     <div class="cn-okm-i">✅</div>
-    <h3>Ya podés descartar la mercadería</h3>
+    <h3>${o.cebo?"Ya podés descartarlo":"Ya podés descartar la mercadería"}</h3>
     <p>Quedó guardado con el <strong>N° ${escH(String(o.id??""))}</strong>${o.sub?` · ${escH(o.sub)}`:""}. Calidad y Compras ya tienen el aviso.</p>
     <div class="cn-okm-l">${(o.lineas||[]).map(l=>`<div><span>${escH(l.descripcion)}${l.lote?` <em>lote ${escH(l.lote)}</em>`:""}</span><strong>${_kgTxt(l.cantidad)} kg</strong></div>`).join("")}</div>
     <button class="btn btn-success btn-md btn-full" onclick="S.carneOk=null;closeModal()">Entendido</button>
@@ -3847,7 +3911,7 @@ function renderDetalleDevolucion(){
   return `
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
     ${badge(d.estado, d.estado==="En camino"?"var(--blue)":d.estado==="En fábrica"?"var(--teal)":colorEstadoDev(d.estado))}
-    ${d.tipoDevolucion?badge(esCarne(d)?`🥩 ${prods[0]?.subtipo||"Carne"}`:d.tipoDevolucion,colTipo):""}
+    ${d.tipoDevolucion?badge(esCarne(d)?etiquetaSubCarne(d):d.tipoDevolucion,colTipo):""}
     ${badge("N° "+d.id,"var(--blue)")}
   </div>
   <div class="dd-datos">
@@ -3866,7 +3930,8 @@ function renderDetalleDevolucion(){
           <div class="dd-prod-c">${x.codigoInterno?`Int. ${escH(x.codigoInterno)}`:""}${x.codigoInterno&&x.codigoBarras?" · ":""}${x.codigoBarras?`EAN ${escH(x.codigoBarras)}`:""}</div>
           <div class="dd-prod-m"><span style="color:${colorMotivoCalidad(mot[0],0)};font-weight:700">${escH(mot[0])}</span>${mot[1]?` — ${escH(mot.slice(1).join(" — "))}`:""}</div>
           ${x.lote?`<div class="dd-prod-c" style="margin-top:3px">Lote <strong style="color:var(--text)">${escH(x.lote)}</strong></div>`:""}
-          ${esCarne(d)&&x.fotoUrl?`<button class="dd-prod-foto" onclick="verGaleria(${escH(JSON.stringify(fotos))},${Math.max(0,fotos.indexOf(x.fotoUrl))})" title="${/vac/i.test(x.subtipo||"")?"Foto de la etiqueta":"Foto de la mercadería"}"><img src="${escH(x.fotoUrl)}" loading="lazy" alt=""/><span>${/vac/i.test(x.subtipo||"")?"Etiqueta":"Mercadería"}</span></button>`:""}
+          ${esCarne(d)?(()=>{ const fs=[["fotoUrl",subtipoCarneKey(x)==="vacio"?"Etiqueta":"Mercadería"],["fotoProductoUrl","Producto"],["fotoBalanzaUrl","Balanza"]].filter(([k])=>x[k]);
+            return fs.length?`<div class="dd-prod-fotos">${fs.map(([k,l])=>`<button class="dd-prod-foto" onclick="verGaleria(${escH(JSON.stringify(fotos))},${Math.max(0,fotos.indexOf(x[k]))})" title="Foto: ${l}"><img src="${escH(x[k])}" loading="lazy" alt=""/><span>${l}</span></button>`).join("")}</div>`:""; })():""}
           ${(x.cantidadRecibida!==undefined||x.cantidadAceptada!==undefined&&x.cantidadAceptada!==null&&+x.cantidadAceptada!==+x.cantidad||x.clasificacion||x.reclamo)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">
             ${x.cantidadAceptada!==undefined&&x.cantidadAceptada!==null&&+x.cantidadAceptada!==+x.cantidad?`<span class="sk-chip amber">aceptadas ${fmtNum(+x.cantidadAceptada)}</span>`:""}
             ${x.cantidadRecibida!==undefined?`<span class="sk-chip ${+x.cantidadRecibida===+(x.cantidadAceptada??x.cantidad)?"green":"red"}">recibidas ${fmtNum(+x.cantidadRecibida)}</span>`:""}
@@ -3877,6 +3942,8 @@ function renderDetalleDevolucion(){
         <div class="dd-prod-q"><strong>${fmtNum(+x.cantidad||0)}</strong> ${escH(x.unidad||"")}${(x.cantidadOriginal!==undefined&&+x.cantidadOriginal!==+x.cantidad)?`<div class="sk-chip amber" style="margin-top:4px">✏️ era ${fmtNum(+x.cantidadOriginal)}</div>`:""}</div>
       </div>`; }).join("")}
   </div>`:`<p style="font-size:14px;color:var(--muted)">${escH(unificarMotivoDevol(d.motivo)||"—")}</p>`}
+
+  ${(()=>{ const o=prods.map(x=>x.observaciones).find(Boolean); return o?`<div class="dd-tit">Observaciones</div><div class="dd-obs">📝 ${escH(o)}</div>`:""; })()}
 
   <div class="dd-tit">Fotos (${fotos.length})</div>
   ${fotos.length?`<div class="dd-fotos">${fotos.map((url,i)=>`<button class="dd-foto" onclick="verGaleria(${escH(JSON.stringify(fotos))},${i})" title="Ver foto ${i+1} de ${fotos.length}"><img src="${escH(url)}" loading="lazy" alt="Foto ${i+1}"/>${i===0&&!esCarne(d)?`<span>Ticket</span>`:""}</button>`).join("")}</div>`
@@ -5551,27 +5618,28 @@ async function guardarProductosCarne(sub, lista){
   catch(e){ toast("⚠️ No se pudo guardar","warn"); }
   render();
 }
-function quitarProductoCarne(sub, cod){ guardarProductosCarne(sub, productosCarne(sub).filter(p=>_codNorm(p.codigo)!==_codNorm(cod))); }
+function quitarProductoCarne(sub, cod){ guardarProductosCarne(sub, productosCarneEditables(sub).filter(p=>_codNorm(p.codigo)!==_codNorm(cod))); }
 async function agregarProductoCarne(sub){
   const ec=$(`carne-cod-${sub}`), en=$(`carne-nom-${sub}`);
   const cod=String(ec?.value||"").trim(); let nombre=String(en?.value||"").trim(); if(!cod){ toast("Poné el código","warn"); return; }
-  if(productosCarne(sub).some(p=>_codNorm(p.codigo)===_codNorm(cod))){ toast("Ese código ya está en la lista","warn"); return; }
+  if(productosCarneEditables(sub).some(p=>_codNorm(p.codigo)===_codNorm(cod))){ toast("Ese código ya está en la lista","warn"); return; }
   if(!nombre){ try{ const { data } = await sb.from("productos").select("descripcion,codigo_interno").eq("codigo_interno",cod).limit(1); if(data&&data[0]) nombre=data[0].descripcion; }catch(e){} }
-  await guardarProductosCarne(sub, [...productosCarne(sub), {codigo:cod, nombre:nombre||cod}]);
+  await guardarProductosCarne(sub, [...productosCarneEditables(sub), {codigo:cod, nombre:nombre||cod}]);
 }
 function renderConfigCarne(){
   return `
     <div class="card cfg-card cfg-doble">
       <div class="cfg-tit"><div><h3>🥩 Carne: productos para registrar desperdicios</h3>
         <p>Lo que la sucursal puede elegir al cargar un desperdicio de carne. No se transfiere: es para analizar por qué se tira.</p></div></div>
-      ${Object.entries(SUBTIPOS_CARNE).map(([k,s])=>{ const l=productosCarne(k); return `
-      <div style="margin-top:12px"><strong>${s.icon} ${s.label}</strong> <span class="ar-sub">· ${l.length} producto${l.length!==1?"s":""}${s.lote?" · pide lote, kg, motivo y foto de la etiqueta":" · pide kg y foto de la mercadería (motivo: mal estado)"}</span></div>
-      <div class="rp-cfg">${l.map(p=>`<span class="rp-tag"><span class="mono">${escH(p.codigo)}</span> ${escH(p.nombre||"")}<button onclick="quitarProductoCarne('${k}','${escH(p.codigo)}')" title="Quitar">✕</button></span>`).join("")}</div>
+      ${Object.entries(SUBTIPOS_CARNE).filter(([k,s])=>!s.fijos).map(([k,s])=>{ const l=productosCarneEditables(k); return `
+      <div style="margin-top:12px"><strong>${s.icon} ${s.label}</strong> <span class="ar-sub">· ${l.length} producto${l.length!==1?"s":""}${s.lote?" · pide lote, kg, motivo y fotos de la etiqueta, del producto y en la balanza":" · pide kg y fotos de la mercadería y en la balanza (motivo: mal estado)"}</span></div>
+      <div class="rp-cfg">${k==="fresca"&&productosCarne(k)[0]===RECORTE_CARNE?`<span class="rp-tag fijo" title="Siempre está: lo que iba para picada y estaba en mal estado"><span class="mono">sin PLU</span> RECORTE</span>`:""}${l.map(p=>`<span class="rp-tag"><span class="mono">${escH(p.codigo)}</span> ${escH(p.nombre||"")}<button onclick="quitarProductoCarne('${k}','${escH(p.codigo)}')" title="Quitar">✕</button></span>`).join("")}</div>
       <div style="display:flex;gap:8px;margin-top:8px;max-width:560px;flex-wrap:wrap">
         <input id="carne-cod-${k}" class="inp" style="max-width:150px" type="text" inputmode="numeric" placeholder="Código"/>
         <input id="carne-nom-${k}" class="inp" style="flex:1;min-width:160px" type="text" placeholder="Nombre (si lo dejás vacío, sale del catálogo)" onkeydown="if(event.key==='Enter')agregarProductoCarne('${k}')"/>
         <button class="btn btn-ghost btn-md" onclick="agregarProductoCarne('${k}')">+ Agregar</button>
       </div>`; }).join("")}
+      <div style="margin-top:12px"><strong>🦴 Cebo</strong> <span class="ar-sub">· kg de grasa y de hueso, con foto de la balanza opcional. No lleva lista de productos.</span></div>
     </div>`;
 }
 function renderConfigReingreso(){
@@ -5872,7 +5940,7 @@ function renderDevoluciones(){
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
-              ${d.tipoDevolucion?badge(esCarne(d)?`🥩 ${productosDeDevolucion(d)[0]?.subtipo||"Carne"}`:d.tipoDevolucion, {Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"}[d.tipoDevolucion]||"var(--muted)"):""}
+              ${d.tipoDevolucion?badge(esCarne(d)?etiquetaSubCarne(d):d.tipoDevolucion, {Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"}[d.tipoDevolucion]||"var(--muted)"):""}
               ${badge(d.estado, colorEstado(d.estado))}
               ${pideRevisionProduccion(d) && puedeRevisarProduccion()?`<button class="btn btn-success btn-sm" onclick="abrirRevisionProduccion('${escH(d.id)}')">🏭 Revisar</button>`
                 :(puedeRevisarProduccion() && esFresco(d) && LLEGO_A_FABRICA.includes(d.estado))?`<button class="btn btn-ghost btn-sm" onclick="abrirRevisionProduccion('${escH(d.id)}')" title="Corregir productos mal cargados o cambiar lo que decidió Producción">✏️ Revisar / corregir</button>`
@@ -5891,7 +5959,7 @@ function renderDevoluciones(){
           ${d.nombreQuienLevanto?`<p style="margin-top:8px;font-size:12px;color:var(--muted)">🤲 Tomada por ${escH(d.nombreQuienLevanto)}</p>`:""}
           ${d.nombreRepartidor?`<p style="margin-top:4px;font-size:12px;color:var(--muted)">📦 Dejada en fábrica por ${escH(d.nombreRepartidor)}</p>`:""}
           ${d.respuesta?`<div class="alert-info" style="margin-top:10px"><strong>Respuesta (${escH(d.respondidoPor||"—")}):</strong> ${escH(d.respuesta)}</div>`:""}
-          ${esCarne(d)?`<p class="cn-lista-nota">🗑️ Desperdicio registrado: no se transfiere, la sucursal lo descarta.</p>`:""}
+          ${esCarne(d)?(()=>{ const o=productosDeDevolucion(d).map(x=>x.observaciones).find(Boolean); return (o?`<p class="cn-lista-obs">📝 ${escH(o.length>160?o.slice(0,160)+"…":o)}</p>`:"")+`<p class="cn-lista-nota">🗑️ ${esCeboDev(d)?"Cebo registrado":"Desperdicio registrado"}: no se transfiere, la sucursal lo descarta.</p>`; })():""}
           ${!esCarne(d) && !d.respuesta && !["Pendiente","En camino","En fábrica","En evaluación"].includes(d.estado)?`<div class="alert-info" style="margin-top:10px"><strong>${escH(d.respondidoPor||"—")}</strong> cerró esta devolución.</div>`:""}
           ${!esGestor && !esRepartidor && d.estado==="No confirmada"?`<p style="margin-top:8px;font-size:12px;color:var(--muted)">Si hace falta, comunicate con logística por otro medio para resolverlo.</p>`:""}
           ${esGestor && d.tipoDevolucion==="Secos" ? renderAccionesSecos(d) : ""}
@@ -7231,10 +7299,26 @@ function cardDiferenciasDevoluciones(){
   </div>`;
 }
 // ── Análisis de la carne que se tira (desperdicios) ──
-function cardCarneMetricas(devs, items){
+function cardCeboMetricas(devsCebo){
+  const r1=v=>Math.round(v*10)/10;
+  const its=(devsCebo||[]).flatMap(d=>productosDeDevolucion(d).map(p=>({...p, devId:d.id, sucursal:d.sucursal||"—"})));
+  if(!its.length) return `<div class="card cn-met cebo"><h3>🦴 Cebo (grasa y hueso)</h3><p class="ar-sub">Todavía no hay cebo registrado con estos filtros.</p></div>`;
+  const kgDe=re=>its.filter(p=>re.test(p.descripcion||"")).reduce((s,p)=>s+(+p.cantidad||0),0);
+  const grasa=kgDe(/grasa/i), hueso=kgDe(/hueso/i);
+  const rkSuc=rankingCantidad(its,p=>p.sucursal,{color:"#f5c26b",limite:12});
+  const sinFoto=its.filter(p=>!p.fotoBalanzaUrl).length;
+  return `<div class="card cn-met cebo">
+    <div class="cn-met-cab"><div><h3>🦴 Cebo (grasa y hueso)</h3><p class="ar-sub">Lo que se descarta al trabajar la carne. Va aparte: no se suma a la carne que se tira por mal estado.</p></div>
+      <div class="cn-met-kpis"><div><strong>${fmtNum(r1(grasa))}</strong><span>kg de grasa</span></div><div><strong>${fmtNum(r1(hueso))}</strong><span>kg de hueso</span></div>
+        <div><strong>${fmtNum(devsCebo.length)}</strong><span>cargas</span></div></div></div>
+    <div class="cn-met-grid"><div>${tituloRanking("Sucursales (kg de grasa + hueso)",rkSuc)}${barrasHorizontales(rkSuc.filas,"#f5c26b",rkSuc.total)}${notaRanking(rkSuc)}</div></div>
+    ${sinFoto?`<p class="ar-sub" style="margin-top:8px">${sinFoto} de ${its.length} pesada${its.length!==1?"s":""} sin foto de la balanza.</p>`:""}
+  </div>`;
+}
+function cardCarneMetricas(devs, items, devsCebo){
   const its=items.filter(p=>esCarne(devs.find(d=>String(d.id)===String(p.devId))));
   const kg=its.reduce((s,p)=>s+(+p.cantidad||0),0), r1=v=>Math.round(v*10)/10;
-  if(!its.length) return `<div class="card cn-met"><h3>🥩 Carne que se tira</h3><p class="ar-sub">Todavía no hay desperdicios de carne con estos filtros.</p></div>`;
+  if(!its.length) return `<div class="card cn-met"><h3>🥩 Carne que se tira</h3><p class="ar-sub">Todavía no hay desperdicios de carne con estos filtros.</p></div>${cardCeboMetricas(devsCebo)}`;
   const motivoBase=p=>(p.motivo||"Sin motivo").split(" — ")[0];
   const rkSub=rankingCantidad(its,p=>p.subtipo||"Carne",{colorFn:k=>/vac/i.test(k)?"#4f9eff":"#fb7185"});
   const rkMot=rankingCantidad(its,motivoBase,{colorFn:(k,i)=>colorMotivoCalidad(k,i)});
@@ -7265,7 +7349,7 @@ function cardCarneMetricas(devs, items){
         <td class="mono"><strong>${fmtNum(+p.cantidad||0)}</strong></td><td><span style="color:${colorMotivoCalidad(motivoBase(p),0)};font-weight:700">${escH(motivoBase(p))}</span></td>
         <td>${p.fotoUrl?`<img class="cn-met-th" src="${escH(p.fotoUrl)}" loading="lazy" alt=""/>`:"—"}</td></tr>`).join("")}
     </tbody></table></div>${lotes.length>40?`<p class="ar-sub">Mostrando los 40 más recientes de ${lotes.length}.</p>`:""}`:""}
-  </div>`;
+  </div>${cardCeboMetricas(devsCebo)}`;
 }
 function renderMetricasDevoluciones(){
   const desde=S.calidadDesde||"", hasta=S.calidadHasta||"";
@@ -7284,6 +7368,7 @@ function renderMetricasDevoluciones(){
   const sucursalesOpts=[...new Set(S.devoluciones.filter(enCategoria).map(d=>d.sucursal).filter(Boolean))].sort();
   const sucSel=S.calidadSucursal||"";
   if(sucSel) devs=devs.filter(d=>normNotif(d.sucursal)===normNotif(sucSel));
+  const devsCebo=devs.filter(esCeboDev); devs=devs.filter(d=>!esCeboDev(d));
 
   let items=[];
   devs.forEach(d=>{
@@ -7510,7 +7595,7 @@ function renderMetricasDevoluciones(){
   </div>
 
   ${barraSticky}
-  ${cat==="Carne" ? cardCarneMetricas(devs, items) : ""}
+  ${cat==="Carne" ? cardCarneMetricas(devs, items, devsCebo) : ""}
 
   <div id="cal-dest-slot">${(topProd||topMotivo)?`
   <div id="cal-dest" class="card" style="padding:12px 18px;margin-bottom:16px;border-left:4px solid var(--amber);display:flex;align-items:baseline;gap:10px 16px;flex-wrap:wrap">
@@ -14072,7 +14157,7 @@ const list = S.tabRep==="tomadas" ? tomadasGeneral
             <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;gap:8px">
               <div style="font-size:19px;font-weight:700">${escH(d.sucursal||"—")}</div>
               <div style="display:flex;gap:5px;flex-shrink:0">
-                ${d.tipoDevolucion?badge(esCarne(d)?`🥩 ${productosDeDevolucion(d)[0]?.subtipo||"Carne"}`:d.tipoDevolucion, {Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"}[d.tipoDevolucion]||"var(--muted)"):""}
+                ${d.tipoDevolucion?badge(esCarne(d)?etiquetaSubCarne(d):d.tipoDevolucion, {Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"}[d.tipoDevolucion]||"var(--muted)"):""}
                 ${badge(d.estado, d.estado==="En camino"?"var(--blue)":"var(--amber)")}
               </div>
             </div>
