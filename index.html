@@ -1500,6 +1500,10 @@ body.arrastrando-parada *{cursor:grabbing!important}
 @keyframes mvHalo{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.25);opacity:0}}
 .flota-vivo-btn{margin-top:10px}
 .flota-orden{font-size:12.5px;color:var(--amber);margin-top:6px}
+.qr-banner.cerrada{display:flex;gap:10px;align-items:flex-start;background:#f5a6231c;border:1px solid #f5a62366;color:var(--text);line-height:1.45}
+.hor-tabla{font-size:14px;min-width:640px}.hor-tabla td{vertical-align:middle}.hor-tabla .inp{min-width:170px;padding:8px 10px;font-size:13.5px}
+.hor-tabla .inp.err{border-color:var(--red)}.hor-todas td{background:var(--s2)}
+.hor-ahora{white-space:nowrap;font-size:13px}.hor-sin{color:var(--faint)}.hor-cerr{color:var(--amber);font-weight:700}.hor-ab{color:#34d399;font-weight:700}
 .hs-solo{font-size:12px;font-weight:700;color:var(--amber);border:1px solid #f5a62366;border-radius:6px;padding:1px 6px}
 .hs-kpi-clic{cursor:pointer}.hs-kpi-clic:hover{border-color:var(--amber)}
 .dir-dest{margin:6px 0 2px;padding:8px 10px;border-radius:8px;background:#f5a6231a;border:1px solid #f5a62355;font-size:13.5px;line-height:1.4;color:var(--text)}
@@ -1596,7 +1600,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261207-0625";
+const APP_VERSION = "20261207-0708";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -5462,6 +5466,69 @@ async function agregarProductoReingreso(){
   try{ const { data } = await sb.from("productos").select("descripcion,codigo_interno").eq("codigo_interno",cod).limit(1); if(data&&data[0]) nombre=data[0].descripcion; }catch(e){}
   await guardarProductosReingreso([...productosReingreso(),{codigo:cod,nombre}]);
 }
+// ═══ HORARIOS DE LAS SUCURSALES (Admin) ═══
+// Si el repartidor escanea el QR de una sucursal en un horario en que está cerrada, puede retirar
+// directo lo que tiene que llevarse (sin que la sucursal se lo entregue con su DNI).
+// Se guarda en config.horariosSucursales: {"Peña":{"lv":"08:00-13:00, 17:00-21:00","sab":"08:00-13:00","dom":"cerrado"}}
+const DIAS_HORARIO=[["lv","Lunes a viernes"],["sab","Sábado"],["dom","Domingo"]];
+const ORIGEN_CERRADA_HORARIO = "🔒 Sucursal cerrada (fuera de horario)";
+function horariosSucursales(){ try{ const o=JSON.parse(S.config?.horariosSucursales||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
+// "08:00-13:00, 17:00-21:00" → [[480,780],[1020,1260]] · "cerrado" → [] · vacío → null (sin cargar) · lo que no se entiende → undefined
+function _parseRangos(txt){
+  const t=String(txt||"").trim().toLowerCase(); if(!t) return null; if(/^cerrad/.test(t)) return [];
+  const out=[], re=/(\d{1,2})(?:[:.](\d{2}))?\s*(?:hs?\.?)?\s*(?:-|–|—|a|al|hasta)\s*(\d{1,2})(?:[:.](\d{2}))?/g; let m, usado=0;
+  while((m=re.exec(t))){ const a=(+m[1])*60+(+(m[2]||0)), b=(+m[3])*60+(+(m[4]||0)); if(+m[1]>24||+m[3]>24||+(m[2]||0)>59||+(m[4]||0)>59) return undefined; out.push([a, b<=a?1440:b]); usado+=m[0].length; }
+  return out.length ? out : undefined;
+}
+const _campoDia = d => { const w=d.getDay(); return w===0?"dom":w===6?"sab":"lv"; };
+function _horarioDe(suc){ const e=Object.entries(horariosSucursales()).find(([k])=>normNotif(k)===normNotif(suc)); return e?e[1]:null; }
+function horarioDelDia(suc, d){ const h=_horarioDe(suc); if(!h) return null; const r=_parseRangos(h[_campoDia(d||new Date())]); return r===undefined?null:r; }   // null: sin horario cargado
+function sucursalCerradaAhora(suc, d){
+  d=d||new Date(); const r=horarioDelDia(suc,d); if(r===null) return false;   // sin horario: se asume abierta (como siempre)
+  const m=d.getHours()*60+d.getMinutes(); return !r.some(([a,b])=>m>=a && m<b);
+}
+const _hhmmMin = m => m>=1440?"24:00":String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const textoRangos = r => !r ? "" : !r.length ? "cerrada todo el día" : r.map(([a,b])=>`${_hhmmMin(a)} a ${_hhmmMin(b)}`).join(" y ");
+function proximaApertura(suc, d){ d=d||new Date(); const r=horarioDelDia(suc,d)||[], m=d.getHours()*60+d.getMinutes(); const s=r.find(([a])=>a>m); return s?_hhmmMin(s[0]):""; }
+async function guardarHorarioSucursal(suc, campo, valor){
+  const v=String(valor||"").trim();
+  if(v && _parseRangos(v)===undefined){ toast(`⚠️ No entiendo «${v}». Escribilo así: 08:00-13:00, 17:00-21:00 (o "cerrado")`,"warn"); render(); return; }
+  const o=horariosSucursales(); const k=Object.keys(o).find(x=>normNotif(x)===normNotif(suc))||suc;
+  o[k]={...(o[k]||{}), [campo]:v}; await _guardarHorarios(o);
+}
+async function aplicarHorarioATodas(){
+  const vals={}; DIAS_HORARIO.forEach(([c])=>vals[c]=String($(`hor-todas-${c}`)?.value||"").trim());
+  if(!Object.values(vals).some(Boolean)){ toast("Escribí arriba el horario que querés aplicar","warn"); return; }
+  for(const v of Object.values(vals)) if(v && _parseRangos(v)===undefined){ toast(`⚠️ No entiendo «${v}»`,"warn"); return; }
+  if(!confirm("¿Poner este horario en TODAS las sucursales? (lo que dejaste vacío no se cambia)")) return;
+  const o=horariosSucursales();
+  sucursalesConHorario().forEach(s=>{ const k=Object.keys(o).find(x=>normNotif(x)===normNotif(s))||s; o[k]={...(o[k]||{})}; DIAS_HORARIO.forEach(([c])=>{ if(vals[c]) o[k][c]=vals[c]; }); });
+  await _guardarHorarios(o);
+}
+async function _guardarHorarios(o){
+  const valor=JSON.stringify(o);
+  try{ const { error } = await sb.from("config").upsert({clave:"horariosSucursales", valor}); if(error) throw error; S.config={...S.config, horariosSucursales:valor}; toast("Horario guardado"); }
+  catch(e){ toast("⚠️ No se pudo guardar el horario","warn"); }
+  render();
+}
+const sucursalesConHorario = () => (S.sucursales||[]).filter(s=>esSucursalReal(s)).sort((a,b)=>a.localeCompare(b,"es"));
+function renderConfigHorarios(){
+  const ahora=new Date(), sucs=sucursalesConHorario();
+  return `
+    <div class="card cfg-card cfg-doble">
+      <div class="cfg-tit"><div><h3>🕐 Horarios de las sucursales</h3>
+        <p>Si el repartidor escanea el QR de una sucursal cuando está <strong>cerrada</strong>, puede retirar directo lo que tiene que llevarse (queda registrado y se le avisa a la sucursal). Si una sucursal no tiene horario cargado, se lo tiene que entregar la sucursal con su DNI, como siempre.</p>
+        <p class="ar-sub">Escribilo así: <span class="mono">08:00-13:00, 17:00-21:00</span> · un solo turno: <span class="mono">08:00-21:00</span> · <span class="mono">cerrado</span> si no abre ese día.</p></div></div>
+      <div class="table-wrap"><table class="hor-tabla"><thead><tr><th>Sucursal</th>${DIAS_HORARIO.map(([,l])=>`<th>${l}</th>`).join("")}<th>Ahora</th></tr></thead><tbody>
+        <tr class="hor-todas"><td><strong>Para todas</strong><br><button class="btn btn-ghost btn-sm" style="margin-top:4px" onclick="aplicarHorarioATodas()">Aplicar a todas</button></td>
+          ${DIAS_HORARIO.map(([c])=>`<td><input id="hor-todas-${c}" class="inp" placeholder="${c==="dom"?"cerrado":"08:00-13:00, 17:00-21:00"}"/></td>`).join("")}<td></td></tr>
+        ${sucs.map(s=>{ const hs=_horarioDe(s)||{}, hoy=horarioDelDia(s,ahora), cerr=sucursalCerradaAhora(s,ahora);
+          return `<tr><td><strong>${escH(s)}</strong></td>
+            ${DIAS_HORARIO.map(([c])=>{ const v=hs[c]||"", mal=v&&_parseRangos(v)===undefined; return `<td><input class="inp ${mal?"err":""}" value="${escH(v)}" placeholder="sin cargar" onchange="guardarHorarioSucursal(decodeURIComponent('${encodeURIComponent(s)}'),'${c}',this.value)"/></td>`; }).join("")}
+            <td class="hor-ahora">${hoy===null?`<span class="hor-sin">sin horario</span>`:cerr?`<span class="hor-cerr">🔒 cerrada</span>`:`<span class="hor-ab">🟢 abierta</span>`}</td></tr>`; }).join("")}
+      </tbody></table></div>
+    </div>`;
+}
 // ── Admin: productos de cada familia de Carne (desperdicios) ──
 async function guardarProductosCarne(sub, lista){
   const clave=sub==="vacio"?"carneVacio":"carneFresca", valor=JSON.stringify(lista);
@@ -8346,6 +8413,7 @@ function renderAdminConfig(){
 
     ${renderConfigReingreso()}
     ${renderConfigCarne()}
+    ${renderConfigHorarios()}
 
     <div class="card cfg-card cfg-doble">
       <div class="cfg-tit"><div><h3>🏪 Sucursales tipo Market</h3>
@@ -9064,6 +9132,30 @@ function renderSinFirmaModal(){
   ${d.err?`<div class="err-msg" style="display:block;margin-bottom:10px">${escH(d.err)}</div>`:""}
   <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
     <button class="btn btn-warn btn-md" onclick="confirmarRetiroSinFirma()" ${d.loading||!d.sel.size?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:`🔒 Retirar sin firma${d.sel.size>1?` (${d.sel.size})`:""}`}</button></div>`;
+}
+// Sucursal cerrada por horario: retira directo (transferencias, bolsines y devoluciones). ids=null → todo lo de acá.
+async function qrTomarCerrada(ids, devIds){
+  const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||!yo||S.qrOcupado) return;
+  const lugar=e.oficial||e.sucursal;
+  if(!sucursalCerradaAhora(lugar)){ toast(`🏪 ${lugar} ya está abierta: te lo entrega la sucursal con tu DNI`,"warn"); render(); return; }
+  const L=estoyEnLista();
+  if(ids===null){ ids=L.retirar.map(r=>r.id); devIds=L.devTomar.map(d=>String(d.id)); }
+  ids=ids||[]; devIds=devIds||[];
+  const deSuc=ids.filter(id=>{ const r=S.requests.find(x=>x.id===id); return r && loEntregaLaSucursal(r) && r.tipoPedido!=="bolsin"; });
+  const directas=ids.filter(id=>!deSuc.includes(id));
+  const antes=new Set(S.requests.filter(r=>r.estado==="En tránsito").map(r=>r.id));
+  if(deSuc.length) await qrTomar(deSuc, {nombre:ORIGEN_CERRADA_HORARIO, dni:""}, true);
+  if(directas.length) await qrTomar(directas);
+  let okDev=[];
+  if(devIds.length){ S.qrOcupado=true; okDev=(await entregarARepartidor([], devIds, {dni:yo.dni, nombre:yo.nombre}, e.armado, ORIGEN_CERRADA_HORARIO)).okDev; S.qrOcupado=false;
+    if(okDev.length) toast(`🔁 Tomaste ${okDev.length===1?"la devolución":`${okDev.length} devoluciones`}`); }
+  const tomadas=deSuc.filter(id=>!antes.has(id) && S.requests.find(r=>r.id===id)?.estado==="En tránsito");
+  const n=tomadas.length+okDev.length;
+  if(n){
+    const hora=_hhmmMin(new Date().getHours()*60+new Date().getMinutes());
+    crearNotificacion(lugar, `🔒 ${yo.nombre} retiró ${n===1?(tomadas[0]?`la ${tomadas[0]}`:`la devolución ${okDev[0]}`):`${n} cosas`} a las ${hora}, con la sucursal cerrada (fuera de horario)`, tomadas[0]||null);
+  }
+  render();
 }
 async function confirmarRetiroSinFirma(){
   const d=S.sinFirma, e=S.estoyEn, yo=S.miIdentidadRep; if(!d||d.loading||!e||!yo) return;
@@ -11337,7 +11429,9 @@ async function iniciarEstoyEn(){
   if(e.buzon){ try{ await cargarDatosQR(); await iniciarBuzon(e); }catch(err){ e.estado="bloqueado"; e.motivo="error"; } render(); return; }
   try{
     await cargarDatosQR();
-    if(!e.fabrica){ const of=_lugarCoords(e.sucursal); if(of) e.oficial=of.nombre; }
+    if(!e.fabrica){ const of=_lugarCoords(e.sucursal); if(of) e.oficial=of.nombre;
+      // horarios al día (si Admin los cambió con la app abierta): deciden si la sucursal está cerrada
+      try{ const { data:hc } = await sb.from("config").select("clave,valor").eq("clave","horariosSucursales").limit(1); if(hc&&hc[0]) S.config={...S.config, horariosSucursales:hc[0].valor}; }catch(x){} }
     e.viaje=await miViajeActivo();
     await cargarArmados();
     e.armado = e.viaje ? ((S.armados||[]).find(a=>a.idViaje===e.viaje.id && a.estado==="EN_CURSO")||null) : null;
@@ -11593,8 +11687,10 @@ async function confirmarEntregaFirma(){
   render();
 }
 // Tarjeta simple para la pantalla del QR
-function cardQR(r, accion){
-  const btn = accion==="tomar" && requiereEntregaConDni(r)
+function cardQR(r, accion, cerrada){
+  const btn = accion==="tomar" && cerrada && loEntregaLaSucursal(r) && r.tipoPedido!=="bolsin"
+    ? `<button class="btn btn-warn btn-md" onclick="qrTomarCerrada(['${escH(r.id)}'])" ${S.qrOcupado?"disabled":""}>🤲 Tomar</button>`
+    : accion==="tomar" && requiereEntregaConDni(r)
     ? avisoEntregaSuc(r)
     : accion==="tomar"
     ? `<button class="btn btn-warn btn-md" onclick="qrTomar(['${escH(r.id)}'])" ${S.qrOcupado?"disabled":""}>🤲 Tomar</button>`
@@ -13501,6 +13597,8 @@ function renderEstoyEn(){
       <div class="qr-grid">${html}</div>
     </div>` : "";
   const tomarTodo=itemsAll=>{ const items=itemsAll.filter(r=>!requiereEntregaConDni(r)); return items.length>1 ? `<button class="btn btn-warn btn-sm" onclick='qrTomar(${JSON.stringify(items.map(r=>r.id)).replace(/'/g,"&#39;")})' ${S.qrOcupado?"disabled":""}>🤲 Tomar todo</button>` : ""; };
+  // Sucursal CERRADA por horario (Admin): se retira directo, sin que la sucursal se lo entregue con el DNI
+  const cerradaHor = !e.fabrica && !e.buzon && e.estado==="ok" && esSucursalReal(lugar) && sucursalCerradaAhora(lugar);
 
   // ── Fábrica sin recorrido: elegir uno de los PREPARADOS por Logística ──
   if(e.fabrica && e.estado==="iniciar"){
@@ -13569,10 +13667,12 @@ function renderEstoyEn(){
       ? `<div class="qr-banner ok">✅ ${e.llegada?.yaEstaba?`Ya habías llegado a las <strong>${hm(e.llegada.ts)}</strong>`:`Llegada registrada a las <strong>${hm(e.llegada?.ts)}</strong>`} · ${escH(e.viaje.recorrido)}</div>`
       : `<div class="qr-banner warn">⚠️ No tenés un recorrido iniciado, así que la llegada no quedó registrada. Iniciá el recorrido escaneando el QR de Fábrica.</div>`}
     ${e.sinGps?`<div class="qr-banner warn">📍 Tu celular no dio la ubicación: se registró igual, marcado "sin ubicación". Si podés, activá el GPS.</div>`:""}
-    ${seccion("📥 Para retirar acá",L.retirar,L.retirar.map(r=>cardQR(r,"tomar")).join(""),tomarTodo(L.retirar))}
-    ${(L.retirar.some(r=>loEntregaLaSucursal(r)&&r.tipoPedido!=="bolsin")||devolucionesParaEntregar(lugar).length)?`<button class="qr-excepcion" onclick="abrirRetiroSinFirma()">¿La sucursal está cerrada o no hay nadie para firmar?</button>`:""}
+    ${cerradaHor?`<div class="qr-banner cerrada">🔒 <div><strong>${escH(lugar)} está cerrada ahora</strong> (hoy: ${escH(textoRangos(horarioDelDia(lugar)))}${proximaApertura(lugar)?` · abre a las ${proximaApertura(lugar)}`:""}).<br>Podés retirar directo lo que tenés que llevarte: queda registrado y se le avisa a la sucursal.</div></div>`:""}
+    ${seccion("📥 Para retirar acá",L.retirar,L.retirar.map(r=>cardQR(r,"tomar",cerradaHor)).join(""),
+      cerradaHor ? ((L.retirar.length+L.devTomar.length)>1?`<button class="btn btn-warn btn-sm" onclick="qrTomarCerrada(null)" ${S.qrOcupado?"disabled":""}>🤲 Tomar todo</button>`:"") : tomarTodo(L.retirar))}
+    ${!cerradaHor && (L.retirar.some(r=>loEntregaLaSucursal(r)&&r.tipoPedido!=="bolsin")||devolucionesParaEntregar(lugar).length)?`<button class="qr-excepcion" onclick="abrirRetiroSinFirma()">¿La sucursal está cerrada o no hay nadie para firmar?</button>`:""}
     ${seccion("📤 Para dejar acá",L.dejar,L.dejar.map(r=>cardQR(r,"entregar")).join(""),L.dejar.length>1?`<button class="btn btn-success btn-sm" onclick='abrirEntregaFirma(${JSON.stringify(L.dejar.map(r=>r.id)).replace(/'/g,"&#39;")})'>✅ Entregar todo</button>`:"")}
-    ${seccion("🔁 Devoluciones para levantar",L.devTomar,L.devTomar.map(d=>`<div class="qr-card"><div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">Dev. ${escH(String(d.id))}</span><span class="sk-chip">🔁 ${escH(d.tipoDevolucion||"Fresco")}</span></div><div class="qr-card-desc">${productosDeDevolucion(d).length} producto${productosDeDevolucion(d).length!==1?"s":""}</div><div class="qr-card-acc"><div class="rep-entrega-suc">🏪 Te la entrega ${escH(lugar)}: te va a pedir tu DNI</div></div></div>`).join(""))}
+    ${seccion("🔁 Devoluciones para levantar",L.devTomar,L.devTomar.map(d=>`<div class="qr-card"><div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">Dev. ${escH(String(d.id))}</span><span class="sk-chip">🔁 ${escH(d.tipoDevolucion||"Fresco")}</span></div><div class="qr-card-desc">${productosDeDevolucion(d).length} producto${productosDeDevolucion(d).length!==1?"s":""}</div><div class="qr-card-acc">${cerradaHor?`<button class="btn btn-warn btn-md" onclick="qrTomarCerrada([],['${escH(String(d.id))}'])" ${S.qrOcupado?"disabled":""}>🤲 Tomar</button>`:`<div class="rep-entrega-suc">🏪 Te la entrega ${escH(lugar)}: te va a pedir tu DNI</div>`}</div></div>`).join(""))}
     ${total===0?`<div class="pk-vacio">No hay nada para retirar ni dejar en ${escH(lugar)}. ✅</div>`:""}`);
 }
 
@@ -14432,7 +14532,7 @@ function renderDetalle(){
     const metaLev  = verHoraTomaEntrega
       ? `${tsLev?fdt(tsLev)+" · ":""}${quien||"—"}`
       : quien ? `Por ${quien}` : "En camino";
-    steps.push({dot:S_COLOR["En tránsito"], title:titleLev, meta:metaLev+(r.nombreEntregoOrigen===ORIGEN_CERRADA?" · 🔒 retirada con la sucursal cerrada (sin firma)":r.nombreEntregoOrigen?` · se la entregó ${r.nombreEntregoOrigen}`:"")+(r.armadoId&&recorridoVisible(r)?` · recorrido armado ${r.recorrido||""}`:"")});
+    steps.push({dot:S_COLOR["En tránsito"], title:titleLev, meta:metaLev+(r.nombreEntregoOrigen===ORIGEN_CERRADA?" · 🔒 retirada con la sucursal cerrada (sin firma)":r.nombreEntregoOrigen===ORIGEN_CERRADA_HORARIO?" · 🔒 retirada con la sucursal cerrada (fuera de horario)":r.nombreEntregoOrigen?` · se la entregó ${r.nombreEntregoOrigen}`:"")+(r.armadoId&&recorridoVisible(r)?` · recorrido armado ${r.recorrido||""}`:"")});
   }
 
   // ── PASO 4b: Llegó a fábrica ────────────────────────────
