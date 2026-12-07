@@ -1603,7 +1603,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261207-0736";
+const APP_VERSION = "20261207-0833";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2428,7 +2428,7 @@ async function sheetsLoadDatos(){
   // Lo mismo para repartidor (su pestaña "Devoluciones" muestra un
   // contador desde el arranque), Logística y Depósito.
   // La sucursal también: se las entrega al repartidor desde su pantalla principal ("Entregar al repartidor")
-  const cargaDevolucionesAlEntrar = S.user?.rol==="calidad" || S.user?.rol==="repartidor" || S.user?.rol==="logistica" || S.user?.rol==="sucursal"
+  const cargaDevolucionesAlEntrar = S.user?.rol==="calidad" || S.user?.rol==="repartidor" || S.user?.rol==="logistica" || S.user?.rol==="sucursal" || S.user?.rol==="lecturaDev"
     || esDeposito() || puedeVerMetricasDevoluciones();
   if(cargaDevolucionesAlEntrar && !S.devolucionesLoaded) cargarDevoluciones().then(()=>render());
   // Quienes miran historial y métricas tienen todo, pero sin frenar la entrada: se trae después
@@ -3132,6 +3132,7 @@ function esDeposito(u){
 function esGestorDevolucion(){
   const u = S.user;
   if(!u || u.rol==="recepcionista") return false;
+  if(u.rol==="lecturaDev") return true;   // ve todo como un gestor, pero sin acciones (devSoloLectura)
   if(u.rol==="admin") return true;
   if(u.rol==="logistica") return true;
   if(u.rol==="calidad") return true;
@@ -3148,6 +3149,7 @@ function esGestorDevolucion(){
 // Compras (todo, con filtro de categoría).
 function puedeVerMetricasDevoluciones(){
   const u=S.user; if(!u) return false;
+  if(u.rol==="lecturaDev") return puede("devMetricas");
   if(["calidad","logistica","admin"].includes(u.rol)) return true;
   if(u.rol==="planificacion"){
     const t=String(u.tipoReal||"").toUpperCase(), a=normSinTildes(u.area||"");
@@ -3211,7 +3213,9 @@ const SUBTIPOS_CARNE={
 const esCarne = d => !!d && d.tipoDevolucion==="Carne";
 const subtipoCarneKey = x => x && /vac[ií]o/i.test(String(x.subtipo||"")) ? "vacio" : "fresca";
 function esCompras(u){ u=u||S.user; return !!u && u.rol==="planificacion" && (String(u.tipoReal||"").toUpperCase()==="COMPRAS" || normSinTildes(u.area||"")==="compras"); }
-function puedeVerCarne(){ const u=S.user; if(!u) return false; return ["calidad","logistica","admin","sucursal"].includes(u.rol) || esCompras(u); }
+function puedeVerCarne(){ const u=S.user; if(!u) return false;
+  if(u.rol==="lecturaDev") return (tiposDevolucionVisibles()||[]).includes("Carne");   // solo si Admin se lo habilita
+  return ["calidad","logistica","admin","sucursal"].includes(u.rol) || esCompras(u); }
 function productosCarne(sub){
   const k=sub==="vacio"?"carneVacio":"carneFresca";
   try{ const a=JSON.parse(S.config?.[k]||"null"); if(Array.isArray(a) && a.length) return a; }catch(e){}
@@ -5686,13 +5690,13 @@ function renderDevoluciones(){
 
   return `
   <div style="animation:fadeUp .3s ease">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    ${devSoloLectura()?"":`<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;flex-wrap:wrap;gap:12px">
       <div>
         <h2 style="font-size:20px;font-weight:700;margin-bottom:2px">📦 Devoluciones</h2>
         <p style="color:var(--muted);font-size:13px">${esGestor?"Todas las sucursales":esRepartidor?"Para levantar y llevar a fábrica":escH(u.area||"")}</p>
       </div>
       <button class="btn btn-ghost btn-md" onclick="S.vista='main';render()">← Volver</button>
-    </div>
+    </div>`}
 
     ${esGestor?`
     <div class="tabs" style="margin-bottom:16px">
@@ -5891,7 +5895,7 @@ function renderDevoluciones(){
           ${!esCarne(d) && !d.respuesta && !["Pendiente","En camino","En fábrica","En evaluación"].includes(d.estado)?`<div class="alert-info" style="margin-top:10px"><strong>${escH(d.respondidoPor||"—")}</strong> cerró esta devolución.</div>`:""}
           ${!esGestor && !esRepartidor && d.estado==="No confirmada"?`<p style="margin-top:8px;font-size:12px;color:var(--muted)">Si hace falta, comunicate con logística por otro medio para resolverlo.</p>`:""}
           ${esGestor && d.tipoDevolucion==="Secos" ? renderAccionesSecos(d) : ""}
-          ${esGestor && d.tipoDevolucion!=="Secos" && !esCarne(d) && !["Confirmada","No confirmada","Rechazada","Registrada"].includes(d.estado)?`
+          ${esGestor && !devSoloLectura() && d.tipoDevolucion!=="Secos" && !esCarne(d) && !["Confirmada","No confirmada","Rechazada","Registrada"].includes(d.estado)?`
             ${S.devolucionAccionId===d.id?`
             ${S.devolucionAccionTipo==="confirmar" && (S.devolucionAccionCantidades||[]).length?`
             <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
@@ -6717,6 +6721,7 @@ function renderApp(){
     planificacion: (u.area||u.nombre||"PLANIFICACIÓN").toUpperCase(),
     recepcionista: "RECEPCIONISTA",
     tesoreria:     "TESORERÍA",
+    lecturaDev:    "DEVOLUCIONES · LECTURA",
   }[u.rol]||u.area?.toUpperCase()||"";
 
   const mainContent = S.loading ? `<div class="loading-center"><div class="spin-circle"></div><span>Cargando datos...</span></div>`
@@ -6731,6 +6736,7 @@ function renderApp(){
     : u.rol==="recepcionista"  ? renderRecepcionista()
     : u.rol==="tesoreria"      ? renderTesoreria()
     : u.rol==="calidad"        ? renderCalidad()
+    : u.rol==="lecturaDev"     ? renderLecturaDev()
     : u.rol==="admin"          ? renderAdmin()
     : renderSucursalArea();
 
@@ -6859,6 +6865,24 @@ function renderPlanificacion(){
 //  CALIDAD — panel de métricas de devoluciones (hoy solo Fresco) +
 //  puede además cargar transferencias si lo necesita.
 // ══════════════════════════════════════════════════════════
+// ═══ Devoluciones · solo lectura ═══
+(function(){
+  const acciones=["abrirAccionDevolucion","confirmarAccionDevolucion","openEditarDevolucion","abrirRevisionProduccion","submitDevolucion","openTomarDevoluciones",
+    "submitTomarDevoluciones","openDejarDevolucionesFabrica","submitDejarDevolucionesFabrica","submitCarne","abrirClasificar","guardarEdicionDevolucion","submitEditarDevolucion"];
+  setTimeout(()=>acciones.forEach(n=>{ const f=window[n]; if(typeof f!=="function" || f._lectura) return;
+    const g=function(){ if(devSoloLectura()){ toast("👁 Tu acceso es solo de lectura","warn"); return; } return f.apply(this,arguments); };
+    g._lectura=true; window[n]=g; }),0);
+})();
+function renderLecturaDev(){
+  const met=puedeVerMetricasDevoluciones(), tab=(met && S.tabLecturaDev==="metricas")?"metricas":"lista";
+  return `<div style="animation:fadeUp .3s ease">
+    ${pageHead("📦 Devoluciones","Todas las sucursales · 👁 solo lectura: podés ver todo, sin cambiar nada","")}
+    ${met?`<div class="tabs" style="margin-bottom:16px">
+      <button class="tab ${tab==="lista"?"active":""}" onclick="S.tabLecturaDev='lista';render()">📦 Devoluciones</button>
+      <button class="tab ${tab==="metricas"?"active":""}" onclick="S.tabLecturaDev='metricas';render()">📉 Métricas</button></div>`:""}
+    ${tab==="metricas" ? renderMetricasDevoluciones() : renderDevoluciones()}
+  </div>`;
+}
 function renderCalidad(){
   const tab = S.tabCalidad || "metricas";
   return `
@@ -8571,7 +8595,7 @@ function abrirEditarUsuario(dniId, usuarioId){
   render();
 }
 
-const TIPOS_USUARIO = ["SUCURSAL","LOGISTICA","ENCARGADO_FRESCO","REPARTIDOR","AREA","PLANIFICACION","ADMINISTRACION","COMPRAS","TESORERIA","CALIDAD","RECEPCIONISTA","ADMIN"];
+const TIPOS_USUARIO = ["SUCURSAL","LOGISTICA","ENCARGADO_FRESCO","REPARTIDOR","AREA","PLANIFICACION","ADMINISTRACION","COMPRAS","TESORERIA","CALIDAD","RECEPCIONISTA","DEVOLUCIONES_LECTURA","ADMIN"];
 
 function renderUsuarioFormModal(){
   const f = S.usuarioForm;
@@ -8593,7 +8617,7 @@ function renderUsuarioFormModal(){
       <label>Tipo <span class="req">*</span></label>
       <select id="uf-tipo" class="inp" onchange="S.usuarioForm.tipo=this.value">
         <option value="">— Elegí —</option>
-        ${TIPOS_USUARIO.map(t=>`<option ${f.tipo===t?"selected":""}>${t}</option>`).join("")}
+        ${TIPOS_USUARIO.map(t=>`<option value="${t}" ${f.tipo===t?"selected":""}>${t==="DEVOLUCIONES_LECTURA"?"DEVOLUCIONES_LECTURA (ve devoluciones, sin poder cambiar nada)":t}</option>`).join("")}
       </select>
     </div>
     <div class="field">
@@ -8923,8 +8947,12 @@ const PERFILES = {
     ["metricas",          "📊 Métricas de transferencias",                         false],
     ["devMetricas",       "📉 Métricas de devoluciones",                           false],
     ["flota",             "🚚 Dashboard y Flota",                                  false],
-  ]}
+  ]},
+  lecturaDev: { label:"Devoluciones · solo lectura", tipo:"DEVOLUCIONES_LECTURA", tiposDev:["Fresco","Congelado","Secos"], conCarne:true,
+    desc:"Ve las devoluciones de todas las sucursales (lista, detalle, fotos y trazabilidad) sin poder cambiar nada: no confirma, no edita, no carga.",
+    permisos:[["devMetricas","📉 Métricas de devoluciones",true]] }
 };
+const devSoloLectura = () => S.user?.rol==="lecturaDev";
 function permisosDePerfil(pf){
   const def=Object.fromEntries((PERFILES[pf]?.permisos||[]).map(([k,,v])=>[k,v]));
   if(PERFILES[pf]?.tiposDev) def.tiposDev=[...PERFILES[pf].tiposDev];
@@ -8947,7 +8975,7 @@ async function guardarTiposDevPerfil(pf, tipo, on){
   const actual=permisosDePerfil(pf);
   let t=new Set(actual.tiposDev||[]); on ? t.add(tipo) : t.delete(tipo);
   if(!t.size){ toast("Tiene que ver al menos un tipo de devolución","warn"); render(); return; }
-  const val=JSON.stringify({...actual, tiposDev:["Fresco","Congelado","Secos"].filter(x=>t.has(x))});
+  const val=JSON.stringify({...actual, tiposDev:["Fresco","Congelado","Secos","Carne"].filter(x=>t.has(x))});
   const antes=S.config?.["permisos_"+pf];
   S.config={...S.config, ["permisos_"+pf]:val}; render();
   try{
@@ -8974,7 +9002,7 @@ function renderConfigPerfiles(){
     return `
     <div class="card cfg-card cfg-doble">
       <div class="cfg-tit"><div><h3>👤 Perfil: ${escH(def.label)}</h3>
-        <p>Trabaja con la pantalla de Logística. Activá o desactivá lo que puede hacer. Se aplica al instante (los que ya están adentro lo ven al recargar).
+        <p>${def.desc?escH(def.desc):"Trabaja con la pantalla de Logística. Activá o desactivá lo que puede hacer."} Se aplica al instante (los que ya están adentro lo ven al recargar).
         Para darle este perfil a alguien: Admin → Usuarios → tipo <strong>${escH(def.tipo)}</strong>.</p></div>
         <span class="dv-res ${usuarios.length?"ok":""}">${usuarios.length} usuario${usuarios.length!==1?"s":""}</span></div>
       <div class="perm-grid">
@@ -8985,7 +9013,7 @@ function renderConfigPerfiles(){
         </label>`).join("")}
       </div>
       ${def.tiposDev?`<div class="perm-tipos"><span>📦 Devoluciones que ve:</span>
-        ${["Fresco","Congelado","Secos"].map(t=>`<label class="perm-chip ${(p.tiposDev||[]).includes(t)?"on":""}">
+        ${["Fresco","Congelado","Secos",...(def.conCarne?["Carne"]:[])].map(t=>`<label class="perm-chip ${(p.tiposDev||[]).includes(t)?"on":""}">
           <input type="checkbox" ${(p.tiposDev||[]).includes(t)?"checked":""} onchange="guardarTiposDevPerfil('${pf}','${t}',this.checked)"/>${t}</label>`).join("")}
       </div>`:""}
     </div>`;
@@ -18386,6 +18414,9 @@ async function doLogin(){
     S.user = {rol:"tesoreria", area:"Tesorería", nombre:resultado.nombre, dni:resultado.dni||""};
   } else if(tipo === "CALIDAD"){
     S.user = {rol:"calidad", area:"Calidad", nombre:resultado.nombre, dni:resultado.dni||""};
+  } else if(tipo === "DEVOLUCIONES_LECTURA"){
+    // Solo mira devoluciones (y sus métricas, si Admin lo deja): no puede cambiar nada
+    S.user = {rol:"lecturaDev", perfil:"lecturaDev", area:"Devoluciones", nombre:resultado.nombre, dni:resultado.dni||""};
   } else if(tipo === "ADMIN"){
     S.user = {rol:"admin", area:"Administrador", nombre:resultado.nombre, dni:resultado.dni||""};
   } else {
