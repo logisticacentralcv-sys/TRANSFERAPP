@@ -1500,6 +1500,16 @@ body.arrastrando-parada *{cursor:grabbing!important}
 @keyframes mvHalo{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.25);opacity:0}}
 .flota-vivo-btn{margin-top:10px}
 .flota-orden{font-size:12.5px;color:var(--amber);margin-top:6px}
+.dir-dest{margin:6px 0 2px;padding:8px 10px;border-radius:8px;background:#f5a6231a;border:1px solid #f5a62355;font-size:13.5px;line-height:1.4;color:var(--text)}
+.dir-dest strong{color:#fbbf24}.dir-dest .vi-maps{white-space:nowrap}
+.dir-dest.chico{padding:5px 8px;font-size:12.5px;display:block}
+.ddm{display:flex;flex-direction:column;gap:12px}
+.ddm-intro{font-size:14.5px;line-height:1.45}
+.ddm-it{background:var(--s2);border:1px solid var(--border);border-left:4px solid #f5a623;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ddm-q{font-size:13px;color:var(--muted)}.ddm-q .mono{color:var(--blue)}
+.ddm-dir{font-size:17px;font-weight:700;line-height:1.35;color:#fbbf24}
+.ddm-obs{font-size:12.5px;color:var(--muted)}
+.ddm a.btn{text-decoration:none}
 /* ── Carne: desperdicios ─────────────────────────────── */
 .cn{margin-top:14px;display:flex;flex-direction:column}
 .cn-aviso{display:flex;gap:10px;align-items:flex-start;background:#fb71851a;border:1px solid #fb718555;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.45}
@@ -1584,7 +1594,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261205-1250";
+const APP_VERSION = "20261207-0623";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -9184,6 +9194,7 @@ function renderEntregaRepModal(){
     return `<label class="er2-card ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="S.entregaRep.sel[this.checked?'add':'delete']('${escH(r.id)}');render()"/>
       <span class="er2-check">${on?"✓":""}</span>
       <span class="er2-info"><span class="er2-dest">→ ${escH(r.destino||"")}</span>
+        ${dirDestinoHtml(r,true)}
         <span class="er2-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</span>
         <span class="er2-meta">#${escH(ult4(r.id))}${r.tipoPedido==="bolsin"?" · 🎒 bolsín":` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
     </label>`; };
@@ -9245,7 +9256,9 @@ async function confirmarEntregaRep(){
   if(n) crearNotificacion(`REP:${d.dni}`, `📦 ${d.modo==="fabrica"?"Recepción":d.modo==="deposito"?"El Depósito":S.user.area} te entregó ${n===1?"1 cosa":`${n} cosas`}: ya figuran a tu nombre`, ok[0]||null);
   S.modal=null; S.entregaRep=null;
   toast(n===ids.length+devIds.length ? `✅ Entregado a ${d.rep.nombre}` : `⚠️ Se entregaron ${n} de ${ids.length+devIds.length} (las demás ya no estaban listas)`, n===ids.length+devIds.length?undefined:"warn");
-  render();
+  const dirs=ok.map(id=>S.requests.find(x=>x.id===id)).filter(r=>r&&textoDirDestino(r));
+  if(dirs.length) crearNotificacion(`REP:${d.dni}`, `📍 ${dirs.map(r=>`${r.id} va a ${(textoDirDestino(r)||{}).txt||"otra dirección (sin dirección cargada)"}`).join(" · ")}`, dirs[0].id);
+  if(!avisarDireccionesDestino(ok, true)) render();
 }
 
 // ── Asignación automática al recorrido ──
@@ -11523,7 +11536,7 @@ async function qrTomar(ids, firmaOrigen, sucursalCerrada){
   if(okIds.size===ids.length) toast(`🚚 Tomaste ${okIds.size===1?`la ${ids[0]}`:`${okIds.size}`}: ya figura${okIds.size!==1?"n":""} a tu nombre`);
   else if(!okIds.size) toast(`⚠️ ${MSG_NO_QUEDO}`,"warn");
   else toast(`⚠️ Se tomaron ${okIds.size} de ${ids.length}: ${MSG_NO_QUEDO}`,"warn");
-  render();
+  if(!avisarDireccionesDestino([...okIds])) render();   // si algo va a otra dirección, se le dice a cuál
 }
 // ── Entregar con el DNI de quien recibe ──
 function abrirEntregaFirma(id){
@@ -11589,6 +11602,7 @@ function cardQR(r, accion){
     <div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">${escH(r.id)}</span>${botonVer(r)}<button class="btn btn-ghost btn-sm qr-ver" style="margin-left:4px" title="Avisar una diferencia" onclick="event.stopPropagation();abrirDiferencia('t','${escH(r.id)}')">📝</button>
       ${r.tipoPedido==="bolsin"?`<span class="sk-chip amber">🎒 bolsín</span>`:""}${r.prioridad==="Urgente"?`<span class="sk-chip red">Urgente</span>`:""}</div>
     <div class="qr-card-ruta">${escH(origenLabel(r))} → <strong>${escH(r.destino||"")}</strong></div>
+    ${accion==="tomar"?dirDestinoHtml(r):""}
     <div class="qr-card-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</div>
     <div class="qr-card-acc">${btn}</div>
   </div>`;
@@ -12089,6 +12103,47 @@ function direccionDe(r, lado){
   return d ? d.direccion : (String(r.observaciones||"").trim() || "");
 }
 const linkMaps = dir => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dir)}`;
+// "Va a otra dirección": a qué dirección (el nombre que le pusieron + la dirección buscada, o lo de Observaciones)
+function textoDirDestino(r){
+  if(!esDestinoOtraDireccion(r)) return null;
+  const dir=String(direccionDe(r,"destino")||"").trim(), nom=String(r.destino||"").trim();
+  const generico=!nom || /^otra direcci[oó]n$/i.test(nom);
+  return {dir, txt: dir ? (!generico && normNotif(dir)!==normNotif(nom) ? `${nom} · ${dir}` : dir) : (generico?"":nom)};
+}
+function dirDestinoHtml(r, chico){
+  const d=textoDirDestino(r); if(!d) return "";
+  if(!d.txt) return `<div class="dir-dest${chico?" chico":""}">📍 Va a otra dirección, pero no tiene la dirección cargada: <strong>preguntá antes de salir</strong>.</div>`;
+  return `<div class="dir-dest${chico?" chico":""}">📍 Va a: <strong>${escH(d.txt)}</strong>${d.dir?` <a class="vi-maps" href="${linkMaps(d.dir)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Abrir en Maps</a>`:""}</div>`;
+}
+// Después de tomar (o de que te lo entreguen): si algo va a otra dirección, se muestra a dónde antes de seguir
+function avisarDireccionesDestino(ids, paraSucursal){
+  const rs=ids.map(id=>S.requests.find(x=>x.id===id)).filter(r=>r && textoDirDestino(r));
+  if(!rs.length) return false;
+  S.dirDestinoAviso={ids:rs.map(r=>r.id), paraSucursal:!!paraSucursal}; S.modal="dirDestino"; render(); return true;
+}
+// Repartidor: la sucursal (o Recepción) le acaba de entregar algo que va a OTRA DIRECCIÓN → se le dice a cuál
+// (llega por tiempo real: se juntan las que llegan seguidas en un solo aviso)
+let _dirAvisoT=null, _dirAvisoIds=new Set();
+function avisoDirAlRecibir(fila, antes){
+  if(S.user?.rol!=="repartidor" || fila.estado!=="En tránsito" || (antes && antes.estado==="En tránsito") || !textoDirDestino(fila)) return;
+  if((portadorSolicitud(fila)||{}).dni!==_dniLimpio(S.miIdentidadRep?.dni)) return;
+  clearTimeout(_dirAvisoT); _dirAvisoIds.add(fila.id);
+  _dirAvisoT=setTimeout(()=>{ const ids=[...(S.modal==="dirDestino"?(S.dirDestinoAviso?.ids||[]):[]), ..._dirAvisoIds]; _dirAvisoIds=new Set();
+    if(!S.modal || S.modal==="dirDestino") avisarDireccionesDestino([...new Set(ids)]); }, 900);
+}
+function renderDirDestinoModal(){
+  const a=S.dirDestinoAviso||{ids:[]}, rs=a.ids.map(id=>S.requests.find(x=>x.id===id)).filter(Boolean);
+  return `<div class="ddm">
+    <p class="ddm-intro">${a.paraSucursal?"Avisale al repartidor: esto <strong>no va a una sucursal</strong>, va a esta dirección.":"Esto <strong>no va a una sucursal</strong>: llevalo a esta dirección."}</p>
+    ${rs.map(r=>{ const d=textoDirDestino(r)||{}; return `<div class="ddm-it">
+      <div class="ddm-q"><span class="mono">${escH(r.id)}</span> ${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</div>
+      <div class="ddm-dir">📍 ${d.txt?escH(d.txt):`<span style="color:#fca5a5">No tiene la dirección cargada: preguntá en la sucursal antes de salir.</span>`}</div>
+      ${d.dir?`<a class="btn btn-teal btn-md btn-full" href="${linkMaps(d.dir)}" target="_blank" rel="noopener">🗺️ Abrir en Maps</a>`:""}
+      ${r.observaciones&&d.dir&&normNotif(r.observaciones)!==normNotif(d.dir)?`<div class="ddm-obs">Observaciones: ${escH(r.observaciones)}</div>`:""}
+    </div>`; }).join("")}
+    <button class="btn btn-success btn-md btn-full" onclick="S.dirDestinoAviso=null;closeModal()">Entendido</button>
+  </div>`;
+}
 // ── Ver una transferencia (lo que levanta o lleva) ──
 function verItem(id){ S.verItem=id; S.modal="verItem"; render(); }
 function renderVerItemModal(){
@@ -12279,7 +12334,8 @@ function renderRepartidorSimple(){
   const tarjeta=(r,acc)=>`<div class="rs-card" role="button" tabindex="0" onclick="verItem('${escH(r.id)}')">
       <div class="rs-card-top"><span class="mono">${escH(r.id)}</span>${r.tipoPedido==="bolsin"?`<span class="sk-chip amber">🎒 bolsín</span>`:""}</div>
       <div class="rs-card-desc">${escH(r.descripcion||"")}</div>
-      <div class="rs-card-ruta">${escH(origenLabel(r))} → ${escH(esDestinoOtraDireccion(r)?(direccionDe(r,"destino")||r.destino):r.destino||"")}</div>
+      <div class="rs-card-ruta">${escH(origenLabel(r))} → ${escH(r.destino||"")}</div>
+      ${dirDestinoHtml(r,true)}
       ${acc?`<div class="rs-card-acc" onclick="event.stopPropagation()">${acc}</div>`:""}
     </div>`;
   const ab=k=>{ try{ if(!S.rsAbierto) S.rsAbierto=JSON.parse(localStorage.getItem("tl_rs_abierto")||"{}"); }catch(e){ S.rsAbierto={}; } return !!S.rsAbierto[k]; };
@@ -12375,7 +12431,7 @@ function aTuNombreHtml(compacto){
   const accion=(tipo,id)=> rec.includes(`${tipo}:${id}`) ? `<span class="atn-rec">⚠️ avisaste</span>` : `<button class="btn btn-ghost btn-sm atn-no" onclick="event.stopPropagation();noLoTengo('${tipo}','${escH(String(id))}')">⚠️ No lo tengo</button>`;
   const filas = trans.map(r=>`<div class="atn-it">
       <div class="atn-info"><span class="mono" style="color:var(--blue)">${escH(r.id)}</span> ${r.tipoPedido==="bolsin"?`<span class="sk-chip amber">🎒 bolsín</span>`:""} <strong>${escH(r.descripcion||"")}</strong>
-        <small>${escH(origenLabel(r))} → ${escH(r.destino||"")}${r.nombreEntregoOrigen?` · te la dio ${escH(r.nombreEntregoOrigen)}`:""}</small></div>
+        <small>${escH(origenLabel(r))} → ${escH(r.destino||"")}${r.nombreEntregoOrigen?` · te la dio ${escH(r.nombreEntregoOrigen)}`:""}</small>${dirDestinoHtml(r,true)}</div>
       <div class="atn-acc">${botonVer(r)}${accion("t",r.id)}</div></div>`).join("")
     + devs.map(d=>`<div class="atn-it">
       <div class="atn-info"><span class="mono" style="color:var(--purple)">Dev. ${escH(String(d.id))}</span> <strong>Devolución ${escH(d.tipoDevolucion||"")}</strong>
@@ -13939,6 +13995,7 @@ function renderModals(){
   if(S.modal==="entregaRep")    return wrapModal("m","🤝 Entregar al repartidor",renderEntregaRepModal(),560);
   if(S.modal==="mapaVivo")      return wrapModal("m","🚚 Recorrido en vivo",renderMapaVivoModal(),860);
   if(S.modal==="carneOk")       return wrapModal("m","✅ Desperdicio registrado",renderCarneOkModal(),460);
+  if(S.modal==="dirDestino")    return wrapModal("m","📍 Va a otra dirección",renderDirDestinoModal(),480);
   if(S.modal==="etiquetaInfo")  return wrapModal("m","📦 Preparala así",renderEtiquetaInfoModal(),460);
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
   if(S.modal==="productoCatalogo")  return wrapModal("m",S.catModal?.id?"✏️ Editar producto":"+ Nuevo producto",renderProductoCatalogoModal(),520);
@@ -18304,10 +18361,11 @@ function startAutoRefresh(){
         S.requests = S.requests.filter(r=>r.id!==payload.old.id);
       } else {
         const fila = toCamelRow(payload.new);
-        const existe = S.requests.some(r=>r.id===fila.id);
-        S.requests = existe
+        const antes = S.requests.find(r=>r.id===fila.id);
+        S.requests = antes
           ? S.requests.map(r=>r.id===fila.id?fila:r)
           : [fila, ...S.requests];
+        avisoDirAlRecibir(fila, antes);
       }
       renderDiferido();
     })
@@ -18920,7 +18978,7 @@ async function ejecutarTomarTransferencia(id, dni, nombre){
     ? `🚚 ${nombre} lleva la ${id} al destino final`
     : `🚚 ${nombre} tomó la ${id}`;
   toast(msg);
-  render();
+  if(!avisarDireccionesDestino([id])) render();   // si va a otra dirección, se le dice a cuál
   sheetsUpdate(id, changes);
 }
 async function submitTomar(){
