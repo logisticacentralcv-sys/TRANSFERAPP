@@ -1545,6 +1545,13 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .cn-foto-add{display:flex;align-items:center;gap:10px;border:2px dashed var(--border2);border-radius:10px;padding:14px;cursor:pointer;color:var(--muted);font-size:13.5px}
 .cn-foto-add span:first-child{font-size:22px}
 .cn-btn{margin-top:14px}
+.dsuc-ir{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px 14px;
+  color:var(--muted);font:13.5px var(--font);cursor:pointer;margin-bottom:20px}
+.dsuc-ir:hover{border-color:var(--blue)}.dsuc-ir>span:first-child{font-size:20px}.dsuc-ir strong{color:var(--text)}
+.dsuc-ir-f{margin-left:auto;color:var(--blue);font-weight:700;white-space:nowrap}
+.dsuc-fil{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}.dsuc-fil .tes-chips{margin:0}
+.dsuc-fil-r{display:flex;gap:8px;flex-wrap:wrap}.dsuc-fil-r .inp{width:auto;flex:1 1 150px;min-width:0}
+.dsuc-vacio{color:var(--muted);font-size:14px;padding:18px;text-align:center;background:var(--s1);border:1px dashed var(--border2);border-radius:12px}
 .cn-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .cn-fotos .cn-fs{margin:0}
 .cn-fs,.field label.cn-fs{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
@@ -1621,7 +1628,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261207-1241";
+const APP_VERSION = "20261207-1331";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -3582,7 +3589,7 @@ async function submitDevolucion(){
     S.devoluciones = [toCamelRow(data), ...S.devoluciones];
     fotos.forEach(f=>{ try{ URL.revokeObjectURL(f._url); }catch(e){} });
     S.devolucionForm = {tipo:"", items:[], fotos:[], loading:false, err:"", productoQuery:"", productoResultados:[], productoBuscando:false};
-    toast("📦 Devolución enviada");
+    toast("📦 Devolución enviada · la ves en «Historial»");
   }catch(e){
     S.devolucionForm.loading = false;
     S.devolucionForm.err = "No se pudo enviar — probá de nuevo.";
@@ -4653,7 +4660,7 @@ async function pickeoEnviar(firmaParam){
     S.pickeo=null; S.vista="devoluciones";
     S.devolucionForm={tipo:"",items:[],loading:false,err:"",productoQuery:"",productoResultados:[],productoBuscando:false};
     window.scrollTo({top:0,behavior:"instant"});
-    toast(haySobre?"📦 Devolución enviada — Logística evalúa el sobrestock":"📦 Devolución de Secos enviada");
+    toast((haySobre?"📦 Devolución enviada — Logística evalúa el sobrestock":"📦 Devolución de Secos enviada")+" · la ves en «Historial»");
     if(haySobre) crearNotificacion("LOGISTICA",`📦 Devolución de Secos con sobrestock para evaluar — ${u.area||""}`,null);
     render(); return true;
   }catch(e){
@@ -5728,6 +5735,17 @@ function renderDevoluciones(){
   } else if(!esGestor){
     const norm = s=>normNotif(s);
     lista = lista.filter(d => norm(d.sucursal)===norm(u.area));
+    var propiasSuc = lista;
+    // Historial de la sucursal: filtros propios (estado, categoría, fecha y búsqueda)
+    if(S.devSucEstado==="curso") lista = lista.filter(d=>!devolucionFinal(d));
+    else if(S.devSucEstado==="cerradas") lista = lista.filter(devolucionFinal);
+    if(S.devSucTipo) lista = lista.filter(d=>(d.tipoDevolucion||"Fresco")===S.devSucTipo);
+    if(S.devSucFecha) lista = lista.filter(d=>d.createdAt && d.createdAt.slice(0,10)===S.devSucFecha);
+    if(S.devSucQ){
+      const qp = normNotif(S.devSucQ);
+      lista = lista.filter(d=>coincideCodigoDevolucion(d, S.devSucQ) || normNotif(d.creadoPor).includes(qp)
+        || productosDeDevolucion(d).some(p=>normNotif(p.descripcion).includes(qp) || normNotif(p.codigoInterno).includes(qp) || normNotif(p.codigoBarras).includes(qp) || normNotif(p.lote).includes(qp)));
+    }
   } else {
     lista = (S.tabDevGestor==="produccion" && puedeRevisarProduccion())
             ? S.devoluciones.filter(S.prodVista==="revisadas" ? revisadaPorProduccion : pideRevisionProduccion)
@@ -5753,6 +5771,10 @@ function renderDevoluciones(){
     }
   }
   const enReclamo = esGestor && S.tabDevGestor==="reclamo" && puedeVerReclamos();
+  // La sucursal tiene dos apartados: cargar una devolución y el historial de lo que mandó
+  const esSuc = !esGestor && !esRepartidor, tabSuc = S.tabDevSuc==="historial" ? "historial" : "cargar";
+  const propias = esSuc ? (propiasSuc||[]) : [], enCursoSuc = propias.filter(d=>!devolucionFinal(d)).length;
+  const hayFiltroSuc = !!(S.devSucEstado||S.devSucTipo||S.devSucFecha||S.devSucQ);
   const sucursalesUnicas = [...new Set(S.devoluciones.map(d=>d.sucursal).filter(Boolean))].sort();
   const colorEstado = e => e==="Registrada" ? "#1fa86a" : e==="Clasificada" ? "var(--green)" : e==="Confirmada" ? "#1fa86a" : (e==="No confirmada"||e==="Rechazada") ? "var(--red)" : e==="En evaluación" ? "var(--purple)" : e==="En fábrica" ? "var(--teal)" : e==="En camino" ? "var(--blue)" : "var(--amber)";
 
@@ -5782,7 +5804,13 @@ function renderDevoluciones(){
       <button class="tes-chip ${S.prodVista==="revisadas"?"on":""}" onclick="S.prodVista='revisadas';render()">Revisadas <b>${S.devoluciones.filter(revisadaPorProduccion).length}</b></button>
     </div>`:""}`:""}
 
-    ${!esGestor && !esRepartidor && DEVOLUCIONES_NUEVAS_HABILITADAS?`
+    ${esSuc?`
+    <div class="tabs dsuc-tabs" style="margin-bottom:16px">
+      <button class="tab ${tabSuc==="cargar"?"active":""}" onclick="S.tabDevSuc='cargar';render()">➕ Cargar devolución</button>
+      <button class="tab ${tabSuc==="historial"?"active":""}" onclick="S.tabDevSuc='historial';render()">📚 Historial${enCursoSuc?`<span class="tab-n" title="En curso">${enCursoSuc}</span>`:""}</button>
+    </div>`:""}
+
+    ${esSuc && tabSuc==="cargar" && DEVOLUCIONES_NUEVAS_HABILITADAS?`
     <div class="card" style="margin-bottom:20px">
       <h3 style="font-size:14px;font-weight:700;margin-bottom:10px">Nueva devolución</h3>
       <div class="field">
@@ -5876,11 +5904,28 @@ function renderDevoluciones(){
         </div>
       </div>
       `}
-    </div>`:(!esGestor && !esRepartidor?`
+    </div>`:(esSuc && tabSuc==="cargar"?`
     <div class="card" style="margin-bottom:20px;border-left:3px solid var(--amber)">
       <h3 style="font-size:14px;font-weight:700;margin-bottom:6px">🛠️ Carga de devoluciones en mantenimiento</h3>
       <p style="font-size:13px;color:var(--muted)">Estamos mejorando este formulario (vas a poder buscar el producto por nombre o código). Volvé a intentar más tarde — las devoluciones que ya estaban cargadas siguen su curso normal.</p>
     </div>`:"")}
+    ${esSuc && tabSuc==="cargar"?`
+    <button class="dsuc-ir" onclick="S.tabDevSuc='historial';render();window.scrollTo({top:0,behavior:'instant'})">
+      <span>📚</span><span><strong>¿Querés ver lo que ya mandaste?</strong>${enCursoSuc?` Tenés ${enCursoSuc} ${enCursoSuc===1?"devolución":"devoluciones"} en curso.`:propias.length?` Están todas cerradas.`:""}</span><span class="dsuc-ir-f">Ver historial →</span></button>`:""}
+
+    ${esSuc && tabSuc==="historial"?`
+    <div class="dsuc-fil">
+      <div class="tes-chips">
+        ${[["","Todas",propias.length],["curso","En curso",enCursoSuc],["cerradas","Cerradas",propias.length-enCursoSuc]].map(([k,l,n])=>`<button class="tes-chip ${(S.devSucEstado||"")===k?"on":""}" onclick="S.devSucEstado='${k}';render()">${l} <b>${n}</b></button>`).join("")}
+      </div>
+      <div class="dsuc-fil-r">
+        <input type="search" class="inp" placeholder="🔎 N° o producto" value="${escH(S.devSucQ||"")}" oninput="S.devSucQ=this.value;render()"/>
+        <input type="date" class="inp" value="${escH(S.devSucFecha||"")}" onchange="S.devSucFecha=this.value;render()" title="Día en que se cargó"/>
+        ${(()=>{ const ts=[...new Set(propias.map(d=>d.tipoDevolucion||"Fresco"))]; return ts.length>1?`<select class="inp" onchange="S.devSucTipo=this.value;render()">
+          <option value="">Todas las categorías</option>${ts.map(t=>`<option ${S.devSucTipo===t?"selected":""}>${escH(t)}</option>`).join("")}</select>`:""; })()}
+        ${hayFiltroSuc?`<button class="btn btn-ghost btn-md" onclick="S.devSucEstado='';S.devSucTipo='';S.devSucFecha='';S.devSucQ='';render()">✕ Limpiar</button>`:""}
+      </div>
+    </div>`:""}
 
     ${esRepartidor && (S.devolSeleccionTomar.size>0 || S.devolSeleccion.size>0)?`
     <div class="card" style="margin-bottom:14px;padding:12px 16px;border-left:3px solid var(--blue);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -5925,10 +5970,11 @@ function renderDevoluciones(){
       })()}`:""}
     </div>`:""}
 
-    ${enReclamo ? `<div class="vt-content">${renderReclamoProveedor()}</div>` : `
+    ${enReclamo ? `<div class="vt-content">${renderReclamoProveedor()}</div>` : (esSuc && tabSuc==="cargar") ? "" : `
     <div class="vt-content" style="display:flex;flex-direction:column;gap:10px">
-      ${lista.length===0?`<p style="color:var(--muted);font-size:13px">No hay devoluciones${S.devolucionFiltroSucursal||S.devolucionFiltroEstado||S.devolucionFiltroProducto?" con ese filtro":""}.</p>`:""}
-      ${paginar("dev",lista,[S.tabDevGestor,S.prodVista,S.devolucionFiltroSucursal,S.devolucionFiltroEstado,S.devolucionFiltroProducto,S.devolucionFiltroFecha,S.devolucionFiltroTipo,S.tabRep,S.vista].join("|")).map(d=>`
+      ${lista.length===0?(esSuc?`<div class="dsuc-vacio">${hayFiltroSuc?"No hay devoluciones con ese filtro.":`Todavía no mandaste devoluciones. <button class="btn btn-ghost btn-sm" onclick="S.tabDevSuc='cargar';render()">➕ Cargar una</button>`}</div>`
+        :`<p style="color:var(--muted);font-size:13px">No hay devoluciones${S.devolucionFiltroSucursal||S.devolucionFiltroEstado||S.devolucionFiltroProducto?" con ese filtro":""}.</p>`):""}
+      ${paginar("dev",lista,[S.tabDevGestor,S.prodVista,S.devolucionFiltroSucursal,S.devolucionFiltroEstado,S.devolucionFiltroProducto,S.devolucionFiltroFecha,S.devolucionFiltroTipo,S.tabRep,S.vista,S.tabDevSuc,S.devSucEstado,S.devSucTipo,S.devSucFecha,S.devSucQ].join("|")).map(d=>`
         <div class="card" style="padding:14px 16px">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
             <div style="display:flex;align-items:flex-start;gap:8px">
