@@ -1501,7 +1501,9 @@ body.arrastrando-parada *{cursor:grabbing!important}
 .flota-vivo-btn{margin-top:10px}
 .flota-orden{font-size:12.5px;color:var(--amber);margin-top:6px}
 .qr-banner.cerrada{display:flex;gap:10px;align-items:flex-start;background:#f5a6231c;border:1px solid #f5a62366;color:var(--text);line-height:1.45}
-.hor-tabla{font-size:14px;min-width:640px}.hor-tabla td{vertical-align:middle}.hor-tabla .inp{min-width:170px;padding:8px 10px;font-size:13.5px}
+.hor-tabla{font-size:14px;min-width:1240px}.hor-tabla td{vertical-align:middle;padding:6px 5px}.hor-tabla .inp{min-width:138px;padding:7px 8px;font-size:13px}
+.hor-tabla td:first-child{position:sticky;left:0;background:var(--s1);z-index:1}.hor-tabla .hor-todas td:first-child{background:var(--s2)}
+.hor-tabla .inp.hor-in-cerr{color:var(--amber);font-weight:700}
 .hor-tabla .inp.err{border-color:var(--red)}.hor-todas td{background:var(--s2)}
 .hor-ahora{white-space:nowrap;font-size:13px}.hor-sin{color:var(--faint)}.hor-cerr{color:var(--amber);font-weight:700}.hor-ab{color:#34d399;font-weight:700}
 .hs-solo{font-size:12px;font-weight:700;color:var(--amber);border:1px solid #f5a62366;border-radius:6px;padding:1px 6px}
@@ -1600,7 +1602,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261207-0708";
+const APP_VERSION = "20261207-0720";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -5470,7 +5472,11 @@ async function agregarProductoReingreso(){
 // Si el repartidor escanea el QR de una sucursal en un horario en que está cerrada, puede retirar
 // directo lo que tiene que llevarse (sin que la sucursal se lo entregue con su DNI).
 // Se guarda en config.horariosSucursales: {"Peña":{"lv":"08:00-13:00, 17:00-21:00","sab":"08:00-13:00","dom":"cerrado"}}
-const DIAS_HORARIO=[["lv","Lunes a viernes"],["sab","Sábado"],["dom","Domingo"]];
+// Un horario por día (Peña puede estar cerrada los lunes). "lv" (lunes a viernes) quedó de la primera versión:
+// se usa para los días de semana que no tienen uno propio.
+const DIAS_HORARIO=[["lun","Lunes"],["mar","Martes"],["mie","Miércoles"],["jue","Jueves"],["vie","Viernes"],["sab","Sábado"],["dom","Domingo"]];
+const _DIA_IDX=["dom","lun","mar","mie","jue","vie","sab"];
+const valorDia = (hs, c) => { const v=hs&&hs[c]; return (v!=null && String(v).trim()!=="") ? String(v) : (["lun","mar","mie","jue","vie"].includes(c) && hs && hs.lv ? String(hs.lv) : ""); };
 const ORIGEN_CERRADA_HORARIO = "🔒 Sucursal cerrada (fuera de horario)";
 function horariosSucursales(){ try{ const o=JSON.parse(S.config?.horariosSucursales||"{}"); return o&&typeof o==="object"?o:{}; }catch(e){ return {}; } }
 // "08:00-13:00, 17:00-21:00" → [[480,780],[1020,1260]] · "cerrado" → [] · vacío → null (sin cargar) · lo que no se entiende → undefined
@@ -5480,9 +5486,9 @@ function _parseRangos(txt){
   while((m=re.exec(t))){ const a=(+m[1])*60+(+(m[2]||0)), b=(+m[3])*60+(+(m[4]||0)); if(+m[1]>24||+m[3]>24||+(m[2]||0)>59||+(m[4]||0)>59) return undefined; out.push([a, b<=a?1440:b]); usado+=m[0].length; }
   return out.length ? out : undefined;
 }
-const _campoDia = d => { const w=d.getDay(); return w===0?"dom":w===6?"sab":"lv"; };
+const _campoDia = d => _DIA_IDX[d.getDay()];
 function _horarioDe(suc){ const e=Object.entries(horariosSucursales()).find(([k])=>normNotif(k)===normNotif(suc)); return e?e[1]:null; }
-function horarioDelDia(suc, d){ const h=_horarioDe(suc); if(!h) return null; const r=_parseRangos(h[_campoDia(d||new Date())]); return r===undefined?null:r; }   // null: sin horario cargado
+function horarioDelDia(suc, d){ const h=_horarioDe(suc); if(!h) return null; const r=_parseRangos(valorDia(h, _campoDia(d||new Date()))); return r===undefined?null:r; }   // null: sin horario cargado
 function sucursalCerradaAhora(suc, d){
   d=d||new Date(); const r=horarioDelDia(suc,d); if(r===null) return false;   // sin horario: se asume abierta (como siempre)
   const m=d.getHours()*60+d.getMinutes(); return !r.some(([a,b])=>m>=a && m<b);
@@ -5494,7 +5500,9 @@ async function guardarHorarioSucursal(suc, campo, valor){
   const v=String(valor||"").trim();
   if(v && _parseRangos(v)===undefined){ toast(`⚠️ No entiendo «${v}». Escribilo así: 08:00-13:00, 17:00-21:00 (o "cerrado")`,"warn"); render(); return; }
   const o=horariosSucursales(); const k=Object.keys(o).find(x=>normNotif(x)===normNotif(suc))||suc;
-  o[k]={...(o[k]||{}), [campo]:v}; await _guardarHorarios(o);
+  const prev={...(o[k]||{})};
+  if(prev.lv){ ["lun","mar","mie","jue","vie"].forEach(c=>{ if(prev[c]==null||prev[c]==="") prev[c]=prev.lv; }); delete prev.lv; }   // pasa del formato viejo a un horario por día
+  o[k]={...prev, [campo]:v}; await _guardarHorarios(o);
 }
 async function aplicarHorarioATodas(){
   const vals={}; DIAS_HORARIO.forEach(([c])=>vals[c]=String($(`hor-todas-${c}`)?.value||"").trim());
@@ -5502,7 +5510,9 @@ async function aplicarHorarioATodas(){
   for(const v of Object.values(vals)) if(v && _parseRangos(v)===undefined){ toast(`⚠️ No entiendo «${v}»`,"warn"); return; }
   if(!confirm("¿Poner este horario en TODAS las sucursales? (lo que dejaste vacío no se cambia)")) return;
   const o=horariosSucursales();
-  sucursalesConHorario().forEach(s=>{ const k=Object.keys(o).find(x=>normNotif(x)===normNotif(s))||s; o[k]={...(o[k]||{})}; DIAS_HORARIO.forEach(([c])=>{ if(vals[c]) o[k][c]=vals[c]; }); });
+  sucursalesConHorario().forEach(s=>{ const k=Object.keys(o).find(x=>normNotif(x)===normNotif(s))||s; const prev={...(o[k]||{})};
+    if(prev.lv){ ["lun","mar","mie","jue","vie"].forEach(c=>{ if(prev[c]==null||prev[c]==="") prev[c]=prev.lv; }); delete prev.lv; }
+    o[k]=prev; DIAS_HORARIO.forEach(([c])=>{ if(vals[c]) o[k][c]=vals[c]; }); });
   await _guardarHorarios(o);
 }
 async function _guardarHorarios(o){
@@ -5518,13 +5528,13 @@ function renderConfigHorarios(){
     <div class="card cfg-card cfg-doble">
       <div class="cfg-tit"><div><h3>🕐 Horarios de las sucursales</h3>
         <p>Si el repartidor escanea el QR de una sucursal cuando está <strong>cerrada</strong>, puede retirar directo lo que tiene que llevarse (queda registrado y se le avisa a la sucursal). Si una sucursal no tiene horario cargado, se lo tiene que entregar la sucursal con su DNI, como siempre.</p>
-        <p class="ar-sub">Escribilo así: <span class="mono">08:00-13:00, 17:00-21:00</span> · un solo turno: <span class="mono">08:00-21:00</span> · <span class="mono">cerrado</span> si no abre ese día.</p></div></div>
+        <p class="ar-sub">Un horario por día. Escribilo así: <span class="mono">08:00-13:00, 17:00-21:00</span> · corrido: <span class="mono">08:00-21:00</span> · <span class="mono">cerrado</span> si no abre ese día (por ejemplo, Peña los lunes).</p></div></div>
       <div class="table-wrap"><table class="hor-tabla"><thead><tr><th>Sucursal</th>${DIAS_HORARIO.map(([,l])=>`<th>${l}</th>`).join("")}<th>Ahora</th></tr></thead><tbody>
         <tr class="hor-todas"><td><strong>Para todas</strong><br><button class="btn btn-ghost btn-sm" style="margin-top:4px" onclick="aplicarHorarioATodas()">Aplicar a todas</button></td>
-          ${DIAS_HORARIO.map(([c])=>`<td><input id="hor-todas-${c}" class="inp" placeholder="${c==="dom"?"cerrado":"08:00-13:00, 17:00-21:00"}"/></td>`).join("")}<td></td></tr>
+          ${DIAS_HORARIO.map(([c])=>`<td><input id="hor-todas-${c}" class="inp" placeholder="${c==="dom"?"cerrado":"08:00-21:00"}"/></td>`).join("")}<td></td></tr>
         ${sucs.map(s=>{ const hs=_horarioDe(s)||{}, hoy=horarioDelDia(s,ahora), cerr=sucursalCerradaAhora(s,ahora);
           return `<tr><td><strong>${escH(s)}</strong></td>
-            ${DIAS_HORARIO.map(([c])=>{ const v=hs[c]||"", mal=v&&_parseRangos(v)===undefined; return `<td><input class="inp ${mal?"err":""}" value="${escH(v)}" placeholder="sin cargar" onchange="guardarHorarioSucursal(decodeURIComponent('${encodeURIComponent(s)}'),'${c}',this.value)"/></td>`; }).join("")}
+            ${DIAS_HORARIO.map(([c])=>{ const v=valorDia(hs,c), mal=v&&_parseRangos(v)===undefined, cerr=/^cerrad/i.test(v.trim()); return `<td><input class="inp ${mal?"err":""} ${cerr?"hor-in-cerr":""}" value="${escH(v)}" title="${escH(v)}" placeholder="sin cargar" onchange="guardarHorarioSucursal(decodeURIComponent('${encodeURIComponent(s)}'),'${c}',this.value)"/></td>`; }).join("")}
             <td class="hor-ahora">${hoy===null?`<span class="hor-sin">sin horario</span>`:cerr?`<span class="hor-cerr">🔒 cerrada</span>`:`<span class="hor-ab">🟢 abierta</span>`}</td></tr>`; }).join("")}
       </tbody></table></div>
     </div>`;
