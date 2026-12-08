@@ -1628,7 +1628,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261207-1331";
+const APP_VERSION = "20261208-0629";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -3242,7 +3242,7 @@ const SUBTIPOS_CARNE={
     fotos:[{k:"eti", campo:"fotoUrl", corto:"Etiqueta", nombre:"foto de la etiqueta", req:true}, {k:"prod", campo:"fotoProductoUrl", corto:"Producto", nombre:"foto del producto", req:true}, FOTO_BALANZA_CARNE],
     fotosAyuda:"la etiqueta (que se lea el lote), el producto (que se vea el mal estado o la pérdida de vacío) y arriba de la balanza (que se lea el peso)"},
   cebo:  {label:"Cebo", icon:"🦴", ayuda:"Grasa y hueso que se descartan", motivos:["Cebo"], lote:false, fijos:[["GRASA","🧈 Grasa"],["HUESO","🦴 Hueso"]],
-    fotos:[{...FOTO_BALANZA_CARNE, req:false}], fotosAyuda:"arriba de la balanza, que se lea el peso (opcional)"},
+    fotos:[], fotosAyuda:""},   // sin foto: solo los kg (obligatorios los dos; si de uno no hubo, 0)
 };
 const RECORTE_CARNE={codigo:"", nombre:"RECORTE", sinPlu:true};   // fijo en Carne fresca: lo que iba para picada y estaba en mal estado
 const esCarne = d => !!d && d.tipoDevolucion==="Carne";
@@ -3307,7 +3307,7 @@ function renderFormCarne(){
       <div class="cn-it-cab"><div><strong>${escH(it.titulo||it.nombre)}</strong>${it.fijo?"":`<span class="mono">${it.codigo?escH(it.codigo):"sin PLU"}</span>`}</div>
         ${it.fijo?"":`<button class="btn btn-ghost btn-sm" onclick="quitarItemCarne(${i})" ${c.loading?"disabled":""} title="Sacar">✕</button>`}</div>
       <div class="cn-grid">
-        <div class="field"><label>Kg ${it.fijo?"":`<span class="req">*</span>`}</label>
+        <div class="field"><label>Kg <span class="req">*</span></label>
           <input id="cn-kg-${i}" class="inp" type="text" inputmode="decimal" placeholder="Ej: 1,5" value="${escH(it.kg||"")}" oninput="_cf().items[${i}].kg=this.value" ${c.loading?"disabled":""}/></div>
         ${s.lote?`<div class="field"><label>Lote <span class="req">*</span></label>
           <input class="inp" type="text" placeholder="El de la etiqueta" value="${escH(it.lote||"")}" oninput="_cf().items[${i}].lote=this.value" ${c.loading?"disabled":""}/></div>`:""}
@@ -3315,16 +3315,16 @@ function renderFormCarne(){
       ${it.fijo?"":`<div class="field"><label>Motivo <span class="req">*</span></label>
         ${s.motivos.length>1?`<div class="cn-mots">${s.motivos.map(m=>`<button type="button" class="nf-chip ${it.motivo===m?"on":""}" onclick="_cf().items[${i}].motivo='${m}';render()" ${c.loading?"disabled":""}>${m}</button>`).join("")}</div>`
           :`<div class="cn-mot-fijo">${escH(s.motivos[0])}</div>`}</div>`}
-      <div class="field" style="margin-bottom:0"><label>${s.fotos.length>1?"Fotos":"Foto"} ${s.fotos.some(x=>x.req)?`<span class="req">*</span>`:""} <span class="cn-lbl-ayuda">${escH(s.fotosAyuda)}</span></label>
+      ${!s.fotos.length?"":`<div class="field" style="margin-bottom:0"><label>${s.fotos.length>1?"Fotos":"Foto"} ${s.fotos.some(x=>x.req)?`<span class="req">*</span>`:""} <span class="cn-lbl-ayuda">${escH(s.fotosAyuda)}</span></label>
         <div class="cn-fotos">${s.fotos.map(fd=>fotoSlot(it,i,fd)).join("")}</div>
-      </div>
+      </div>`}
     </div>`;
   return `<div class="cn">
     <div class="cn-aviso"><span>🗑️</span><div><strong>No se transfiere.</strong> Es el registro de la carne que se tira (o que se cambia al proveedor desde la sucursal). El repartidor no la levanta.</div></div>
     <div class="cn-subs">${Object.entries(SUBTIPOS_CARNE).map(([k,x])=>`<button type="button" class="cn-sub ${c.sub===k?"on":""}" onclick="elegirSubCarne('${k}')" ${c.loading?"disabled":""}>
       <span class="cn-sub-i">${x.icon}</span><strong>${x.label}</strong><small>${x.ayuda}</small></button>`).join("")}</div>
     ${!s?"":`
-    ${s.fijos?`<div class="cn-nota-cebo">Poné los kg de grasa, de hueso o de los dos.</div>`:`
+    ${s.fijos?`<div class="cn-nota-cebo">Poné los kg de grasa y los de hueso. Si de alguno no hubo, poné 0.</div>`:`
     <div class="field" style="margin-top:14px"><label>Producto <span class="req">*</span> <span class="cn-lbl-ayuda">tocá el que se tira (podés sumar varios)</span></label>
       <input id="cn-q" class="inp" type="search" placeholder="🔎 Buscá por nombre o código…" value="${escH(c.q||"")}" oninput="_cf().q=this.value;render()" autocomplete="off" ${c.loading?"disabled":""}/>
       <div class="cn-prods">${lista.length?lista.map(p=>`<button type="button" class="cn-prod ${p.codigo?"":"sin-plu"}" onclick="agregarItemCarne('${escH(_claveProdCarne(p))}')" ${c.loading?"disabled":""}><span>${escH(p.nombre)}</span><em class="mono">${p.codigo?escH(p.codigo):"sin PLU"}</em></button>`).join("")
@@ -3349,15 +3349,15 @@ async function submitCarne(){
   if(!c.items.length){ c.err="Agregá al menos un producto."; render(); return; }
   const nom=it=>it.fijo?String(it.titulo||it.nombre).replace(/^\S+\s/,"").toLowerCase():it.nombre;
   // en cebo cuenta solo lo que tiene kg (grasa, hueso o los dos)
-  const usar=s.fijos ? c.items.filter(it=>String(it.kg||"").trim()) : c.items;
-  if(s.fijos){
-    const sinKg=c.items.find(it=>!String(it.kg||"").trim() && Object.keys(it.f||{}).length);
-    if(sinKg){ c.err=`Pusiste la foto de ${nom(sinKg)} pero no los kg.`; render(); return; }
-    if(!usar.length){ c.err="Poné los kg de grasa, de hueso o de los dos."; render(); return; }
+  const usar=c.items;
+  if(s.fijos){   // cebo: los dos kg son obligatorios (0 si de uno no hubo), y al menos uno con algo
+    const falta=c.items.find(it=>!String(it.kg||"").trim());
+    if(falta){ c.err=`Poné los kg de ${nom(falta)} (si no hubo, poné 0).`; render(); return; }
+    if(c.items.every(it=>_kgCarne(it.kg)===0)){ c.err="Los dos están en 0: poné cuántos kg de grasa y de hueso se tiran."; render(); return; }
   }
   for(const it of usar){
     const kg=_kgCarne(it.kg);
-    if(!(kg>0)){ c.err=`Poné los kg de ${nom(it)}.`; render(); return; }
+    if(!(kg>0) && !(it.fijo && kg===0)){ c.err=`Poné los kg de ${nom(it)}.`; render(); return; }
     if(kg>500){ c.err=`${fmtNum(kg)} kg de ${nom(it)} es demasiado: revisá el número.`; render(); return; }
     if(s.lote && !String(it.lote||"").trim()){ c.err=`Poné el lote de ${nom(it)} (está en la etiqueta).`; render(); return; }
     if(!it.motivo){ c.err=`Elegí el motivo de ${nom(it)}.`; render(); return; }
@@ -5646,7 +5646,7 @@ function renderConfigCarne(){
         <input id="carne-nom-${k}" class="inp" style="flex:1;min-width:160px" type="text" placeholder="Nombre (si lo dejás vacío, sale del catálogo)" onkeydown="if(event.key==='Enter')agregarProductoCarne('${k}')"/>
         <button class="btn btn-ghost btn-md" onclick="agregarProductoCarne('${k}')">+ Agregar</button>
       </div>`; }).join("")}
-      <div style="margin-top:12px"><strong>🦴 Cebo</strong> <span class="ar-sub">· kg de grasa y de hueso, con foto de la balanza opcional. No lleva lista de productos.</span></div>
+      <div style="margin-top:12px"><strong>🦴 Cebo</strong> <span class="ar-sub">· kg de grasa y de hueso (obligatorios los dos; 0 si de uno no hubo). Sin foto ni lista de productos.</span></div>
     </div>`;
 }
 function renderConfigReingreso(){
@@ -7352,13 +7352,11 @@ function cardCeboMetricas(devsCebo){
   const kgDe=re=>its.filter(p=>re.test(p.descripcion||"")).reduce((s,p)=>s+(+p.cantidad||0),0);
   const grasa=kgDe(/grasa/i), hueso=kgDe(/hueso/i);
   const rkSuc=rankingCantidad(its,p=>p.sucursal,{color:"#f5c26b",limite:12});
-  const sinFoto=its.filter(p=>!p.fotoBalanzaUrl).length;
   return `<div class="card cn-met cebo">
     <div class="cn-met-cab"><div><h3>🦴 Cebo (grasa y hueso)</h3><p class="ar-sub">Lo que se descarta al trabajar la carne. Va aparte: no se suma a la carne que se tira por mal estado.</p></div>
       <div class="cn-met-kpis"><div><strong>${fmtNum(r1(grasa))}</strong><span>kg de grasa</span></div><div><strong>${fmtNum(r1(hueso))}</strong><span>kg de hueso</span></div>
         <div><strong>${fmtNum(devsCebo.length)}</strong><span>cargas</span></div></div></div>
     <div class="cn-met-grid"><div>${tituloRanking("Sucursales (kg de grasa + hueso)",rkSuc)}${barrasHorizontales(rkSuc.filas,"#f5c26b",rkSuc.total)}${notaRanking(rkSuc)}</div></div>
-    ${sinFoto?`<p class="ar-sub" style="margin-top:8px">${sinFoto} de ${its.length} pesada${its.length!==1?"s":""} sin foto de la balanza.</p>`:""}
   </div>`;
 }
 function cardCarneMetricas(devs, items, devsCebo){
