@@ -1227,6 +1227,9 @@ tr[onclick]:active td{background:var(--s3)}
 
 
 .dir-g-wrap{margin-top:12px}
+.ar-avance{display:flex;flex-direction:column;gap:4px;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:8px 0;font-size:13px;color:var(--muted)}
+.ar-avance strong{color:var(--text)}.ar-avance-t{display:inline-block;min-width:92px;font-weight:700;color:var(--muted)}
+.ar-falta{font-size:11px;font-weight:700;color:#fcd34d;border:1px solid #fcd34d55;border-radius:999px;padding:1px 7px;margin-right:6px}
 .dir-g-fila{display:flex;gap:6px;align-items:stretch}.dir-g-fila .dir-g{flex:1;min-width:0}
 .dir-g-ed{flex:none;width:42px;background:var(--s2);border:1px solid var(--border2);border-radius:10px;cursor:pointer;font-size:15px}
 .dir-g-ed:hover{border-color:var(--blue)}
@@ -1633,7 +1636,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261209-0745";
+const APP_VERSION = "20261209-0954";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2498,6 +2501,12 @@ async function cargarEstadoFlotaHoy(){
     S.flotaTiemposEstimados = testRes.error ? [] : (testRes.data||[]); // tiempo de descarga por parada
     S.flotaMatrizTiempos = matrizRes.error ? [] : (matrizRes.data||[]); // tiempo de viaje entre cualquier par de puntos
     S.flotaDirecciones = direccionesRes.error ? [] : (direccionesRes.data||[]); // direcciones reales de cada punto
+    if(S.coordsMapa && typeof S.coordsMapa==="object"){   // lugares nuevos (o corregidos) también en el mapa
+      const c={...S.coordsMapa}; let cambio=false;
+      S.flotaDirecciones.forEach(d=>{ const la=+d.lat, lo=+d.lon; if(d.lat==null||d.lat===""||!isFinite(la)||!isFinite(lo)||(!la&&!lo)) return;
+        const k=_claveMapa(d.nombre); if(!c[k] || c[k].lat!==la || c[k].lon!==lo){ c[k]={lat:la, lon:lo}; cambio=true; } });
+      if(cambio) S.coordsMapa=c;
+    }
     S.flotaHoy = (viajesRes.data||[]).map(v=>{
       const paradas = registros.filter(r=>r.id_viaje===v.id && r.sucursal!=="FABRICA" && String(r.evento||"").toUpperCase()==="LLEGADA");
       const ultima = paradas[paradas.length-1] || null;
@@ -2579,6 +2588,17 @@ function tiempoDescarga(recorrido, sucursal){
 // última "parada" siempre es la vuelta a Fábrica.
 // El viaje de hoy → su recorrido armado del día (orden real de paradas, salida/vuelta, descarga).
 // Solo si el viaje no tiene recorrido armado se usa la hoja de ruta vieja por nombre.
+// Si un recorrido tiene un lugar que esta pantalla todavía no conoce (ej. lo agregaron desde otra compu),
+// se vuelven a traer los tiempos de viaje y las ubicaciones (una vez cada 2 minutos por lugar)
+const _puntosPedidos={};
+function _asegurarPuntos(nombres){
+  const ahora=Date.now(); let m=false, c=false;
+  (nombres||[]).forEach(n=>{ if(!n) return; const k=normNotif(n);
+    const sinM=!(S.flotaMatrizTiempos||[]).some(x=>normNotif(x.origen)===k || normNotif(x.destino)===k);
+    const sinC=!!S.coordsMapa && !_coordDe(n);
+    if((sinM||sinC) && !(ahora-(_puntosPedidos[k]||0)<120000)){ _puntosPedidos[k]=ahora; m=m||sinM; c=c||sinC; } });
+  if(m || c) setTimeout(()=>{ cargarEstadoFlotaHoy().then(()=>{ if(c && !S._coordsMapaCargando) cargarCoordsMapa(); else render(); }).catch(()=>{}); },0);
+}
 function hojaDelViaje(v){
   if(S.armados===undefined){ S.armados=null; cargarArmados().then(()=>render()).catch(()=>{}); }
   let a=(S.armados||[]).find(x=>x.idViaje===v.id) || null;
@@ -2587,7 +2607,7 @@ function hojaDelViaje(v){
     const hoy=fechaHoyArg(), mismos=(S.armados||[]).filter(x=>normNotif(x.recorrido)===normNotif(v.recorrido) && String(x.fecha||"").slice(0,10)===hoy && !["CANCELADO"].includes(x.estado));
     a = mismos.find(x=>x.estado==="EN_CURSO" && !x.idViaje) || mismos.find(x=>x.estado==="PREPARADO") || mismos.find(x=>x.estado==="EN_CURSO") || null;
   }
-  if(a) return {a, paradas:paradasArmado(a, transfDelArmado(a))};
+  if(a){ const ps=paradasArmado(a, transfDelArmado(a)); _asegurarPuntos(ps.filter(p=>!p.libre).map(p=>p.nombre)); return {a, paradas:ps}; }
   const hoja=(S.flotaTiemposViaje||[]).filter(p=>normNotif(p.recorrido)===normNotif(v.recorrido)).sort((x,y)=>x.orden_parada-y.orden_parada);
   return {a:null, paradas:hoja.map(p=>({nombre:p.sucursal}))};
 }
@@ -2597,8 +2617,10 @@ function fechaHoyArg(){ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"A
 // Los recorridos se actualizan solos (cada minuto y al volver a la app): si Logística cambia el orden, se ve en todos lados
 function _refrescarArmados(){
   if(!S.user || S.view!=="app" || _arrP || document.hidden || S.modal) return;   // con una ventana abierta no se redibuja (no se pierde lo que están escribiendo)
-  if(!["logistica","admin","repartidor","recepcionista","sucursal","planificacion"].includes(S.user.rol)) return;
+  if(!["logistica","admin","repartidor","recepcionista","sucursal","planificacion","area"].includes(S.user.rol)) return;
   cargarArmados().then(()=>{ if(!_arrP) render(); }).catch(()=>{});
+  const sel=S.subTabRec==="armar" && armadoDe(S.armadoSel);
+  if(sel && sel.estado==="EN_CURSO") cargarAvanceArmado(sel.id);   // por dónde va pasando
 }
 setInterval(_refrescarArmados, 60000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) _refrescarArmados(); });
@@ -6387,7 +6409,7 @@ function abrirMapaVivo(id){
     if(S.modal!=="mapaVivo"){ clearInterval(_mvTimer); _mvTimer=null; return; }
     _mvTicks++; moverCamionVivo(true);
     if(_mvTicks%15===0 && !document.hidden){        // cada minuto: fichadas nuevas y cambios de orden
-      const conArmados=["logistica","admin","planificacion"].includes(S.user?.rol);
+      const conArmados=["logistica","admin","planificacion","area"].includes(S.user?.rol);
       (conArmados?cargarArmados().catch(()=>{}):Promise.resolve()).then(()=>cargarEstadoFlotaHoy()).catch(()=>{});
     }
   },4000);
@@ -12165,20 +12187,33 @@ const esAdminRec = () => S.user?.rol==="admin";
 function yaPasoPorFabrica(a){
   if(!a || a.estado!=="EN_CURSO") return false;
   if(_esBaseDe("Fábrica", extremosDe(a).inicio)) return true;
-  const regs=(S.avanceArmado && S.avanceArmado.id===a.id) ? S.avanceArmado.regs : [];
-  return (regs||[]).some(x=>x.evento==="LLEGADA" && normNotif(x.sucursal)==="fabrica");
+  return llegadasDeArmado(a).some(x=>normNotif(x.sucursal)==="fabrica");
 }
 
 async function asignarAArmado(reqId){
   const a=armadoDe(S.armadoSel), r=S.requests.find(x=>x.id===reqId); if(!a||!r) return;
   if(r.tipoPedido==="bolsin" && noLlevaBolsines(a)){ toast(`🎒 Los bolsines no van con ${_esVerduleria(a.recorrido)?"Verdulería":"un recorrido que no vuelve a Fábrica"}`,"warn"); return; }
   if(!_armadoAbierto(a) && !esAdminRec()) return;
-  if(a.estado==="EN_CURSO" && !esAdminRec()){
-    if(saleDeFabrica(r) && yaPasoPorFabrica(a)){ toast(`🔒 ${a.recorrido} ya pasó por Fábrica: no se le puede sumar algo que sale de Fábrica`,"warn"); return; }
-    if(!confirm(`El recorrido ${a.recorrido} ya salió con ${a.nombreRep||"el repartidor"}. ¿Sumarle esta transferencia? La va a ver en su próxima parada.`)) return;
+  let yaAvisado=false;
+  if(a.estado==="EN_CURSO"){
+    await cargarAvanceArmado(a.id);   // por dónde pasó, al momento
+    if(saleDeFabrica(r) && yaPasoPorFabrica(a) && !esAdminRec()){ toast(`🔒 ${a.recorrido} ya pasó por Fábrica: no se le puede sumar algo que sale de Fábrica`,"warn"); return; }
+    const pts=_puntosTransfArmado(a, r), lleg=llegadasDeArmado(a);
+    const pend=paradasArmado(a, transfDelArmado(a).filter(x=>x.id!==reqId)).filter(p=>!p.llego && !p.libre).map(p=>normNotif(p.nombre));
+    // ¿tiene que retirar o dejar en un lugar por el que ya pasó (y no vuelve a pasar)?
+    const pasadas=[pts.o, pts.d].filter(Boolean).filter((n,i,arr)=>arr.findIndex(x=>normNotif(x)===normNotif(n))===i)
+      .map(n=>({n, l:lleg.filter(l=>normNotif(l.sucursal)===normNotif(n)).pop()})).filter(x=>x.l && !pend.includes(normNotif(x.n)));
+    const quien=a.nombreRep||"el repartidor";
+    if(pasadas.length){
+      if(!confirm(`🚚 ${codigoArmado(a)} (${quien}) ya pasó por ${pasadas.map(x=>`${x.n} (${_hmLleg(x.l.ts)})`).join(" y ")}.\n\n¿Agregar igual la ${r.id}? Va a tener que volver a pasar por ${pasadas.map(x=>x.n).join(" y ")}.`)) return;
+      yaAvisado=true;
+    } else if(!esAdminRec()){
+      const todavia=[pts.o, pts.d].filter(Boolean).filter(n=>pend.includes(normNotif(n)) || !lleg.some(l=>normNotif(l.sucursal)===normNotif(n)));
+      if(!confirm(`El recorrido ${a.recorrido} ya salió con ${quien}.${todavia.length?` Todavía no pasó por ${[...new Set(todavia)].join(" ni por ")}.`:""}\n\n¿Sumarle la ${r.id}? La va a ver en su próxima parada.`)) return;
+    }
   }
   // ¿Sumarla obliga a volver a pasar por alguna sucursal? (va "para atrás" respecto del orden del recorrido) → avisar antes
-  if(!S._sinAvisoVuelta){
+  if(!S._sinAvisoVuelta && !yaAvisado){
     const mias=transfDelArmado(a).filter(x=>x.id!==reqId);
     const rep=ps=>ps.filter(p=>p.repetida).map(p=>p.nombre);
     const antes=rep(paradasArmado(a,mias)), despues=rep(paradasArmado(a,[...mias,r]));
@@ -12257,15 +12292,64 @@ async function guardarPortador(){
 // Una sucursal puede REPETIRSE: si una transferencia va de San Juan a Independencia y el recorrido pasa
 // primero por Independencia, se vuelve a pasar por Independencia DESPUÉS de San Juan (donde menos tiempo
 // suma). Logística la puede "fijar" y mover (por ejemplo al final del recorrido).
+// Llegadas (LLEGADA) del recorrido en curso, en orden: las fichadas de hoy y, si está abierto en Armar, su avance
+function llegadasDeArmado(a){
+  if(!a || a.estado!=="EN_CURSO" || !a.idViaje) return [];
+  const m=new Map(), add=x=>{ if(!x || String(x.evento||"").toUpperCase()!=="LLEGADA") return;
+    const k=String(x.ts||"")+"|"+normNotif(x.sucursal); if(!m.has(k)) m.set(k,{sucursal:x.sucursal, ts:x.ts}); };
+  (S.flotaRegistrosHoy||[]).filter(x=>x.id_viaje===a.idViaje).forEach(add);
+  if(S.avanceArmado && S.avanceArmado.id===a.id) (S.avanceArmado.regs||[]).forEach(add);
+  return [...m.values()].sort((x,y)=>String(x.ts).localeCompare(String(y.ts)));
+}
+// Nombre "lindo" de un lugar fichado (los QR guardan PEÑA, FÁBRICA…)
+function _nombreLugar(n){
+  const k=normNotif(n);
+  return (S.sucursales||[]).find(s=>normNotif(s)===k) || (S.flotaDirecciones||[]).find(d=>normNotif(d.nombre)===k)?.nombre
+    || (k==="fabrica"?"Fábrica":_esDeposito(n)?"Depósito":String(n||""));
+}
+// Dónde se retira (o) y dónde se deja (d) una transferencia en este recorrido (null = en la salida / en la vuelta)
+function _puntosTransfArmado(a, r, ex){
+  ex=ex||extremosDe(a);
+  const fabInicio=_esBaseDe("Fábrica", ex.inicio), fabFin=_esBaseDe("Fábrica", ex.fin);
+  const conTiempos=n=>(S.flotaMatrizTiempos||[]).some(m=>normNotif(m.origen)===normNotif(n));
+  const otraO=esOrigenOtraDireccion(r) && !conTiempos(origenLabel(r)), otraD=esDestinoOtraDireccion(r) && !conTiempos(r.destino);
+  return {
+    // Si el recorrido NO sale de Fábrica (ej. sale del Depósito), lo que sale de Fábrica se retira en una parada en Fábrica;
+    // si NO vuelve a Fábrica, lo que va a Fábrica se deja en una parada en Fábrica (antes de volver).
+    o: enDepositoEsperando(r) ? (_esBaseDe("Depósito", ex.inicio) ? null : "Depósito")
+       : (!fabInicio && saleDeFabrica(r)) ? "Fábrica"
+       : (!saleDeFabrica(r) && origenLabel(r) && !otraO && !_esBaseDe(origenLabel(r), ex.inicio) ? origenLabel(r) : null),
+    d: terminaEnDeposito(r) ? (_esBaseDe("Depósito", ex.fin) ? null : "Depósito")
+       : (!fabFin && terminaEnFabrica(r)) ? "Fábrica"
+       : (!terminaEnFabrica(r) && r.destino && !otraD && !_esBaseDe(r.destino, ex.fin) ? r.destino : null),
+    // "Otra dirección": si se buscó (tiene tiempos) es una parada normal; si no, va al final con lo escrito en Observaciones
+    lo: otraO ? (direccionDe(r,"origen")||"Otra dirección") : null,
+    ld: otraD && !terminaEnFabrica(r) ? (direccionDe(r,"destino")||"Otra dirección") : null };
+}
 function paradasArmado(a, mias){
   const ex=extremosDe(a);
   // las áreas (Precios, RRHH, Administración…) y Tesorería están en Fábrica: aunque hayan quedado fijadas, no son parada
   const base=paradasDeArmado(a).map((n,i)=>({nombre:n, extra:false, iBase:i})).filter(p=>{ const k=normNotif(p.nombre); return !(esAreaDeFabrica(p.nombre) || k==="tesoreria" || k.startsWith("administracion")); });
+  // EN CURSO: donde ya pasó (fichó la llegada) va primero, en el orden en que pasó, y no se toca:
+  // lo nuevo solo se puede ubicar DESPUÉS (si hay que ir a un lugar por el que ya pasó, se vuelve a pasar)
+  const lleg=llegadasDeArmado(a);
+  let minIdx=0;
+  if(lleg.length){
+    const items=base.map(p=>({p, ts:null}));
+    const hechas=[];
+    lleg.forEach(l=>{ const x=items.find(y=>y.ts==null && normNotif(y.p.nombre)===normNotif(l.sucursal));
+      if(x){ x.ts=l.ts; hechas.push(x); }
+      else if(!_esBaseDe(l.sucursal, ex.inicio)) hechas.push({p:{nombre:_nombreLugar(l.sucursal), extra:true}, ts:l.ts}); });   // pasó por un lugar que no estaba en la lista
+    hechas.sort((x,y)=>String(x.ts).localeCompare(String(y.ts))).forEach(x=>{ x.p.llego=x.ts; });
+    base.splice(0, base.length, ...hechas.map(x=>x.p), ...items.filter(x=>x.ts==null).map(x=>x.p));
+    minIdx=hechas.length;
+  }
   const pos=(n,desde=0)=>{ for(let i=Math.max(0,desde);i<base.length;i++) if(normNotif(base[i].nombre)===normNotif(n)) return i; return -1; };
   const insertar=(nombre,desde,hasta=base.length)=>{
-    const tope=Math.min(hasta,base.length);
+    desde=Math.max(desde, minIdx);
+    const tope=Math.max(desde, Math.min(hasta,base.length));
     let mejor=tope, costo=Infinity;
-    for(let i=Math.max(0,desde);i<=tope;i++){
+    for(let i=desde;i<=tope;i++){
       const ant=i===0?_ptoMatriz(ex.inicio):base[i-1].nombre, sig=i===base.length?_ptoMatriz(ex.fin):base[i].nombre;
       const a1=minutosEntre(ant,nombre), a2=minutosEntre(nombre,sig), a0=minutosEntre(ant,sig);
       if(a1===null||a2===null) continue;
@@ -12273,40 +12357,31 @@ function paradasArmado(a, mias){
     }
     base.splice(mejor,0,{nombre, extra:true}); return mejor;
   };
-  // la salida y la vuelta del recorrido (Fábrica/áreas o Depósito) no son paradas
-  // Si el recorrido NO sale de Fábrica (ej. sale del Depósito), lo que sale de Fábrica se retira en una parada en Fábrica;
-  // si NO vuelve a Fábrica, lo que va a Fábrica se deja en una parada en Fábrica (antes de volver).
-  const fabInicio=_esBaseDe("Fábrica", ex.inicio), fabFin=_esBaseDe("Fábrica", ex.fin);
-  // "Otra dirección": si se buscó (tiene tiempos) es una parada normal; si no, va al final con lo escrito en Observaciones
-  const conTiempos=n=>(S.flotaMatrizTiempos||[]).some(m=>normNotif(m.origen)===normNotif(n));
-  const otraO=r=>esOrigenOtraDireccion(r) && !conTiempos(origenLabel(r)), otraD=r=>esDestinoOtraDireccion(r) && !conTiempos(r.destino);
-  const asign=mias.map(r=>({r,
-    o: enDepositoEsperando(r) ? (_esBaseDe("Depósito", ex.inicio) ? null : "Depósito")
-       : (!fabInicio && saleDeFabrica(r)) ? "Fábrica"
-       : (!saleDeFabrica(r) && origenLabel(r) && !otraO(r) && !_esBaseDe(origenLabel(r), ex.inicio) ? origenLabel(r) : null),
-    d: terminaEnDeposito(r) ? (_esBaseDe("Depósito", ex.fin) ? null : "Depósito")
-       : (!fabFin && terminaEnFabrica(r)) ? "Fábrica"
-       : (!terminaEnFabrica(r) && r.destino && !otraD(r) && !_esBaseDe(r.destino, ex.fin) ? r.destino : null),
-    lo: otraO(r) ? (direccionDe(r,"origen")||"Otra dirección") : null,
-    ld: otraD(r) && !terminaEnFabrica(r) ? (direccionDe(r,"destino")||"Otra dirección") : null}));
+  // lo que ya va arriba del camión no necesita pasar por donde se retiró
+  const cargada=r=>minIdx>0 && r.estado==="En tránsito";
+  const asign=mias.map(r=>({r, ...(_puntosTransfArmado(a, r, ex))}));
+  // dónde se retira: lo ya cargado, donde se retiró (si está en la lista); lo demás, en lo que falta del recorrido
+  const ioDe=x=>!x.o ? -1 : cargada(x.r) ? -1 : pos(x.o, minIdx);
   // faltan paradas: primero los orígenes, y cada uno ANTES de los destinos de lo que se retira ahí
   // (así, por ejemplo, el Depósito con cosas para varias sucursales queda antes que ellas y no se repite el recorrido)
-  [...new Set(asign.filter(x=>x.o && pos(x.o)<0).map(x=>normNotif(x.o)))].forEach(k=>{
-    const xs=asign.filter(x=>x.o && normNotif(x.o)===k); if(pos(xs[0].o)>=0) return;
-    const lims=xs.map(x=>x.d?pos(x.d):-1).filter(i=>i>=0);
-    insertar(xs[0].o, 0, lims.length?Math.min(...lims):base.length);
+  [...new Set(asign.filter(x=>x.o && !cargada(x.r) && pos(x.o,minIdx)<0).map(x=>normNotif(x.o)))].forEach(k=>{
+    const xs=asign.filter(x=>x.o && !cargada(x.r) && normNotif(x.o)===k); if(pos(xs[0].o,minIdx)>=0) return;
+    const lims=xs.map(x=>x.d?pos(x.d,minIdx):-1).filter(i=>i>=0);
+    insertar(xs[0].o, minIdx, lims.length?Math.min(...lims):base.length);
   });
   // el destino tiene que quedar DESPUÉS del origen (si estaba antes, se vuelve a pasar)
   asign.forEach(x=>{
-    let io=-1;
-    if(x.o){ io=pos(x.o); if(io<0) io=insertar(x.o,0); }
-    if(x.d && pos(x.d,io+1)<0) insertar(x.d,io+1);
+    let io=ioDe(x);
+    if(x.o && !cargada(x.r) && io<0) io=insertar(x.o,minIdx);
+    const desde=Math.max(io+1, minIdx);
+    if(x.d && pos(x.d,desde)<0) insertar(x.d,desde);
   });
   base.forEach(p=>{ p.dj=[]; p.rt=[]; });
   asign.forEach(x=>{
-    let io=-1;
-    if(x.o){ io=pos(x.o); if(io>=0) base[io].rt.push(x.r); }
-    if(x.d){ const id=pos(x.d,io+1); if(id>=0) base[id].dj.push(x.r); }
+    const io=ioDe(x);
+    if(io>=0) base[io].rt.push(x.r);
+    else if(x.o && cargada(x.r)){ const iv=pos(x.o,0); if(iv>=0 && iv<minIdx) base[iv].rt.push(x.r); }   // se ve dónde se retiró
+    if(x.d){ const id=pos(x.d,Math.max(io+1,minIdx)); if(id>=0) base[id].dj.push(x.r); }
   });
   // las que no se buscaron: al final del recorrido (antes de la vuelta), una parada por dirección
   asign.forEach(x=>{ [["lo","rt"],["ld","dj"]].forEach(([k,lista])=>{ if(!x[k]) return;
@@ -12314,6 +12389,7 @@ function paradasArmado(a, mias){
     if(!p){ p={nombre:"Otra dirección", libre:true, obs:x[k], extra:true, dj:[], rt:[]}; base.push(p); }
     p[lista].push(x.r); }); });
   const vistos={}; base.forEach(p=>{ if(p.libre){ p.repetida=false; return; } const k=normNotif(p.nombre); p.repetida=!!vistos[k]; vistos[k]=true; });
+  base.minIdx=minIdx;
   return base;
 }
 // Fijar una parada agregada sola (ej. la vuelta a una sucursal) para poder moverla
@@ -12956,9 +13032,9 @@ async function quitarParadaArmado(id, i){
 function rutaQuitar(id,i){ const p=[...paradasDeArmado(armadoDe(id))]; p.splice(i,1); guardarArmadoCampos(id,{paradas:p}); }
 // Una parada nueva (sucursal o dirección buscada) se ubica sola donde menos tiempo suma al recorrido.
 // Si no hay tiempos cargados para ese lugar, va al final. Después se puede mover con ↑ ↓.
-function mejorLugarParaParada(a, p, nombre){
+function mejorLugarParaParada(a, p, nombre, desde){
   const ex=extremosDe(a); let mejor=-1, costo=Infinity;
-  for(let i=0;i<=p.length;i++){
+  for(let i=Math.max(0,desde||0);i<=p.length;i++){
     const ant=i===0?_ptoMatriz(ex.inicio):p[i-1], sig=i===p.length?_ptoMatriz(ex.fin):p[i];
     const a1=minutosEntre(ant,nombre), a2=minutosEntre(nombre,sig), a0=minutosEntre(ant,sig);
     if(a1===null||a2===null) continue;
@@ -12966,12 +13042,25 @@ function mejorLugarParaParada(a, p, nombre){
   }
   return {i:mejor, suma:mejor<0?null:Math.round(costo)};
 }
+// En curso: las paradas por las que ya pasó van primero (en el orden en que pasó); devuelve la lista y cuántas son
+function _paradasConHechas(a){
+  const p=[...paradasDeArmado(a)], lleg=llegadasDeArmado(a); if(!lleg.length) return {p, n:0, lleg};
+  const usadas=new Set(), hechas=[];
+  lleg.forEach(l=>{ const i=p.findIndex((x,j)=>!usadas.has(j) && normNotif(x)===normNotif(l.sucursal)); if(i>=0){ usadas.add(i); hechas.push(p[i]); } });
+  return {p:[...hechas, ...p.filter((x,j)=>!usadas.has(j))], n:hechas.length, lleg};
+}
+const _hmLleg = ts => { try{ return _hhmm2(new Date(ts)); }catch(e){ return ""; } };
 function rutaAgregar(id, nombre){
   nombre=String(nombre||"").trim(); if(!nombre) return;
-  const a=armadoDe(id), p=[...paradasDeArmado(a)];
-  if(p.some(x=>normNotif(x)===normNotif(nombre)) && !confirm(`${nombre} ya está en el recorrido. ¿Agregarla otra vez (vuelve a pasar)?`)) return;
-  const m=mejorLugarParaParada(a, p, nombre);
+  const a=armadoDe(id); if(!a) return;
+  const {p, n:hechas, lleg}=_paradasConHechas(a);
+  const paso=lleg.filter(l=>normNotif(l.sucursal)===normNotif(nombre)).pop();
+  const falta=p.slice(hechas).some(x=>normNotif(x)===normNotif(nombre));
+  if(paso && !falta){ if(!confirm(`🚚 ${codigoArmado(a)} ya pasó por ${nombre} (${_hmLleg(paso.ts)}).\n\n¿Agregarla igual? Va a tener que volver a pasar.`)) return; }
+  else if(falta && !confirm(`${nombre} ya está en el recorrido. ¿Agregarla otra vez (vuelve a pasar)?`)) return;
+  const m=mejorLugarParaParada(a, p, nombre, hechas);
   if(m.i<0){ p.push(nombre); toast(`📍 ${nombre} quedó al final (no hay tiempos de viaje cargados para ubicarla mejor)`); }
+  else if(m.i===hechas && hechas>0 && p.length===hechas){ p.push(nombre); toast(`📍 ${nombre} quedó como próxima parada`); }
   else{
     p.splice(m.i,0,nombre);
     const ex=extremosDe(a), antes=m.i===0?ex.inicio:p[m.i-1], despues=m.i===p.length-1?ex.fin:p[m.i+1];
@@ -13498,7 +13587,7 @@ function _renderArmarDelDia(){
       <div class="ar-par-tit ar-toggle" ${attrs||""} onclick="toggleParada('${escH(k)}')">${attrs&&attrs.includes("data-mov")?`<span class="ar-asa" title="Arrastrá para cambiar el orden">⋮⋮</span>`:""}<span class="ar-num">${num}</span> <span class="ar-nom">${titulo}</span>${extraTit||""}<span class="ar-der">${der||""}<span class="ar-flecha">${items?(abierta(k)?"▲":"▼"):""}</span></span></div>
       ${abierta(k)?items:""}</div>`;
   const paradasHtml=paradas.map((p,i)=>{
-    const dj=p.dj||deja(p.nombre), rt=p.rt||retira(p.nombre), ll=llegadaN(p.nombre,i), et=tiempo?tiempo.etas[i]:null;
+    const dj=p.dj||deja(p.nombre), rt=p.rt||retira(p.nombre), ll=p.llego?{ts:p.llego}:llegadaN(p.nombre,i), et=tiempo?tiempo.etas[i]:null;
     // descarga de esta parada: de dónde sale y, en la salida de la mañana, los bultos del pedido de hoy
     const estF=(S.flotaTiemposEstimados||[]).find(x=>normNotif(x.recorrido)===normNotif(a.recorrido) && normNotif(x.sucursal)===normNotif(p.nombre));
     const desc = et ? `<div class="ar-desc-det">📦 ${et.descarga} min de descarga · ${!tiempo.manana?"sin pedido diario":estF?`Flota: ${Math.round((+estF.tiempo_est_seg||0)/60)} min${+estF.bultos_ref?` para ${+estF.bultos_ref} bultos`:""}`:"sin dato en Flota: promedio"}
@@ -13513,7 +13602,7 @@ function _renderArmarDelDia(){
     const buscar = editable && p.libre ? `<button class="btn btn-teal btn-sm" onclick="event.stopPropagation();buscarDireccionDeParada('${A}',${i})">📍 Buscar</button>` : "";
     // arrastre suave (mouse o dedo desde el ⋮⋮): las otras tarjetas se abren donde va a caer
     const attrs = puedeMover ? `data-mov="1" onpointerdown="iniciarArrastreParada(event,'${A}',${i})"` : "";
-    const der = `${ll?`<span class="ar-ll">✓ llegó ${hm(ll.ts)}</span>`:(et&&et.hora?`<span class="ar-eta" title="Llegada estimada">≈ ${et.hora}</span>`:"")}${et&&!p.libre?`<span class="ar-desc-min" title="Descarga estimada">${et.descarga} min</span>`:""}${buscar}${quitar}`;
+    const der = `${ll?`<span class="ar-ll">✓ ya pasó ${hm(ll.ts)}</span>`:enCurso?`<span class="ar-falta">falta</span>${et&&et.hora?`<span class="ar-eta" title="Llegada estimada">≈ ${et.hora}</span>`:""}`:(et&&et.hora?`<span class="ar-eta" title="Llegada estimada">≈ ${et.hora}</span>`:"")}${et&&!p.libre?`<span class="ar-desc-min" title="Descarga estimada">${et.descarga} min</span>`:""}${buscar}${quitar}`;
     return bloque(p.nombre+"#"+i, p.libre?`📍 ${escH(p.obs||"Otra dirección")} <span class="ar-tag">sin buscar</span>`:escH(p.nombre), i+1, det,
       `${p.repetida?`<span class="ar-tag" title="Se vuelve a pasar por acá por: ${escH([...(p.dj||[]),...(p.rt||[])].map(x=>`${x.id} (${origenLabel(x)} → ${x.destino})`).join(", "))}">🔁 vuelve a pasar</span>`:""}${p.extra&&!p.repetida?`<span class="ar-tag">➕ agregada</span>`:""}${chips(dj,rt)}`,
       `${ll?"ok":""} ${p.extra?"extra":""}`, attrs, der, `data-par-i="${i}"`);
@@ -13569,6 +13658,9 @@ function _renderArmarDelDia(){
         ${tiempo.falta?`<div class="ar-falta">Falta el tiempo entre ${escH(tiempo.falta[0]==="FABRICA"?"Fábrica":tiempo.falta[0])} y ${escH(tiempo.falta[1]==="FABRICA"?"Fábrica":tiempo.falta[1])}: el total puede ser mayor.</div>`:""}
         <div class="ar-t-sub">Es solo una estimación para probar: la hora de salida no se guarda.</div></div>`:""}
       ${a.estado==="PREPARADO"?`<p class="ar-ayuda">✅ Ya está preparado: el repartidor lo ve al escanear el QR de ${escH(extremosDe(a).inicio)}.</p>`:""}
+      ${enCurso?(()=>{ const ps=paradas.filter(p=>!p.libre), hechas=ps.filter(p=>p.llego), faltan=ps.filter(p=>!p.llego);
+        return `<div class="ar-avance"><div><span class="ar-avance-t">✓ Ya pasó por</span> ${hechas.length?hechas.map(p=>`<strong>${escH(p.nombre)}</strong> <span class="mono">${hm(p.llego)}</span>`).join(" · "):"<em>todavía por ninguna</em>"}</div>
+          <div><span class="ar-avance-t">⏳ Falta</span> ${faltan.length?faltan.map(p=>`<strong>${escH(p.nombre)}</strong>`).join(" → "):"<em>nada: está volviendo</em>"}</div></div>`; })():""}
       ${enCurso?`<p class="ar-ayuda">🚛 Salió de ${escH(extremosDe(a).inicio)}: ${pasoFab?"lo que sale de Fábrica ya no se puede tocar (🔒)":"todavía no pasó por Fábrica, así que le podés sumar lo que sale de Fábrica"}. Podés sumarle retiros en sucursales; se le avisa al repartidor. Se cierra al volver o solo a las ${HORAS_CIERRE_AUTO} horas.</p>`:""}
       ${mapaArmadoHtml(a)}
       ${enFab.length?bloque("__fab",`Sale de ${escH(extremosDe(a).inicio)}`,_esBaseDe("Fábrica",extremosDe(a).inicio)?"🏭":"🏬",enFab.map(filaMia).join(""),`<span class="ar-cnt rt">📥 ${enFab.length}</span>`):""}
