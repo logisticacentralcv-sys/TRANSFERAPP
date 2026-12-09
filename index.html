@@ -1227,6 +1227,11 @@ tr[onclick]:active td{background:var(--s3)}
 
 
 .dir-g-wrap{margin-top:12px}
+.dir-g-fila{display:flex;gap:6px;align-items:stretch}.dir-g-fila .dir-g{flex:1;min-width:0}
+.dir-g-ed{flex:none;width:42px;background:var(--s2);border:1px solid var(--border2);border-radius:10px;cursor:pointer;font-size:15px}
+.dir-g-ed:hover{border-color:var(--blue)}
+.dir-exist{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.dir-lejos{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;color:var(--muted)}
 .dir-g-lista{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:220px;overflow:auto}
 .dir-g{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;background:var(--s2);border:1px solid var(--border2);border-radius:10px;padding:8px 10px;color:var(--text);font-family:var(--font);cursor:pointer}
 .dir-g:hover{border-color:var(--teal)}.dir-g strong{font-size:13.5px}.dir-g span{font-size:12px;color:var(--muted)}
@@ -1628,7 +1633,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261208-0629";
+const APP_VERSION = "20261209-0733";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -8432,19 +8437,31 @@ async function quitarDestinoAdmin(n){
   if(error){ toast("⚠️ No se pudo sacar","warn"); return; }
   S.destinos=(S.destinos||[]).filter(x=>x!==n); toast(`"${n}" ya no aparece como destino`); render();
 }
-async function agregarDireccionHabitualAdmin(){
-  const nombre=($("adm-dir-nombre")?.value||"").trim(), direccion=($("adm-dir-calle")?.value||"").trim();
-  if(!nombre||!direccion){ S.admDirMsg="Escribí un nombre corto y la dirección."; render(); return; }
-  S.admDirMsg="Buscando la dirección y calculando los tiempos…"; render();
+async function agregarDireccionHabitualAdmin(opts){
+  opts=opts||{};
+  const nombre=(S.admDirEditando||$("adm-dir-nombre")?.value||"").trim(), direccion=($("adm-dir-calle")?.value||"").trim();
+  S.admDirNombre=nombre; S.admDirCalle=direccion;
+  if(!nombre||!direccion){ S.admDirMsg=escH("Escribí un nombre corto y la dirección."); render(); return; }
+  const reemplazar=!!opts.reemplazar || !!S.admDirEditando;
+  S.admDirMsg=`<span class="spinner"></span> ${reemplazar?"Corrigiendo":"Buscando"} la dirección y calculando los tiempos…`; render();
   try{
-    const res=await fetch("/api/agregar-punto-matriz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre,direccion})});
-    const j=await res.json().catch(()=>({}));
-    if(!res.ok||j.error) throw new Error(j.error||"No se encontró");
-    S.flotaDirecciones=[...(S.flotaDirecciones||[]).filter(x=>x.nombre!==(j.punto||nombre)), {nombre:j.punto||nombre, direccion:j.encontrada||direccion, es_original:false}];
-    S.admDirMsg=`✅ "${j.punto||nombre}" agregada: ${j.encontrada||direccion}`;
-  }catch(e){ S.admDirMsg="⚠️ "+e.message; }
+    const j=await pedirPuntoMatriz({nombre, direccion, reemplazar, aceptarLejos:!!opts.aceptarLejos});
+    S.admDirMsg=`✅ ${escH(`"${j.punto||nombre}" ${j.corregido?"corregida":j.reutilizado?"ya estaba":"agregada"}: ${j.encontrada||direccion}`)}`;
+    S.admDirEditando=null; S.admDirNombre=""; S.admDirCalle="";
+  }catch(e){
+    if(e.lejos) S.admDirMsg=`<span style="color:#fcd34d">${escH(e.message)}</span>${_btnLejos(`agregarDireccionHabitualAdmin({aceptarLejos:true, reemplazar:${reemplazar}})`)}`;
+    else if(e.existente && !e.existente.es_original) S.admDirMsg=`⚠️ ${escH(e.message)} <button type="button" class="btn btn-ghost btn-sm" onclick="agregarDireccionHabitualAdmin({reemplazar:true})">✏️ Corregirla con la dirección nueva</button>`;
+    else S.admDirMsg="⚠️ "+escH(e.message);
+  }
   render();
 }
+function editarDireccionHabitualAdmin(nombre){
+  const d=_dirsGuardadas().find(x=>x.nombre===nombre); if(!d) return;
+  S.admDirEditando=d.nombre; S.admDirNombre=d.nombre; S.admDirCalle=d.direccion||"";
+  S.admDirMsg=`✏️ Corrigiendo <strong>${escH(d.nombre)}</strong>: cambiá la dirección y tocá «Guardar». Se corrige para todo lo que va a ese lugar.`;
+  render(); setTimeout(()=>{ const c=$("adm-dir-calle"); if(c){ c.focus(); c.select(); } },60);
+}
+function cancelarEdicionDirAdmin(){ S.admDirEditando=null; S.admDirNombre=""; S.admDirCalle=""; S.admDirMsg=""; render(); }
 async function quitarDireccionHabitualAdmin(n){
   if(!confirm(`¿Quitar la dirección "${n}"?\n\nDeja de aparecer para elegir; lo ya cargado no cambia.`)) return;
   await sb.from("flota_matriz_tiempos").delete().eq("origen",n);
@@ -8463,9 +8480,9 @@ function renderCardDestinosAdmin(){
     <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="adm-dest-nuevo" class="inp" style="flex:1;min-width:180px" placeholder="Nuevo destino (ej: Depósito)"/><button class="btn btn-teal btn-sm" onclick="agregarDestinoAdmin()">+ Agregar destino</button></div>
     <div style="font-weight:700;font-size:14px;margin-top:18px">📦 Direcciones habituales de retiro</div>
     <p style="font-size:13px;color:var(--muted);margin:4px 0 10px">Proveedores, services, etc. Aparecen como <strong>origen</strong> al cargar una transferencia (es un retiro) y se ubican solas en el recorrido.</p>
-    <div class="adm-chips">${_dirsGuardadas().map(d=>`<span class="adm-chip" title="${escH(d.direccion||"")}">📍 ${escH(d.nombre)}<small>${escH(d.direccion||"")}</small><button title="Quitar" onclick="quitarDireccionHabitualAdmin(decodeURIComponent('${encodeURIComponent(d.nombre)}'))">✕</button></span>`).join("")||`<span class="ar-sub">Todavía no hay direcciones cargadas.</span>`}</div>
-    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="adm-dir-nombre" class="inp" style="flex:1;min-width:150px" placeholder="Nombre corto (ej: Service Balanzas)"/><input id="adm-dir-calle" class="inp" style="flex:2;min-width:200px" placeholder="Dirección (ej: Av. Colón 1234, Mar del Plata)"/><button class="btn btn-teal btn-sm" onclick="agregarDireccionHabitualAdmin()">📍 Buscar y agregar</button></div>
-    ${S.admDirMsg?`<div style="font-size:12.5px;margin-top:6px">${escH(S.admDirMsg)}</div>`:""}
+    <div class="adm-chips">${_dirsGuardadas().map(d=>`<span class="adm-chip" title="${escH(d.direccion||"")}">📍 ${escH(d.nombre)}<small>${escH(d.direccion||"")}</small><button title="Corregir la dirección" onclick="editarDireccionHabitualAdmin(decodeURIComponent('${encodeURIComponent(d.nombre)}'))">✏️</button><button title="Quitar" onclick="quitarDireccionHabitualAdmin(decodeURIComponent('${encodeURIComponent(d.nombre)}'))">✕</button></span>`).join("")||`<span class="ar-sub">Todavía no hay direcciones cargadas.</span>`}</div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input id="adm-dir-nombre" class="inp" style="flex:1;min-width:150px" placeholder="Nombre corto (ej: Service Balanzas)" value="${escH(S.admDirNombre||"")}" oninput="S.admDirNombre=this.value" ${S.admDirEditando?"disabled":""}/><input id="adm-dir-calle" class="inp" style="flex:2;min-width:200px" placeholder="Dirección (ej: Av. Colón 1234, Mar del Plata)" value="${escH(S.admDirCalle||"")}" oninput="S.admDirCalle=this.value"/>${S.admDirEditando?`<button class="btn btn-ghost btn-sm" onclick="cancelarEdicionDirAdmin()">Cancelar</button>`:""}<button class="btn btn-teal btn-sm" onclick="agregarDireccionHabitualAdmin()">${S.admDirEditando?"✏️ Guardar":"📍 Buscar y agregar"}</button></div>
+    ${S.admDirMsg?`<div style="font-size:12.5px;margin-top:6px">${S.admDirMsg}</div>`:""}
   </div>`;
 }
 // ═══ WhatsApp a las sucursales (automático, con la plataforma oficial de Meta) ═══
@@ -10154,7 +10171,7 @@ const fabricaEsParada = a => !!a && !_esBaseDe("Fábrica", extremosDe(a).fin) &&
 function nombresRecorridosConHoja(){
   return [...new Set((S.flotaTiemposViaje||[]).map(t=>t.recorrido))];
 }
-async function agregarDireccionNueva(){
+async function agregarDireccionNueva(aceptarLejos){
   const editando = S.armarRecorridoForm.editandoDireccion;
   const nombre = editando || ($("ar-nueva-direccion-nombre")?.value||"").trim();
   const direccion = ($("ar-nueva-direccion-calle")?.value||"").trim();
@@ -10169,11 +10186,18 @@ async function agregarDireccionNueva(){
   try{
     const resp = await fetch("/api/agregar-punto-matriz", {
       method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({nombre, direccion, reemplazar: !!editando}),
+      body: JSON.stringify({nombre, direccion, reemplazar: !!editando, aceptarLejos: !!aceptarLejos}),
     });
     const texto = await resp.text();
     let j; try{ j = JSON.parse(texto); }catch(e){ throw new Error("Respuesta inesperada del servidor"); }
+    if(j && j.lejos){
+      S.dirMsg = `<div style="color:#fcd34d;font-size:12.5px;margin-top:8px">⚠️ ${escH(`Google la ubicó en «${j.encontrada}», a ${j.km} km de Mar del Plata.`)}${_btnLejos(S.modal && S.dirNueva ? "agregarDireccionYParada(true)" : "agregarDireccionNueva(true)")}</div>`;
+      if(msgEl) msgEl.innerHTML = S.dirMsg;
+      if(btn){ btn.disabled = false; btn.innerHTML = "📍 Calcular y agregar"; }
+      return;
+    }
     if(!resp.ok || j.error) throw new Error(j.error||"error desconocido");
+    if(S.coordsMapa && j.lat!=null && j.lon!=null) S.coordsMapa={...S.coordsMapa, [_claveMapa(j.punto||nombre)]:{lat:+j.lat, lon:+j.lon}};
     toast(j.reutilizado?`✅ "${j.punto}" ya estaba cargado: se usa ese`:`✅ "${nombre}" ${editando?"actualizado":"agregado"} — ${j.filas} tramos calculados`);
     S.dirMsg = j.encontrada ? `<div style="color:#86efac;font-size:12.5px;margin-top:8px">✅ Encontrada: ${escH(j.encontrada)}</div>` : "";
     S.armarRecorridoForm.editandoDireccion = null;
@@ -12565,27 +12589,56 @@ function guiaSiguienteHtml(){
     ${avisoParada(sig,g.a)}</div>`;
 }
 // ── Al cargar una transferencia a "Otra dirección": buscarla en el momento (Google Maps, igual que Logística) ──
-async function buscarDireccionNuevaSol(){
+async function buscarDireccionNuevaSol(opts){
+  opts=opts||{};
   const nombre=($("ns-dir-nombre")?.value||"").trim(), direccion=($("ns-dir-calle")?.value||"").trim(), msg=$("ns-dir-msg");
-  if(!nombre||!direccion){ S.nsDirMsg=`<span style="color:#fca5a5">Escribí un nombre corto y la dirección.</span>`; if(msg) msg.innerHTML=S.nsDirMsg; return; }
-  S.nsDirMsg=`<span class="spinner"></span> Buscando la dirección y calculando los tiempos…`; if(msg) msg.innerHTML=S.nsDirMsg;
+  const pon=html=>{ S.nsDirMsg=html; const m=$("ns-dir-msg"); if(m) m.innerHTML=html; };
+  if(!nombre||!direccion){ pon(`<span style="color:#fca5a5">Escribí un nombre corto y la dirección.</span>`); return; }
+  // Es una corrección si: tocó «Corregir», eligió ✏️ en esa, o la buscó recién en este formulario (y le cambió la dirección)
+  const mismo=n=>!!n && normNotif(n)===normNotif(nombre);
+  const reemplazar=!!opts.reemplazar || mismo(S.nsDirEditando) || (!!S.nsDireccion?.creada && mismo(S.nsDireccion.nombre));
+  pon(`<span class="spinner"></span> ${reemplazar?"Corrigiendo la dirección":"Buscando la dirección"} y calculando los tiempos…`);
+  const antes=S.nsDireccion;
   try{
-    const res=await fetch("/api/agregar-punto-matriz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nombre,direccion})});
-    const j=await res.json().catch(()=>({}));
-    if(!res.ok || j.error){ const er=new Error(j.error||"No se encontró"); er.existente=j.existente; throw er; }
+    const j=await pedirPuntoMatriz({nombre, direccion, reemplazar, aceptarLejos:!!opts.aceptarLejos});
     const nom=j.punto||nombre, encontrada=j.encontrada||direccion;
-    S.nsDireccion={nombre:nom, direccion:encontrada};
-    const obs=$("f-obs"); if(obs && !obs.value.trim()) obs.value=encontrada;
-    S.nsDirMsg=`✅ Encontrada: <strong>${escH(encontrada)}</strong><br><span style="color:var(--muted)">Se carga como «${escH(nom)}». Si no es esa, corregí la dirección y buscá de nuevo.</span>`; if(msg) msg.innerHTML=`✅ Encontrada: <strong>${escH(encontrada)}</strong><br><span style="color:var(--muted)">Se carga como «${escH(nom)}». Si no es esa, corregí la dirección y buscá de nuevo.</span>`;
+    S.nsDireccion={nombre:nom, direccion:encontrada, creada:!j.reutilizado || !!antes?.creada};
+    // Observaciones: si estaba vacía o tenía la dirección anterior (la equivocada), va la nueva
+    const obs=$("f-obs"); if(obs && (!obs.value.trim() || (antes && obs.value.trim()===String(antes.direccion||"").trim()))) obs.value=encontrada;
+    S.nsDirEditando=null;
+    pon(`✅ ${j.corregido?"Corregida":"Encontrada"}: <strong>${escH(encontrada)}</strong><br><span style="color:var(--muted)">Se carga como «${escH(nom)}». Si no es esa, corregí la dirección y tocá Buscar de nuevo${j.corregido?" (se corrige para todo lo que va a ese lugar)":""}.</span>`);
+    const g=$("ns-dir-g"); if(g) g.innerHTML=listaDirsGuardadasHtml("","usarDireccionGuardadaNuevaSol","editarDireccionGuardadaNuevaSol");
   }catch(e){
-    S.nsDireccion=null;
+    if(!e.lejos) S.nsDireccion=antes && mismo(antes.nombre) ? antes : null;
+    if(e.lejos){
+      pon(`<span style="color:#fcd34d">${escH(e.message)}</span>${_btnLejos(`buscarDireccionNuevaSol({aceptarLejos:true, reemplazar:${reemplazar}})`)}`);
+      return;
+    }
+    const ex=e.existente;
+    if(ex && !(S.flotaDirecciones||[]).some(x=>x.nombre===ex.nombre)) S.flotaDirecciones=[...(S.flotaDirecciones||[]), {...ex, es_original:!!ex.es_original}];
+    if(ex && !ex.es_original){
+      pon(`<span style="color:#fca5a5">«${escH(ex.nombre)}» ya está cargado con otra dirección: <strong>${escH(ex.direccion||"")}</strong>.</span>
+        <div class="dir-exist">
+          <button type="button" class="btn btn-teal btn-sm" onclick="buscarDireccionNuevaSol({reemplazar:true})">✏️ Corregirlo con la dirección nueva</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="usarDireccionGuardadaNuevaSol(decodeURIComponent('${encodeURIComponent(ex.nombre)}'))">Usar la que ya estaba</button>
+        </div><span style="color:var(--muted)">O ponele otro nombre corto si es otro lugar.</span>`);
+      return;
+    }
     // el motivo concreto si es de la dirección; si es un error técnico, solo Logística/Admin lo ven completo
-    const claro=/Google no encontró|Ya existe|No se pudo ubicar/.test(e.message||"");
-    if(e.existente && !(S.flotaDirecciones||[]).some(x=>x.nombre===e.existente.nombre)) S.flotaDirecciones=[...(S.flotaDirecciones||[]), {...e.existente, es_original:false}];
-    S.nsDirMsg=`<span style="color:#fca5a5">${escH(claro||_esStaff()?e.message:"No se pudo buscar ahora.")}</span>${e.existente?` <button type="button" class="btn btn-ghost btn-sm" onclick="usarDireccionGuardadaNuevaSol(decodeURIComponent('${encodeURIComponent(e.existente.nombre)}'))">Usar «${escH(e.existente.nombre)}»</button>`:` <span style="color:#fca5a5">Si no, cargala igual con la dirección en Observaciones.</span>`}`;
-    if(msg) msg.innerHTML=S.nsDirMsg;
+    const claro=/Google no encontró|Ya existe|No se pudo ubicar|lugar fijo/.test(e.message||"");
+    pon(`<span style="color:#fca5a5">${escH(claro||_esStaff()?e.message:"No se pudo buscar ahora.")}</span>`);
   }
 }
+// ✏️ en una dirección ya cargada: se pasa al buscador para corregirla
+function editarDireccionGuardadaNuevaSol(nombre){
+  const d=_dirsGuardadas().find(x=>x.nombre===nombre); if(!d) return;
+  S.nsDirNombre=d.nombre; S.nsDirCalle=d.direccion||""; S.nsDirEditando=d.nombre;
+  const n=$("ns-dir-nombre"), c=$("ns-dir-calle"); if(n) n.value=d.nombre; if(c) c.value=d.direccion||"";
+  S.nsDirMsg=`✏️ Corrigiendo <strong>${escH(d.nombre)}</strong>: cambiá la dirección y tocá «Corregir». Se corrige para todo lo que va a ese lugar. <button type="button" class="btn btn-ghost btn-sm" onclick="cancelarEdicionDirNuevaSol()">Cancelar</button>`;
+  render();
+  setTimeout(()=>{ const c=$("ns-dir-calle"); if(c){ c.focus(); c.select(); } },60);
+}
+function cancelarEdicionDirNuevaSol(){ S.nsDirEditando=null; S.nsDirMsg=""; render(); }
 // ═══════════════════════════════════════════════════════════════════
 //  PANEL DEL REPARTIDOR — simple: siguiente destino arriba (recorrido completo contraído),
 //  lo que tiene que tomar, y lo que lleva. Sin filtros ni pestañas.
@@ -12945,6 +12998,20 @@ function buscarDireccionDeParada(armadoId, i){
   const p=paradasArmado(a, transfDelArmado(a))[i]; if(!p || !p.libre) return;
   abrirDireccionNueva(armadoId, null, p.obs||"", {dj:(p.dj||[]).map(r=>r.id), rt:(p.rt||[]).map(r=>r.id)});
 }
+// ═══ Buscar / corregir un lugar (Google + tiempos de viaje). Lanza un error con .lejos o .existente ═══
+async function pedirPuntoMatriz(body){
+  const res=await fetch("/api/agregar-punto-matriz",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await res.json().catch(()=>({}));
+  if(j && j.lejos){ const er=new Error(`Google la ubicó en «${j.encontrada}», a ${j.km} km de Mar del Plata.`); er.lejos=j; throw er; }
+  if(!res.ok || !j || j.error){ const er=new Error((j&&j.error)||"No se encontró"); er.existente=j&&j.existente; throw er; }
+  const nom=j.punto||body.nombre;
+  if(!j.reutilizado){
+    S.flotaDirecciones=[...(S.flotaDirecciones||[]).filter(x=>normNotif(x.nombre)!==normNotif(nom)), {nombre:nom, direccion:j.direccion||body.direccion, es_original:false}];
+    if(S.coordsMapa && j.lat!=null && j.lon!=null) S.coordsMapa={...S.coordsMapa, [_claveMapa(nom)]:{lat:+j.lat, lon:+j.lon}};
+  }
+  return j;
+}
+const _btnLejos = (onclick) => `<div class="dir-lejos"><span>⚠️ Si no es esa, agregá la localidad (ej: «…, Mar del Plata») y buscá de nuevo.</span><button type="button" class="btn btn-ghost btn-sm" onclick="${onclick}">Sí, es esa</button></div>`;
 // ═══ Direcciones ya cargadas: elegir una en lugar de volver a buscarla ═══
 const _dirsGuardadas = () => (S.flotaDirecciones||[]).filter(d=>d && !d.es_original);
 async function cargarDireccionesGuardadas(){
@@ -12952,14 +13019,16 @@ async function cargarDireccionesGuardadas(){
   try{ const { data } = await sb.from("flota_direcciones").select("nombre,direccion,es_original"); if(data) S.flotaDirecciones=data; }catch(e){}
   S._dirsCargando=false;
 }
-function listaDirsGuardadasHtml(filtro, accion){
+function listaDirsGuardadasHtml(filtro, accion, editar){
   const q=normNotif(filtro||"");
   const ds=_dirsGuardadas().filter(d=>!q || normNotif(d.nombre).includes(q) || normNotif(d.direccion||"").includes(q)).slice(0,8);
   if(!_dirsGuardadas().length) return `<p class="ar-sub" style="margin:4px 0">Todavía no hay direcciones cargadas.</p>`;
-  return ds.length ? ds.map(d=>`<button type="button" class="dir-g" onclick="${accion}(decodeURIComponent('${encodeURIComponent(d.nombre)}'))"><strong>${escH(d.nombre)}</strong><span>${escH(d.direccion||"")}</span></button>`).join("")
+  return ds.length ? ds.map(d=>{ const n=encodeURIComponent(d.nombre);
+      const b=`<button type="button" class="dir-g" onclick="${accion}(decodeURIComponent('${n}'))"><strong>${escH(d.nombre)}</strong><span>${escH(d.direccion||"")}</span></button>`;
+      return editar ? `<div class="dir-g-fila">${b}<button type="button" class="dir-g-ed" title="Corregir la dirección" onclick="${editar}(decodeURIComponent('${n}'))">✏️</button></div>` : b; }).join("")
                    : `<p class="ar-sub" style="margin:4px 0">No hay coincidencias.</p>`;
 }
-function filtrarDirsGuardadas(id, filtro, accion){ const el=$(id); if(el) el.innerHTML=listaDirsGuardadasHtml(filtro, accion); }
+function filtrarDirsGuardadas(id, filtro, accion, editar){ const el=$(id); if(el) el.innerHTML=listaDirsGuardadasHtml(filtro, accion, editar); }
 // En el armado: usar la ya cargada (parada + transferencias atadas a ella)
 async function _aplicarDireccionEnRecorrido(nombre){
   const d=S.dirNueva; if(!d) return;
@@ -12997,10 +13066,10 @@ function renderDirNuevaModal(){
     <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
       <button class="btn btn-teal btn-md" id="ar-btn-agregar-direccion" onclick="agregarDireccionYParada()">📍 Buscar y agregar</button></div>`;
 }
-async function agregarDireccionYParada(){
+async function agregarDireccionYParada(aceptarLejos){
   const d=S.dirNueva; if(!d) return;
   const nombre=($("ar-nueva-direccion-nombre")?.value||"").trim();
-  await agregarDireccionNueva();
+  await agregarDireccionNueva(aceptarLejos);
   if(!(S.flotaDirecciones||[]).some(x=>normNotif(x.nombre)===normNotif(nombre))) return;   // el error ya se muestra en la ventana
   return _aplicarDireccionEnRecorrido(nombre);
   // (lo de abajo quedó en _aplicarDireccionEnRecorrido)
@@ -14488,12 +14557,12 @@ function renderFormNueva(){
       <div class="nf-dir-fila">
         <input id="ns-dir-nombre" class="inp" placeholder="Nombre corto (ej: Service balanzas)" value="${escH(S.nsDirNombre||"")}" oninput="S.nsDirNombre=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation()}"/>
         <input id="ns-dir-calle" class="inp" placeholder="Dirección (ej: Av. Colón 1234, Mar del Plata)" value="${escH(S.nsDirCalle||"")}" oninput="S.nsDirCalle=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();buscarDireccionNuevaSol()}"/>
-        <button type="button" class="btn btn-teal btn-sm" onclick="buscarDireccionNuevaSol()">📍 Buscar</button>
+        <button type="button" class="btn btn-teal btn-sm" onclick="buscarDireccionNuevaSol()">${S.nsDirEditando?"✏️ Corregir":"📍 Buscar"}</button>
       </div>
       <div id="ns-dir-msg" style="font-size:12.5px;margin-top:6px">${S.nsDirMsg||""}</div>
       <div class="dir-g-wrap"><div class="ar-mini">O elegí una que ya está cargada</div>
-        <input class="inp" placeholder="🔎 Buscar entre las cargadas" oninput="filtrarDirsGuardadas('ns-dir-g',this.value,'usarDireccionGuardadaNuevaSol')"/>
-        <div id="ns-dir-g" class="dir-g-lista">${listaDirsGuardadasHtml("","usarDireccionGuardadaNuevaSol")}</div></div>
+        <input class="inp" placeholder="🔎 Buscar entre las cargadas" oninput="filtrarDirsGuardadas('ns-dir-g',this.value,'usarDireccionGuardadaNuevaSol','editarDireccionGuardadaNuevaSol')"/>
+        <div id="ns-dir-g" class="dir-g-lista">${listaDirsGuardadasHtml("","usarDireccionGuardadaNuevaSol","editarDireccionGuardadaNuevaSol")}</div></div>
     </div>
   </div>
   <div class="nf-sec">
@@ -16336,7 +16405,7 @@ function closeModal(){
 }
 function handleBg(e){ if(e.target.id==="modal-bg") closeModal(); }
 function openModal(m){
-  if(m==="nuevaSol"){ S.nf=null; S.formErr={}; S.nsRetiro=false; S.nsOtraDir=false; S.nsDireccion=null; S.nsDirNombre=""; S.nsDirCalle=""; S.nsDirMsg=""; }   // formulario nuevo, sin lo de la vez anterior
+  if(m==="nuevaSol"){ S.nf=null; S.formErr={}; S.nsRetiro=false; S.nsOtraDir=false; S.nsDireccion=null; S.nsDirNombre=""; S.nsDirCalle=""; S.nsDirMsg=""; S.nsDirEditando=null; }   // formulario nuevo, sin lo de la vez anterior
   if(arguments[0]==="nuevaSol" && !puede("nuevaTransferencia")){ avisoSinPermiso(); return; } S.modal=m; S.formErr={}; S.form=emptyForm(); render(); }
 function openDetalle(id){
   if(S.histSol) delete S.histSol[id];   // historial fresco
@@ -19089,7 +19158,7 @@ async function submitNueva(){
   let origenElegido = ($("f-origen")?.value||"").trim();
   // si buscaron la dirección, se carga con ese nombre (así tiene tiempos y se ubica en el recorrido)
   if(S.nsDireccion){ if(destino==="Otra dirección") destino=S.nsDireccion.nombre; else if(origenElegido==="Otra dirección") origenElegido=S.nsDireccion.nombre; S.nsDireccion=null; }
-  S.nsDirNombre=""; S.nsDirCalle=""; S.nsDirMsg=""; S.nsOtraDir=false;
+  S.nsDirNombre=""; S.nsDirCalle=""; S.nsDirMsg=""; S.nsOtraDir=false; S.nsDirEditando=null;
   const archivoElegido = $("f-adjunto")?.files?.[0] || null;
   const esPlanSubmit  = S.user.rol==="planificacion";
   const esLogSubmit   = S.user.rol==="logistica";

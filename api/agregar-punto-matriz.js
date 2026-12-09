@@ -5,9 +5,14 @@
 //  nombre) — así el cálculo es preciso incluso para nombres como
 //  "Fábrica", que no son una dirección real por sí solos.
 //
-//  Con { reemplazar: true } en el pedido, primero borra lo que
-//  hubiera de ese mismo nombre (matriz + dirección guardada) antes
-//  de recalcular — se usa para "editar" un punto ya cargado.
+//  Con { reemplazar: true } en el pedido se corrige un lugar ya
+//  cargado (mismo nombre): se vuelve a ubicar y a calcular, y recién
+//  ahí se reemplaza lo guardado (si la búsqueda falla, queda como
+//  estaba). Las sucursales y Fábrica (es_original) no se tocan.
+//
+//  Si Google la ubica lejos de Mar del Plata (más de 100 km) NO se
+//  guarda: responde { lejos: true, encontrada, km } para que la persona
+//  confirme ({ aceptarLejos: true }) o corrija la dirección.
 //
 //  Necesita esta variable de entorno en Vercel:
 //    GOOGLE_MAPS_API_KEY
@@ -17,6 +22,12 @@ const ws = require("ws");
 
 const SUPABASE_URL = "https://lrwwpulunfcavmvmwotd.supabase.co";
 const SUPABASE_KEY = "sb_publishable_SrUcYrDVBIOvZgF-DSPcyg_qV0LXEDQ";
+
+function kmEntre(lat1, lon1, lat2, lon2) {
+  const r = (x) => (x * Math.PI) / 180, dLat = r(lat2 - lat1), dLon = r(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
@@ -31,7 +42,10 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { nombre, direccion, reemplazar } = req.body || {};
+    const body = req.body || {};
+    const direccion = String(body.direccion || "").trim();
+    const reemplazar = !!body.reemplazar, aceptarLejos = !!body.aceptarLejos;
+    let nombre = String(body.nombre || "").trim();
     if (!nombre || !direccion) {
       res.status(400).json({ error: "Faltan nombre y/o dirección." });
       return;
@@ -40,7 +54,7 @@ module.exports = async (req, res) => {
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { transport: ws } });
 
     // Direcciones reales ya guardadas (fábrica + sucursales + agregados a mano)
-    const { data: direccionesExistentes, error: errLeer } = await supabase.from("flota_direcciones").select("nombre,direccion");
+    const { data: direccionesExistentes, error: errLeer } = await supabase.from("flota_direcciones").select("nombre,direccion,es_original");
     if (errLeer) throw errLeer;
 
     const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
@@ -51,12 +65,15 @@ module.exports = async (req, res) => {
         res.status(200).json({ ok: true, reutilizado: true, punto: existente.nombre, encontrada: existente.direccion });
         return;
       }
-      res.status(400).json({ error: `Ya existe un lugar llamado "${existente.nombre}" con otra dirección (${existente.direccion}). Usá otro nombre corto, o elegilo de los ya cargados.`, existente: { nombre: existente.nombre, direccion: existente.direccion } });
+      res.status(400).json({ error: `Ya existe un lugar llamado "${existente.nombre}" con otra dirección (${existente.direccion}).`, existente: { nombre: existente.nombre, direccion: existente.direccion, es_original: !!existente.es_original } });
       return;
     }
-
-    if (reemplazar) {
-      await supabase.from("flota_direcciones").delete().eq("nombre", nombre);
+    if (existente && reemplazar) {
+      if (existente.es_original) {
+        res.status(400).json({ error: `"${existente.nombre}" es un lugar fijo (sucursal o Fábrica): su dirección no se cambia desde acá.` });
+        return;
+      }
+      nombre = existente.nombre;   // se corrige el mismo lugar, con su nombre de siempre
     }
 
     // Sin repetidos (el mismo lugar cargado dos veces daba "duplicate key")
@@ -86,6 +103,13 @@ module.exports = async (req, res) => {
     const encontrada = geoData.results[0].formatted_address || direccion;
     const loc = geoData.results[0].geometry.location; // {lat, lng}
     const nuevoOrigen = `${loc.lat},${loc.lng}`;
+
+    // ¿Quedó lejos de Mar del Plata? (ej: una calle igual en Buenos Aires) → no se guarda sin confirmar
+    const km = kmEntre(loc.lat, loc.lng, -38.0055, -57.5426);
+    if (km > 100 && !aceptarLejos) {
+      res.status(200).json({ ok: false, lejos: true, encontrada, km: Math.round(km), punto: nombre });
+      return;
+    }
 
     // Distance Matrix con las DIRECCIONES REALES de los puntos existentes, DE A 25
     // (Google acepta hasta 25 lugares por consulta; con más, fallaba siempre)
@@ -132,7 +156,7 @@ module.exports = async (req, res) => {
     });
     if (errDireccion) throw errDireccion;
 
-    res.status(200).json({ ok: true, filas: filasNuevas.length, punto: nombre, encontrada });
+    res.status(200).json({ ok: true, filas: filasNuevas.length, punto: nombre, encontrada, direccion, lat: loc.lat, lon: loc.lng, corregido: !!(existente && reemplazar) });
   } catch (e) {
     console.error("agregar-punto-matriz error:", e);
     res.status(500).json({ error: e.message || String(e) });
