@@ -1633,7 +1633,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261209-0733";
+const APP_VERSION = "20261209-0745";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -12160,13 +12160,21 @@ const saleDeFabrica = r => (esOrigenFabrica(r) && !_esDeposito(origenLabel(r))) 
 // ¿En este viaje termina en Fábrica? (va a Fábrica o a Tesorería, o pasa por Fábrica y todavía no llegó)
 const terminaEnFabrica = r => bolsinAFabrica(r) || _esLugarFabrica(r.destino) || (_pasaPorFab(r) && !pasaPorDeposito(r) && !r.fabricaAt && r.estado!=="En fábrica");
 const esAdminRec = () => S.user?.rol==="admin";
+// ¿El recorrido en curso ya pasó por Fábrica? (salió de ahí, o ya fichó la llegada a Fábrica en el medio).
+// Hasta entonces se le puede sumar (o sacar) algo que sale de Fábrica.
+function yaPasoPorFabrica(a){
+  if(!a || a.estado!=="EN_CURSO") return false;
+  if(_esBaseDe("Fábrica", extremosDe(a).inicio)) return true;
+  const regs=(S.avanceArmado && S.avanceArmado.id===a.id) ? S.avanceArmado.regs : [];
+  return (regs||[]).some(x=>x.evento==="LLEGADA" && normNotif(x.sucursal)==="fabrica");
+}
 
 async function asignarAArmado(reqId){
   const a=armadoDe(S.armadoSel), r=S.requests.find(x=>x.id===reqId); if(!a||!r) return;
   if(r.tipoPedido==="bolsin" && noLlevaBolsines(a)){ toast(`🎒 Los bolsines no van con ${_esVerduleria(a.recorrido)?"Verdulería":"un recorrido que no vuelve a Fábrica"}`,"warn"); return; }
   if(!_armadoAbierto(a) && !esAdminRec()) return;
   if(a.estado==="EN_CURSO" && !esAdminRec()){
-    if(saleDeFabrica(r)){ toast(`🔒 ${a.recorrido} ya salió de Fábrica: no se le puede sumar algo que sale de Fábrica`,"warn"); return; }
+    if(saleDeFabrica(r) && yaPasoPorFabrica(a)){ toast(`🔒 ${a.recorrido} ya pasó por Fábrica: no se le puede sumar algo que sale de Fábrica`,"warn"); return; }
     if(!confirm(`El recorrido ${a.recorrido} ya salió con ${a.nombreRep||"el repartidor"}. ¿Sumarle esta transferencia? La va a ver en su próxima parada.`)) return;
   }
   // ¿Sumarla obliga a volver a pasar por alguna sucursal? (va "para atrás" respecto del orden del recorrido) → avisar antes
@@ -12189,7 +12197,7 @@ async function asignarAArmado(reqId){
 }
 async function quitarDeArmado(reqId){
   const r=S.requests.find(x=>x.id===reqId), a=r&&armadoDe(r.armadoId);
-  if(a && a.estado==="EN_CURSO" && saleDeFabrica(r) && !esAdminRec()){ toast("🔒 Ya salió de Fábrica: esto no se puede sacar del recorrido","warn"); return; }
+  if(a && a.estado==="EN_CURSO" && saleDeFabrica(r) && yaPasoPorFabrica(a) && !esAdminRec()){ toast("🔒 Ya salió de Fábrica: esto no se puede sacar del recorrido","warn"); return; }
   const ch={armadoId:null, updatedAt:now()};
   const { error } = await sb.from("solicitudes").update(toSnakeRow(ch)).eq("id",reqId);
   if(error){ toast("⚠️ No se pudo quitar","warn"); return; }
@@ -12266,16 +12274,18 @@ function paradasArmado(a, mias){
     base.splice(mejor,0,{nombre, extra:true}); return mejor;
   };
   // la salida y la vuelta del recorrido (Fábrica/áreas o Depósito) no son paradas
-  const fabParada=fabricaEsParada(a), fabInicio=_esBaseDe("Fábrica", ex.inicio);
+  // Si el recorrido NO sale de Fábrica (ej. sale del Depósito), lo que sale de Fábrica se retira en una parada en Fábrica;
+  // si NO vuelve a Fábrica, lo que va a Fábrica se deja en una parada en Fábrica (antes de volver).
+  const fabInicio=_esBaseDe("Fábrica", ex.inicio), fabFin=_esBaseDe("Fábrica", ex.fin);
   // "Otra dirección": si se buscó (tiene tiempos) es una parada normal; si no, va al final con lo escrito en Observaciones
   const conTiempos=n=>(S.flotaMatrizTiempos||[]).some(m=>normNotif(m.origen)===normNotif(n));
   const otraO=r=>esOrigenOtraDireccion(r) && !conTiempos(origenLabel(r)), otraD=r=>esDestinoOtraDireccion(r) && !conTiempos(r.destino);
   const asign=mias.map(r=>({r,
     o: enDepositoEsperando(r) ? (_esBaseDe("Depósito", ex.inicio) ? null : "Depósito")
-       : (fabParada && !fabInicio && saleDeFabrica(r)) ? "Fábrica"
+       : (!fabInicio && saleDeFabrica(r)) ? "Fábrica"
        : (!saleDeFabrica(r) && origenLabel(r) && !otraO(r) && !_esBaseDe(origenLabel(r), ex.inicio) ? origenLabel(r) : null),
     d: terminaEnDeposito(r) ? (_esBaseDe("Depósito", ex.fin) ? null : "Depósito")
-       : (fabParada && terminaEnFabrica(r)) ? "Fábrica"
+       : (!fabFin && terminaEnFabrica(r)) ? "Fábrica"
        : (!terminaEnFabrica(r) && r.destino && !otraD(r) && !_esBaseDe(r.destino, ex.fin) ? r.destino : null),
     lo: otraO(r) ? (direccionDe(r,"origen")||"Otra dirección") : null,
     ld: otraD(r) && !terminaEnFabrica(r) ? (direccionDe(r,"destino")||"Otra dirección") : null}));
@@ -13444,7 +13454,7 @@ function _renderArmarDelDia(){
   const enEste=r=> !!paradaDe(r);   // su origen o su destino es una parada de este recorrido
   const sugerida=r=> a && (enEste(r) || normNotif(r.recorrido)===normNotif(a.recorrido) || parN.has(normNotif(r.destino)) || parN.has(normNotif(origenLabel(r))));
   libres.sort((x,y)=>((esperaSalidaDeFabrica(y)?2:0)+(sugerida(y)?1:0))-((esperaSalidaDeFabrica(x)?2:0)+(sugerida(x)?1:0)));   // primero lo que llegó a Fábrica
-  const bloqueada=r=> enCurso && !admin && saleDeFabrica(r);
+  const pasoFab=yaPasoPorFabrica(a), bloqueada=r=> enCurso && !admin && saleDeFabrica(r) && pasoFab;
   const gest=r=>puede("solicitudes")?`<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openGestionar('${escH(r.id)}')" title="Gestionar">⚙️</button>`:"";
   const filaLibre=r=>`<div class="ar-it ${sugerida(r)?"sug":""} ${esperaSalidaDeFabrica(r)?"en-fab":""}" draggable="${editable&&!bloqueada(r)?"true":"false"}" ondragstart="event.dataTransfer.setData('text/plain','${escH(r.id)}');this.classList.add('arrastrando')" ondragend="this.classList.remove('arrastrando')" onclick="openDetalle('${escH(r.id)}')">
       <div style="min-width:0;flex:1"><div class="ar-ruta"><span class="mono">${escH(r.id)}</span> <strong>${escH(origenLabel(r))}</strong> → ${escH(r.destino||"")}</div>
@@ -13460,13 +13470,13 @@ function _renderArmarDelDia(){
   const llegada=s=>llegadas.find(x=>normNotif(x.sucursal)===normNotif(s));
   const llegadaN=(s,i)=>{ const n=paradas.slice(0,i).filter(x=>normNotif(x.nombre)===normNotif(s)).length; return llegadas.filter(x=>normNotif(x.sucursal)===normNotif(s))[n]; };
   const filaMia=r=>{
-    const quitable = editable && !["Entregada"].includes(r.estado) && (admin || !(enCurso && saleDeFabrica(r))) && (admin || r.estado!=="En tránsito");
+    const quitable = editable && !["Entregada"].includes(r.estado) && (admin || !(enCurso && saleDeFabrica(r) && pasoFab)) && (admin || r.estado!=="En tránsito");
     return `<div class="ar-it mia" onclick="openDetalle('${escH(r.id)}')">
       <div style="min-width:0;flex:1"><div class="ar-ruta"><span class="mono">${escH(r.id)}</span> ${escH(origenLabel(r))} → <strong>${escH(r.destino||"")}</strong></div>
         <div class="ar-sub">${escH(r.descripcion||"")} · ${estadoBadges(r)}${portadorSolicitud(r)?` · lleva ${escH(portadorSolicitud(r).nombre)}`:""}</div></div>
       ${gest(r)}
       ${admin && r.estado==="En tránsito"?`<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();abrirCambiarPortador('${escH(r.id)}')" title="Corregir quién la lleva">🔁</button>`:""}
-      ${quitable?`<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quitarDeArmado('${escH(r.id)}')" title="Quitar del recorrido">✕</button>`:(enCurso&&saleDeFabrica(r)&&!admin?`<span class="ar-lock" title="Ya salió de Fábrica">🔒</span>`:"")}
+      ${quitable?`<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quitarDeArmado('${escH(r.id)}')" title="Quitar del recorrido">✕</button>`:(enCurso&&saleDeFabrica(r)&&pasoFab&&!admin?`<span class="ar-lock" title="Ya salió de Fábrica">🔒</span>`:"")}
     </div>`; };
   const _enRt=r=>paradas.some(p=>(p.rt||[]).includes(r)), _enDj=r=>paradas.some(p=>(p.dj||[]).includes(r));
   const enFab=mias.filter(r=>(saleDeFabrica(r) || _esBaseDe(origenLabel(r), extremosDe(a).inicio)) && !_enRt(r));
@@ -13558,10 +13568,10 @@ function _renderArmarDelDia(){
           : `(sin pedido diario: <input type="number" min="0" value="${minDescargaSinPedido()}" onchange="guardarDescargaSinPedido(this.value)"/> min por parada)`}</div>
         ${tiempo.falta?`<div class="ar-falta">Falta el tiempo entre ${escH(tiempo.falta[0]==="FABRICA"?"Fábrica":tiempo.falta[0])} y ${escH(tiempo.falta[1]==="FABRICA"?"Fábrica":tiempo.falta[1])}: el total puede ser mayor.</div>`:""}
         <div class="ar-t-sub">Es solo una estimación para probar: la hora de salida no se guarda.</div></div>`:""}
-      ${a.estado==="PREPARADO"?`<p class="ar-ayuda">✅ Ya está preparado: el repartidor lo ve al escanear el QR de Fábrica.</p>`:""}
-      ${enCurso?`<p class="ar-ayuda">🚛 Salió de Fábrica: lo que sale de Fábrica ya no se puede tocar (🔒). Podés sumarle retiros en sucursales; se le avisa al repartidor. Se cierra al volver o solo a las ${HORAS_CIERRE_AUTO} horas.</p>`:""}
+      ${a.estado==="PREPARADO"?`<p class="ar-ayuda">✅ Ya está preparado: el repartidor lo ve al escanear el QR de ${escH(extremosDe(a).inicio)}.</p>`:""}
+      ${enCurso?`<p class="ar-ayuda">🚛 Salió de ${escH(extremosDe(a).inicio)}: ${pasoFab?"lo que sale de Fábrica ya no se puede tocar (🔒)":"todavía no pasó por Fábrica, así que le podés sumar lo que sale de Fábrica"}. Podés sumarle retiros en sucursales; se le avisa al repartidor. Se cierra al volver o solo a las ${HORAS_CIERRE_AUTO} horas.</p>`:""}
       ${mapaArmadoHtml(a)}
-      ${enFab.length?bloque("__fab",`Sale de ${escH(extremosDe(a).inicio)}`,"🏭",enFab.map(filaMia).join(""),`<span class="ar-cnt rt">📥 ${enFab.length}</span>`):""}
+      ${enFab.length?bloque("__fab",`Sale de ${escH(extremosDe(a).inicio)}`,_esBaseDe("Fábrica",extremosDe(a).inicio)?"🏭":"🏬",enFab.map(filaMia).join(""),`<span class="ar-cnt rt">📥 ${enFab.length}</span>`):""}
       ${paradasHtml || `<div class="ar-vacia">Todavía no tiene paradas: sumale transferencias.</div>`}
       ${otrasDir.length?bloque("__otras","Otras direcciones (sin QR, no entran en el tiempo estimado)","📍",otrasDir.map(r=>filaMia(r)+`<div class="ar-sub" style="margin:-2px 0 6px 12px">📍 ${esOrigenOtraDireccion(r)?"Retira en":"Deja en"}: ${_dirDe(r)} ${editable?`<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();abrirDireccionNueva('${escH(a.id)}','${escH(r.id)}','${escH(String(r.observaciones||"").replace(/'/g,""))}')">📍 Buscar y agregar como parada</button>`:""}</div>`).join(""),`<span class="ar-cnt dj">📍 ${otrasDir.length}</span>`):""}
       ${quedaEnBase.length?bloque("__vuelve",`Al volver se deja en ${escH(extremosDe(a).fin)}`,"🏁",quedaEnBase.map(r=>filaMia(r)+(r.tipoPedido==="bolsin"?`<div class="ar-sub" style="margin:-2px 0 6px 12px">📫 Va al buzón de Tesorería</div>`:"")).join(""),`<span class="ar-cnt dj">📤 ${quedaEnBase.length}</span>${quedaEnBase.some(r=>r.tipoPedido==="bolsin")?`<span class="ar-cnt">📫 ${quedaEnBase.filter(r=>r.tipoPedido==="bolsin").length} al buzón</span>`:""}`):""}
