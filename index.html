@@ -1326,6 +1326,28 @@ a.mt-pdf:hover{border-color:var(--blue)}
 .mt-paso small{font-size:10.5px;font-weight:700;text-align:center;color:var(--muted);line-height:1.15}
 .mt-paso.hecho{opacity:.8;border-bottom-color:color-mix(in srgb,var(--c) 70%,transparent)}
 .mt-paso.aca{opacity:1;border-bottom-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}.mt-paso.aca small{color:var(--text)}
+.mt-chip.ped{color:#f9a8d4;border-color:#f472b655;background:#f472b614}
+/* Pedidos de mantenimiento de los encargados */
+.mp-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.mp-cab h3{font-size:16px;margin-bottom:4px}.mp-cab p{font-size:13.5px;color:var(--muted);max-width:560px;line-height:1.45}
+.mp-card{background:var(--s1);border:1px solid var(--border);border-left:4px solid var(--c);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.mp-l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mp-est{font-weight:800;font-size:14px;color:var(--c)}
+.mp-n{margin-left:auto;font-size:12px;color:var(--faint)}
+.mp-eq{font-size:13px;font-weight:700;margin-top:6px}
+.mp-det{font-size:14px;margin-top:4px;line-height:1.45;white-space:pre-wrap}
+.mp-pasos{margin:10px 0 6px}.mp-pasos .mt-paso{font-size:14px;min-width:64px}
+.mp-nota{font-size:13px;background:var(--s2);border-radius:8px;padding:7px 10px;margin-top:6px;line-height:1.4}
+.mp-pie{font-size:12px;color:var(--muted);margin-top:8px}.mp-pie a{text-decoration:none}
+.mp-hist{margin-top:14px}.mp-hist summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px}
+.mp-cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mp-cat{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--text)}
+.mp-cat span{font-size:22px;grid-row:span 2}.mp-cat strong{font-size:14px}.mp-cat small{font-size:11.5px;color:var(--muted);line-height:1.3}
+.mp-cat.on{border-color:var(--blue);background:#4f9eff1f}
+@media (max-width:520px){.mp-cats{grid-template-columns:1fr}}
+.dep-activo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700;font-size:14px;margin-bottom:12px;padding:6px 8px 6px 14px;border-radius:12px;background:var(--s2);border:1px solid var(--border);width:fit-content;max-width:100%}
+.dep-activo select{width:auto;min-width:180px;padding:6px 10px;font-weight:700}
+.dep-asig-chips{display:flex;gap:8px;flex-wrap:wrap}
 .mt-cancel{margin:12px 0;padding:8px 12px;border-radius:10px;background:#94a3b81f;color:#cbd5e1;font-weight:700}
 .mt-detalle{font-size:14.5px;line-height:1.5;background:var(--s2);border-radius:10px;padding:10px 12px;white-space:pre-wrap;margin:6px 0}
 .mt-detalle.chico{font-size:13px;color:#c3cfe2}
@@ -1753,7 +1775,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261210-0751";
+const APP_VERSION = "20261210-0945";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -1864,6 +1886,8 @@ function notifEsMia(n){
   if(dest==="logistica") return u.rol==="logistica";
   if(dest==="admin") return u.rol==="admin";
   if(dest==="recepcion fresco" || dest==="recepcionfresco") return u.rol==="recepcionista" && normNotif(u.area).includes("fresco");
+  if(dest==="encargada de fresco") return u.perfil==="encargadoFresco";
+  if(esEncargadoDeposito(u) && (u.depositos||[]).some(x=>normNotif(x)===dest)) return true;   // todos sus depósitos, no solo el que tiene abierto
   if(dest.startsWith("rep:")) return u.rol==="repartidor" && !!S.miIdentidadRep && dest.slice(4)===String(S.miIdentidadRep.dni||"").replace(/\D/g,"");
   return dest === normNotif(u.area);
 }
@@ -2480,6 +2504,7 @@ async function sheetsLoadUsuarios(){
     ]);
     if(sucs.error) throw sucs.error;
     S.usuarios = toCamelRows(usTodas||[]).filter(u=>u.activo!=="no");
+    if(S.view==="app") aplicarDepositosEncargado();   // si Admin le cambió los depósitos, se ve al recargar
     if(!cfg.error && cfg.data){
       const c = {};
       cfg.data.forEach(row=>{ c[row.clave] = row.valor; });
@@ -3294,8 +3319,43 @@ function normSinTildes(s){
 // una sucursal/área llamada "Depósito": en cualquiera de los dos casos es Depósito.
 function esDeposito(u){
   u = u || S.user; if(!u) return false;
-  if(u.rol==="planificacion" && u.tipoReal==="DEPOSITO") return true;
+  if(u.rol==="planificacion" && (u.tipoReal==="DEPOSITO" || u.tipoReal==="ENCARGADO_DEPOSITO")) return true;
   return ["sucursal","area","planificacion"].includes(u.rol) && /^deposito\b/.test(normSinTildes(u.area));
+}
+// ═══ Encargado de Depósito (usuario ENCARGADO_DEPOSITO) ═══
+// Trabaja con la pantalla de Depósito. El área con la que trabaja es SIEMPRE el depósito que tiene a
+// cargo, nunca el nombre de usuario: así las transferencias que salen del Depósito, las que llegan y
+// el historial siguen siendo las mismas aunque el login cambie de nombre. Admin le asigna uno o más
+// depósitos (Admin → Usuarios, por persona); si tiene varios, elige con cuál trabaja.
+const _splitDepositos = s => [...new Set(String(s||"").split(/\s*[|;\n]\s*/).map(x=>x.trim()).filter(Boolean))];
+const esEncargadoDeposito = u => { u=u||S.user; return !!u && u.rol==="planificacion" && u.tipoReal==="ENCARGADO_DEPOSITO"; };
+function depositoPorDefecto(){
+  const lugares=[...(S.destinos||[]), ...((S.sucursales&&S.sucursales.length)?S.sucursales:[])];
+  return lugares.find(x=>normSinTildes(x)==="deposito") || lugares.find(x=>/^deposito\b/.test(normSinTildes(x))) || "Depósito";
+}
+function depositosAsignados(u){
+  u=u||S.user; if(!esEncargadoDeposito(u)) return [];
+  const filas=(S.usuarios||[]).filter(x=>x.tipo==="ENCARGADO_DEPOSITO" && _mismaCuenta(x.usuario,u.cuenta||""));
+  if(!filas.length) return (u.depositos&&u.depositos.length) ? u.depositos.slice() : [u.area||depositoPorDefecto()];
+  const dni=String(identidadSesion()?.dni||"").replace(/\D/g,"");
+  const yo=dni ? filas.find(x=>String(x.dni||"").replace(/\D/g,"")===dni) : null;
+  const l=yo ? _splitDepositos(yo.area) : [...new Set(filas.flatMap(x=>_splitDepositos(x.area)))];
+  return l.length ? l : [depositoPorDefecto()];
+}
+// Recalcula sus depósitos (al entrar, al cambiar de persona o cuando Admin cambia la asignación)
+function aplicarDepositosEncargado(){
+  const u=S.user; if(!esEncargadoDeposito(u)) return;
+  const l=depositosAsignados(u);
+  u.depositos=l;
+  if(!l.some(x=>normSinTildes(x)===normSinTildes(u.area))) u.area=l[0];
+  if(S.view==="app"){ try{ localStorage.setItem("tl_sesion", JSON.stringify(u)); }catch(e){} }
+}
+function cambiarDepositoActivo(n){
+  const u=S.user; if(!esEncargadoDeposito(u) || !n || normSinTildes(n)===normSinTildes(u.area)) return;
+  if(!(u.depositos||[]).some(x=>normSinTildes(x)===normSinTildes(n))) return;
+  u.area=n; S.tabSuc = S.tabSuc==="mant" ? "mant" : "abiertas";
+  try{ localStorage.setItem("tl_sesion", JSON.stringify(u)); }catch(e){}
+  toast(`🏬 Ahora estás en ${n}`); render();
 }
 // Gestiona devoluciones: Logística, Planificación, Producción o Calidad.
 function esGestorDevolucion(){
@@ -7039,7 +7099,9 @@ function renderApp(){
 function renderPlanificacion(){
   const verMetDev = S.tabSuc==="devmet" && puedeVerMetricasDevoluciones();
   const verReclamo = S.tabSuc==="reclamo" && puedeVerReclamos();
+  const verMant = S.tabSuc==="mant" && puedePedirMant();
   const u     = S.user;
+  const encDep = esEncargadoDeposito(u);
   // Ignora mayúsculas/minúsculas y tildes al comparar áreas (ej. "Compras" == "COMPRAS")
   const norm2 = s=>(s||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const areaN = norm2(u.area);
@@ -7076,7 +7138,9 @@ function renderPlanificacion(){
   <div style="animation:fadeUp .3s ease">
     <div id="flota-slot">${renderWidgetFlotaHoy()}</div>
     ${esDeposito()?renderEntregarAlRepartidorBanner():""}
-    ${pageHead(escH(u.area||"Planificación"),"",`
+    ${encDep && (u.depositos||[]).length>1?`<div class="dep-activo">🏬 Estás trabajando en
+      <select class="inp" onchange="cambiarDepositoActivo(this.value)">${u.depositos.map(n=>`<option value="${escH(n)}" ${normSinTildes(n)===normSinTildes(u.area)?"selected":""}>${escH(n)}</option>`).join("")}</select></div>`:""}
+    ${pageHead(escH(u.area||"Planificación"),encDep?"Encargado de Depósito":"",`
         <button class="btn btn-success btn-md" onclick="openModal('nuevaSol')">+ Nueva solicitud</button>
         ${areaN==="rrhh"?`<button class="btn btn-teal btn-md" onclick="openEnvioMasivoRRHH()">📨 Enviar a varias sucursales</button>`:""}
         ${accesosRapidosHtml()}`)}
@@ -7101,10 +7165,11 @@ function renderPlanificacion(){
         <button class="tab ${S.tabSuc==="historial"?"active":""}" onclick="S.tabSuc='historial';render()">Historial<span class="tab-n">${hist.length}</span></button>
         ${puedeVerMetricasDevoluciones()?`<button class="tab ${verMetDev?"active":""}" onclick="S.tabSuc='devmet';render()">📉 Métricas de devoluciones</button>`:""}
         ${puedeVerReclamos()?`<button class="tab ${verReclamo?"active":""}" onclick="S.tabSuc='reclamo';render()">🔁 Reclamos</button>`:""}
+        ${puedePedirMant()?`<button class="tab ${verMant?"active":""}" onclick="S.tabSuc='mant';render()">🔧 Mantenimiento${S.mant?(()=>{ const n=misPedidosMant().filter(mantAbierto).length; return n?`<span class="tab-n">${n}</span>`:""; })():""}</button>`:""}
       </div>
-      ${(verMetDev||verReclamo)?"":datePill(S.fPlanFecha,"fPlanFecha")}
+      ${(verMetDev||verReclamo||verMant)?"":datePill(S.fPlanFecha,"fPlanFecha")}
     </div>
-    ${verMetDev ? `<div class="vt-content">${renderMetricasDevoluciones()}</div>` : verReclamo ? `<div class="vt-content">${renderReclamoProveedor()}</div>` : solicitudesLista(listF,"plan-"+(S.tabSuc||"abiertas"),r=>{
+    ${verMant ? `<div class="vt-content">${renderMisPedidosMant()}</div>` : verMetDev ? `<div class="vt-content">${renderMetricasDevoluciones()}</div>` : verReclamo ? `<div class="vt-content">${renderReclamoProveedor()}</div>` : solicitudesLista(listF,"plan-"+(S.tabSuc||"abiertas"),r=>{
       // Planificación/RRHH/etc puede confirmar recepción cuando destino es fábrica/depósito
       const esDestinoFab = ["fábrica","fabrica","depósito","deposito","deposito central"].includes((r.destino||"").trim().toLowerCase());
       const puedeRecibirFab = esDestinoFab && r.estado==="En tránsito";
@@ -7112,10 +7177,48 @@ function renderPlanificacion(){
         ${editableHastaRetiro(r)?`<button class="btn btn-primary btn-sm" onclick="openEditar('${escH(r.id)}')">✏️ Editar</button>`:""}
         ${puedeRecibirFab?`<button class="btn btn-teal btn-sm" onclick="openCodigoEntrega('${escH(r.id)}')">🔑 Confirmar en fábrica</button>`:""}
         ${avisoRecorridoHoy(r)}
-        ${["Aprobada","Programada"].includes(r.estado) && !esOrigenOtraDireccion(r)?`<button class="btn btn-success btn-sm" onclick="openListo('${escH(r.id)}')">✅ Marcar lista</button>`:""}`.trim();
+        ${["Aprobada","Programada"].includes(r.estado) && !esOrigenOtraDireccion(r)?`<button class="btn btn-success btn-sm" onclick="openListo('${escH(r.id)}')">✅ Marcar lista</button>`:""}
+        ${puedeDarEntregada(r)?`<button class="btn btn-ghost btn-sm" onclick="abrirDarEntregada('${escH(r.id)}')" title="Si sabés que se entregó y no quedó registrado">📦✅ Dar como entregada</button>`:""}`.trim();
       return solicitudCard(r, `${escH(origenLabel(r))} <span style="color:var(--faint)">→</span> ${escH(r.destino)}`, botones);
     }, S.fPlanFecha?"No hay solicitudes en esa fecha":S.tabSuc==="abiertas"?"No hay solicitudes abiertas":"Sin historial")}
   </div>`;
+}
+
+// ═══ Encargado de Depósito: «Dar como entregada» una transferencia que sabe que se hizo ═══
+// Queda como un cambio a mano, a su nombre (en la trazabilidad: «Cambiado a Entregada por …»).
+const puedeDarEntregada = r => !!r && esEncargadoDeposito() && puede("marcarEntregada") && !estaCerradaParaSucursal(r) && r.tipoPedido!=="devolucion";
+function abrirDarEntregada(id){
+  const r=S.requests.find(x=>x.id===id); if(!puedeDarEntregada(r)) return;
+  S.darEntregada={id, nota:"", err:"", loading:false}; S.modal="darEntregada"; render();
+}
+function renderDarEntregadaModal(){
+  const d=S.darEntregada, r=d&&S.requests.find(x=>x.id===d.id); if(!r) return "";
+  const quien=identidadSesion()?.nombre||S.user?.nombre||"";
+  return `<p style="font-size:14px;line-height:1.5;margin-bottom:10px">¿Se entregó la <strong>${escH(r.id)}</strong>?<br>
+    <span style="color:var(--muted)">${escH(origenLabel(r))} → ${escH(r.destino)} · ${escH(r.descripcion||"")} · hoy está <strong>${escH(r.estado)}</strong></span></p>
+    <div class="alert-info" style="margin-bottom:12px">Usalo solo si sabés que se entregó y no quedó registrado. Queda a tu nombre (<strong>${escH(quien)}</strong>) como un cambio hecho a mano.</div>
+    <div class="field"><label>Comentario (opcional)</label><input class="inp" placeholder="Ej: la recibió Marta, me avisó por teléfono" value="${escH(d.nota)}" oninput="S.darEntregada.nota=this.value"/></div>
+    ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+      <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-success btn-md" onclick="confirmarDarEntregada()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"✅ Sí, se entregó"}</button></div>`;
+}
+async function confirmarDarEntregada(){
+  const d=S.darEntregada; if(!d||d.loading) return;
+  const r=S.requests.find(x=>x.id===d.id); if(!puedeDarEntregada(r)){ closeModal(); return; }
+  const quien=identidadSesion()?.nombre||S.user?.nombre||"Encargado de Depósito";
+  const ch=cambiosEstadoManual(r, "Entregada", `${quien} (Encargado de Depósito)`);
+  const nota=String(d.nota||"").trim();
+  ch.comentario=[String(r.comentario||"").trim(), `✅ Dada por entregada por ${quien} (Encargado de Depósito)${nota?`: ${nota}`:""}`].filter(Boolean).join("\n");
+  ch.updatedAt=now();
+  d.loading=true; d.err=""; renderNow();
+  const res=await actualizarSolicitudTolerante(r.id, ch);
+  if(res.error){ d.loading=false; d.err="No se pudo guardar ("+(res.error.message||"error de conexión")+"). Probá de nuevo."; render(); return; }
+  if(res.sinColumnasManual){ delete ch.cambioManualEstado; delete ch.cambioManualPor; delete ch.cambioManualAt; }
+  S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
+  S.modal=null; S.darEntregada=null;
+  toast(ch.estado==="Entregada"?`✅ ${r.id} quedó entregada`:`📫 ${r.id}: ${ch.estado}`);
+  render();
 }
 
 // ── TESORERÍA VIEW ────────────────────────────────────────
@@ -8874,15 +8977,38 @@ function abrirEditarUsuario(dniId, usuarioId){
   if(!us) return;
   S.usuarioForm = {
     usuarioOriginal: us.usuario, dniOriginal: us.dni, usuario: us.usuario, password: us.password||"",
-    tipo: us.tipo||"", nombre: us.nombre||"", area: us.area||"", recorrido: us.recorrido||"",
+    tipo: us.tipo||"", tipoOriginal: us.tipo||"", nombre: us.nombre||"", area: us.area||"", recorrido: us.recorrido||"",
     dni: us.dni||"", email: us.email||"", activo: us.activo||"si", err:"", loading:false,
   };
   S.modal = "usuarioForm";
   render();
 }
 
-const TIPOS_USUARIO = ["SUCURSAL","LOGISTICA","ENCARGADO_FRESCO","REPARTIDOR","AREA","PLANIFICACION","ADMINISTRACION","COMPRAS","TESORERIA","CALIDAD","RECEPCIONISTA","DEVOLUCIONES_LECTURA","ADMIN"];
+const TIPOS_USUARIO = ["SUCURSAL","LOGISTICA","ENCARGADO_FRESCO","ENCARGADO_DEPOSITO","REPARTIDOR","AREA","PLANIFICACION","ADMINISTRACION","COMPRAS","TESORERIA","CALIDAD","RECEPCIONISTA","DEVOLUCIONES_LECTURA","ADMIN"];
+const TIPO_USUARIO_AYUDA = {DEVOLUCIONES_LECTURA:"ve devoluciones, sin poder cambiar nada", ENCARGADO_DEPOSITO:"pantalla de Depósito en los depósitos que elijas + pedidos de mantenimiento"};
 
+// Encargado de Depósito: qué depósitos tiene a cargo esta persona (se guarda en "área", separados por " | ")
+function depositosUsuarioHtml(f){
+  const sel=_splitDepositos(f.area);
+  const lugares=[...new Set([...(S.destinos||[]), ...getSucursales()])];
+  const deps=lugares.filter(x=>/^deposito\b/.test(normSinTildes(x)));
+  const lista=[...deps, ...sel.filter(x=>!deps.some(y=>normSinTildes(y)===normSinTildes(x)))];
+  const on=n=>sel.some(x=>normSinTildes(x)===normSinTildes(n));
+  const otros=lugares.filter(x=>!lista.some(y=>normSinTildes(y)===normSinTildes(x)));
+  return `<div class="field dep-asig" style="margin-top:10px">
+    <label>Depósitos a cargo <span class="req">*</span></label>
+    <div class="dep-asig-chips">${lista.map(n=>`<label class="perm-chip ${on(n)?"on":""}"><input type="checkbox" ${on(n)?"checked":""} onchange="toggleDepositoUsuario(decodeURIComponent('${encodeURIComponent(n)}'),this.checked)"/>🏬 ${escH(n)}</label>`).join("")
+      || `<span style="color:var(--muted);font-size:13px">No hay ningún depósito en Destinos: sumalo en Admin → Configuración → Destinos, o elegí un lugar acá abajo.</span>`}</div>
+    ${otros.length?`<select class="inp" style="margin-top:8px;max-width:340px" onchange="if(this.value)toggleDepositoUsuario(this.value,true)"><option value="">➕ Sumar otro lugar…</option>${otros.map(x=>`<option value="${escH(x)}">${escH(x)}</option>`).join("")}</select>`:""}
+    <span style="color:var(--faint);font-size:12px;display:block;margin-top:6px">Trabaja con las transferencias, entregas y devoluciones de estos lugares. Si tiene más de uno, elige en su pantalla con cuál está trabajando. Cada persona de la cuenta puede tener los suyos.</span>
+  </div>`;
+}
+function toggleDepositoUsuario(n, on){
+  const f=S.usuarioForm; if(!f) return;
+  let l=_splitDepositos(f.area).filter(x=>normSinTildes(x)!==normSinTildes(n));
+  if(on) l.push(n);
+  f.area=l.join(" | "); f.err=""; render();
+}
 function renderUsuarioFormModal(){
   const f = S.usuarioForm;
   const esEdicion = !!f.dniOriginal;
@@ -8901,9 +9027,9 @@ function renderUsuarioFormModal(){
     </div>
     <div class="field">
       <label>Tipo <span class="req">*</span></label>
-      <select id="uf-tipo" class="inp" onchange="S.usuarioForm.tipo=this.value">
+      <select id="uf-tipo" class="inp" onchange="S.usuarioForm.tipo=this.value;S.usuarioForm.err='';render()">
         <option value="">— Elegí —</option>
-        ${TIPOS_USUARIO.map(t=>`<option value="${t}" ${f.tipo===t?"selected":""}>${t==="DEVOLUCIONES_LECTURA"?"DEVOLUCIONES_LECTURA (ve devoluciones, sin poder cambiar nada)":t}</option>`).join("")}
+        ${[...TIPOS_USUARIO, ...(f.tipo&&!TIPOS_USUARIO.includes(f.tipo)?[f.tipo]:[])].map(t=>`<option value="${escH(t)}" ${f.tipo===t?"selected":""}>${TIPO_USUARIO_AYUDA[t]?`${t} (${TIPO_USUARIO_AYUDA[t]})`:escH(t)}</option>`).join("")}
       </select>
     </div>
     <div class="field">
@@ -8919,15 +9045,16 @@ function renderUsuarioFormModal(){
       <label>Nombre</label>
       <input id="uf-nombre" class="inp" value="${escH(f.nombre)}" oninput="S.usuarioForm.nombre=this.value"/>
     </div>
-    <div class="field">
+    ${f.tipo==="ENCARGADO_DEPOSITO"?"":`<div class="field">
       <label>Área</label>
       <input id="uf-area" class="inp" value="${escH(f.area)}" oninput="S.usuarioForm.area=this.value"/>
-    </div>
+    </div>`}
     <div class="field">
       <label>DNI</label>
       <input id="uf-dni" class="inp" value="${escH(f.dni)}" oninput="S.usuarioForm.dni=this.value" onchange="render()"/>
     </div>
   </div>
+  ${f.tipo==="ENCARGADO_DEPOSITO"?depositosUsuarioHtml(f):""}
   <div class="g3" style="margin-top:10px">
     <div class="field">
       <label>Recorrido</label>
@@ -8981,6 +9108,22 @@ async function guardarUsuario(){
   const repetida = S.usuarios.find(u=>_esFila(u,dni,usuario) && !(f.dniOriginal && _esFila(u,f.dniOriginal,f.usuarioOriginal)));
   if(repetida){ S.usuarioForm.err=`${repetida.nombre||"Esa persona"} ya está en la cuenta ${repetida.usuario}.`; render(); return; }
   const otrasCuentas = S.usuarios.filter(u=>String(u.dni)===String(dni) && !_mismaCuenta(u.usuario,usuario) && !(f.dniOriginal && _esFila(u,f.dniOriginal,f.usuarioOriginal)));
+  if(tipo==="ENCARGADO_DEPOSITO" && !_splitDepositos(f.area).length){ S.usuarioForm.err="Elegí al menos un depósito que tenga a cargo."; render(); return; }
+  // ¿Le cambia el nombre de usuario (login)? El acceso está atado al nombre: con el nombre nuevo hay que
+  // volver a activarlo (con su contraseña) y conviene cambiárselo a todas las personas de esa cuenta.
+  const renombra = !!f.usuarioOriginal && !_mismaCuenta(f.usuarioOriginal, usuario);
+  const sinPassVisible = tipo==="SUCURSAL" || tipo==="REPARTIDOR";
+  const passEscrita = String($("uf-password")?.value||f.password||"").trim();
+  const resto = renombra ? S.usuarios.filter(u=>_mismaCuenta(u.usuario,f.usuarioOriginal) && !_esFila(u,f.dniOriginal,f.usuarioOriginal)) : [];
+  const teniaAcceso = renombra && S.usuarios.some(u=>_mismaCuenta(u.usuario,f.usuarioOriginal) && u.authUserId);
+  if(renombra && teniaAcceso && !sinPassVisible && passEscrita.length<6){
+    S.usuarioForm.err=`Para cambiar el usuario de "${f.usuarioOriginal}" a "${usuario}", escribí la contraseña con la que va a entrar (puede ser la misma de siempre, mínimo 6 caracteres): así su acceso queda activado con el nombre nuevo.`;
+    render(); return;
+  }
+  let renombrarTodas=false;
+  if(renombra && resto.length){
+    renombrarTodas = confirm(`Hay ${resto.length} persona${resto.length!==1?"s":""} más que entra${resto.length!==1?"n":""} como "${f.usuarioOriginal}" (${resto.map(u=>u.nombre||u.dni).join(", ")}).\n\n¿Cambiarles también el usuario a "${usuario}"${tipo!==(f.tipoOriginal||tipo)?` y el tipo a ${tipo}`:""}?\n\nAceptar: cambia la cuenta entera (recomendado).\nCancelar: solo a esta persona.`);
+  }
 
   const datos = {
     usuario,
@@ -9001,7 +9144,22 @@ async function guardarUsuario(){
       const { error } = await sb.from("usuarios").update(datos).eq("dni", f.dniOriginal).eq("usuario", f.usuarioOriginal);
       if(error) throw error;
       S.usuarios = S.usuarios.map(u=>_esFila(u,f.dniOriginal,f.usuarioOriginal)?{...u,...datos}:u);
-      toast(`✅ Usuario ${usuario} actualizado`);
+      if(renombrarTodas){
+        // el resto de la cuenta pasa al nombre nuevo; su acceso viejo se suelta (el nuevo queda en esta fila)
+        for(const nom of [...new Set(resto.map(u=>u.usuario))]){
+          const { error:e2 } = await sb.from("usuarios").update({usuario, tipo, auth_user_id:null}).eq("usuario", nom);
+          if(e2) throw e2;
+        }
+        S.usuarios = S.usuarios.map(u=>resto.includes(u)?{...u, usuario, tipo, authUserId:null}:u);
+      }
+      toast(`✅ Usuario ${usuario} actualizado${renombrarTodas?` (y ${resto.length} persona${resto.length!==1?"s":""} más de la cuenta)`:""}`);
+      if(renombra && (sinPassVisible || passEscrita)){
+        // con el nombre nuevo, el acceso se activa de nuevo (el viejo deja de servir)
+        const r = await llamarCrearUsuarioAuth({usuario, tipo, dni: datos.dni, password: passEscrita});
+        if(r.ok){ toast(`✅ ${usuario} ya puede entrar con el nombre nuevo`); S.usuarios = S.usuarios.map(u=>_esFila(u,datos.dni,usuario)?{...u, authUserId:u.authUserId||"nuevo"}:u); }
+        else toast(`⚠️ Se guardó, pero el acceso con el nombre nuevo no se activó solo (${r.error}). Avisá al administrador técnico.`, "warn");
+        S.modal = null; render(); return;
+      }
       // Si se escribió una contraseña nueva, sincronizarla también en
       // Auth — si no, la tabla queda con la nueva pero Auth sigue
       // aceptando la vieja, y la persona se queda afuera.
@@ -9234,6 +9392,13 @@ const PERFILES = {
     ["devMetricas",       "📉 Métricas de devoluciones",                           false],
     ["flota",             "🚚 Dashboard y Flota",                                  false],
     ["mantenimiento",     "🔧 Mantenimiento (flota, equipos y compras)",          false],
+    ["pedidosMant",       "🛠️ Pedir mantenimiento y ver cómo van sus pedidos",    true],
+  ]},
+  encargadoDeposito: { label:"Encargado de Depósito", tipo:"ENCARGADO_DEPOSITO",
+    desc:"Trabaja con la pantalla de Depósito, en los depósitos que le asignes en Admin → Usuarios: carga transferencias, recibe, entrega al repartidor y controla las devoluciones de Secos. Además:",
+    permisos:[
+    ["marcarEntregada",   "✅ Dar como entregadas las transferencias que sabe que se hicieron", true],
+    ["pedidosMant",       "🛠️ Pedir mantenimiento y ver cómo van sus pedidos",               true],
   ]},
   lecturaDev: { label:"Devoluciones · solo lectura", tipo:"DEVOLUCIONES_LECTURA", tiposDev:["Fresco","Congelado","Secos"], conCarne:true,
     desc:"Ve las devoluciones de todas las sucursales (lista, detalle, fotos y trazabilidad) sin poder cambiar nada: no confirma, no edita, no carga.",
@@ -10078,7 +10243,8 @@ function renderSucursalArea(opts){
 function renderLogistica(){
   // Pestañas según lo que tenga habilitado el perfil (Logística común: todas)
   const tabs=[["solicitudes","📋 Solicitudes",true],["metricas","📊 Métricas",puede("metricas")],["recorridos","🗺️ Recorridos",puede("recorridos")],
-    ["flotaDash","🚚 Dashboard",puede("flota")],["devMetricas","📉 Métricas de devoluciones",puede("devMetricas")],["mantenimiento","🔧 Mantenimiento",puede("mantenimiento")]].filter(t=>t[2]);
+    ["flotaDash","🚚 Dashboard",puede("flota")],["devMetricas","📉 Métricas de devoluciones",puede("devMetricas")],["mantenimiento","🔧 Mantenimiento",puede("mantenimiento")],
+    ["pedidosMant","🔧 Pedidos de mantenimiento",!puede("mantenimiento") && puedePedirMant()]].filter(t=>t[2]);
   if(!tabs.some(t=>t[0]===S.tabLog)) S.tabLog="solicitudes";
   return `
   <div style="animation:fadeUp .3s ease">
@@ -10089,11 +10255,11 @@ function renderLogistica(){
         ${tabs.map(([k,txt])=>`<button class="tab ${S.tabLog===k?"active":""}" onclick="S.tabLog='${k}';${k==="flotaDash"?"if(!S.flotaDash)cargarDashboardFlota();":""}render()">${txt}</button>`).join("")}
       </div>
       <div class="actions-bar">
-        ${!["recorridos","flotaDash","devMetricas","mantenimiento"].includes(S.tabLog) && puede("nuevaTransferencia")?`<button class="btn btn-success btn-md" onclick="openModal('nuevaSol')">+ Nueva transferencia</button>`:""}
+        ${!["recorridos","flotaDash","devMetricas","mantenimiento","pedidosMant"].includes(S.tabLog) && puede("nuevaTransferencia")?`<button class="btn btn-success btn-md" onclick="openModal('nuevaSol')">+ Nueva transferencia</button>`:""}
         ${accesosRapidosHtml()}
       </div>
     </div>
-    <div class="vt-content">${S.tabLog==="solicitudes"?renderLogTabla():S.tabLog==="metricas"?renderMetricasConSub():S.tabLog==="recorridos"?renderRecorridosTab():S.tabLog==="devMetricas"?renderMetricasDevoluciones():S.tabLog==="mantenimiento"?renderMantenimiento():renderDashboardFlota()}</div>
+    <div class="vt-content">${S.tabLog==="solicitudes"?renderLogTabla():S.tabLog==="metricas"?renderMetricasConSub():S.tabLog==="recorridos"?renderRecorridosTab():S.tabLog==="devMetricas"?renderMetricasDevoluciones():S.tabLog==="mantenimiento"?renderMantenimiento():S.tabLog==="pedidosMant"?renderMisPedidosMant():renderDashboardFlota()}</div>
   </div>`;
 }
 
@@ -13875,7 +14041,8 @@ async function confirmarBorrarArmado(){
 const MANT_ESTADOS=[
   {k:"Reportado",           ic:"🆕", c:"#60a5fa", d:"Se detectó el problema"},
   {k:"Pedido al proveedor", ic:"📞", c:"#a78bfa", d:"Se le pidió al proveedor: espera presupuesto o turno"},
-  {k:"Presupuestado",       ic:"💲", c:"#fbbf24", d:"Hay presupuesto: falta aprobarlo"},
+  {k:"Presupuestado",       ic:"💲", c:"#fbbf24", d:"Hay presupuesto: falta pedírselo a Administración"},
+  {k:"Solicitado a Administración", ic:"🏛️", c:"#f472b6", d:"Se le pidió a Administración que lo apruebe / lo pague"},
   {k:"Aprobado",            ic:"👍", c:"#2dd4bf", d:"Aprobado: con turno o por llevar"},
   {k:"En proceso",          ic:"🔧", c:"#fb923c", d:"En el taller / se está haciendo"},
   {k:"Finalizado",          ic:"✅", c:"#34d399", d:"Terminado"},
@@ -13896,6 +14063,9 @@ const MANT_TIPO_IC=Object.fromEntries(Object.entries(MANT_TIPOS_EQ).map(([k,v])=
 const _nomEq = e => !e ? "" : (e.nombre || [e.marca,e.modelo].filter(Boolean).join(" ") || e.tipo || "Equipo");
 const MANT_CUBIERTO=["Empresa","Garantía","Seguro"];
 const MANT_PRIORIDAD=["Urgente","Normal","Programado"];
+const MANT_TIPOS_TR=["Correctivo","Preventivo","Pedido"];
+// El equipo es obligatorio, salvo en los pedidos (algo que hace falta, o lo que pidió un encargado sin elegir equipo)
+const _equipoOpcional = f => !!f && (f.tipo==="Pedido" || f.origen==="encargado");
 const MANT_CAT_COMPRA=["Insumo","Repuesto","Accesorio de camión","Indumentaria / EPP","Herramienta menor","Otro"];
 // Lo que lleva identificación (celulares, tablets, apiladores, zorras…) se carga como equipo, con su ficha
 const _esCompraDeEquipo = c => { const k=normNotif(c||""); return ["celular","telefono","tablet","apilador","zorra","autoelevador"].some(x=>k.includes(x)); };
@@ -13941,7 +14111,23 @@ function mantEquipos(){
   return [...por.values()].sort((a,b)=>ord(a.tipo)-ord(b.tipo) || String(a.id).localeCompare(String(b.id), "es", {numeric:true}));
 }
 const mantEquipo = id => mantEquipos().find(e=>normNotif(e.id)===normNotif(id)) || null;
-const nombreEquipo = id => { const e=mantEquipo(id); return e ? `${_nomEq(e)} (${e.id})` : String(id||"—"); };
+const nombreEquipo = id => { if(!String(id||"").trim()) return "Sin equipo (pedidos generales)"; const e=mantEquipo(id); return e ? `${_nomEq(e)} (${e.id})` : String(id); };
+// ═══ Pedidos de los encargados (Depósito, Fresco): una falla, algo raro, un incidente o algo que hace falta ═══
+// Quedan como trabajos (origen "encargado") que Logística gestiona como cualquier otro. Si todavía no se corrió
+// mantenimiento_04_pedidos.sql (columnas categoria, lugar, dni_reporta), el lugar y la categoría van en las notas.
+const MANT_CAT_PEDIDO=[
+  {k:"Falla",         ic:"🔧", t:"Falla",          d:"Algo se rompió o no anda"},
+  {k:"Irregularidad", ic:"⚠️", t:"Irregularidad",  d:"Algo no está como debería: ruidos, pérdidas, desgaste…"},
+  {k:"Incidencia",    ic:"🚨", t:"Incidencia",     d:"Pasó algo: un golpe, un choque, un robo…"},
+  {k:"Necesidad",     ic:"🛒", t:"Necesito algo",  d:"Hace falta algo: insumos, herramientas, repuestos…"},
+];
+const _MANT_NOTA_PEDIDO=/^Pedido de (.+?) · (Falla|Irregularidad|Incidencia|Necesidad)\b/;
+const _lugarPedido = t => !t ? "" : (t.lugar || (String(t.notas||"").match(_MANT_NOTA_PEDIDO)||[])[1] || "");
+const _catPedido = t => { const k=t && (t.categoria || (String(t.notas||"").match(_MANT_NOTA_PEDIDO)||[])[2]); return k ? (MANT_CAT_PEDIDO.find(c=>c.k===k)||{k, ic:"🔧", t:k}) : null; };
+const esPedidoEncargado = t => !!t && t.origen==="encargado";
+// Título de un trabajo: el equipo, o (si es un pedido general) qué es y de dónde
+const tituloTrabajo = t => { if(!t) return ""; if(String(t.equipo_id||"").trim()) return nombreEquipo(t.equipo_id);
+  const c=_catPedido(t), l=_lugarPedido(t); return `${c?`${c.ic} ${c.t}`:"📦 Pedido"}${l?` · ${l}`:""}`; };
 // <option> de equipos agrupados por tipo (para elegir uno entre muchos celulares, zorras…)
 function _optsEquipos(sel, conBajas){
   const l=mantEquipos().filter(e=>conBajas||e.estado!=="Baja"||normNotif(e.id)===normNotif(sel||""));
@@ -14151,9 +14337,10 @@ function _mtFila(t){
   const e=_mEst(t.estado), dias=mantAbierto(t)?_mdias(t.fecha_deteccion||String(t.created_at||"").slice(0,10), _mhoy()):_mdias(t.fecha_deteccion, t.fecha_realizacion);
   return `<button class="mt-tr" onclick="abrirMantTrabajo(${+t.id})">
     <span class="mt-tr-est" style="--c:${e.c}">${e.ic}</span>
-    <span class="mt-tr-main"><span class="mt-tr-l1"><strong>${escH(nombreEquipo(t.equipo_id))}</strong>
+    <span class="mt-tr-main"><span class="mt-tr-l1"><strong>${escH(tituloTrabajo(t))}</strong>
       ${t.tipo?`<span class="mt-chip">${escH(t.tipo)}</span>`:""}${t.prioridad==="Urgente"?`<span class="mt-chip urg">Urgente</span>`:""}${t.puede_circular===false&&mantAbierto(t)?`<span class="mt-chip urg">No circula</span>`:""}
-      ${t.origen==="repartidor"?`<span class="mt-chip">📱 lo reportó ${escH(t.responsable||t.reportado_por||"el repartidor")}</span>`:""}</span>
+      ${t.origen==="repartidor"?`<span class="mt-chip">📱 lo reportó ${escH(t.responsable||t.reportado_por||"el repartidor")}</span>`:""}
+      ${esPedidoEncargado(t)?`<span class="mt-chip ped">🏬 lo pidió ${escH(t.reportado_por||"un encargado")}${_lugarPedido(t)?` · ${escH(_lugarPedido(t))}`:""}</span>${_catPedido(t)&&String(t.equipo_id||"").trim()?`<span class="mt-chip">${_catPedido(t).ic} ${escH(_catPedido(t).t)}</span>`:""}`:""}</span>
       <span class="mt-tr-det">${escH(t.detalle||"(sin detalle)")}</span>
       <span class="mt-tr-l3">${escH(e.k)}${t.proveedor?` · ${escH(t.proveedor)}`:""}${t.fecha_acordada&&mantAbierto(t)?` · turno ${_mfd(t.fecha_acordada)}`:""}
         · ${mantAbierto(t)?`detectado ${_mfd(t.fecha_deteccion)}${dias!=null?` (hace ${dias} día${dias!==1?"s":""})`:""}`:`${t.estado==="Finalizado"?"terminado":"cerrado"} ${_mfd(t.fecha_realizacion||String(t.updated_at||"").slice(0,10))}${dias!=null&&dias>=0?` · tardó ${dias} día${dias!==1?"s":""}`:""}`}</span></span>
@@ -14191,7 +14378,7 @@ function renderMantResumen(al){
       ${venc.length?`<div class="mt-sub">Vencimientos</div><div class="mt-venc-lista">${venc.map(v=>`<button class="mt-venc-f ${v.nivel}" onclick="abrirMantEquipo(decodeURIComponent('${encodeURIComponent(v.eq.id)}'))"><strong>${escH(v.eq.nombre||v.eq.id)} <span class="mono">${escH(v.eq.id)}</span></strong><span>${escH(v.l)}</span><em>${escH(_vencTxt(v))}</em></button>`).join("")}</div>`:""}
     </div>
     <div class="card mt-card"><h3>💸 Gasto por equipo en ${anio}</h3>
-      ${filasEq.length?filasEq.map(([id,g])=>`<button class="mt-barra" onclick="abrirMantEquipo(decodeURIComponent('${encodeURIComponent(id)}'),false,'historial')"><span class="mt-barra-n">${escH(nombreEquipo(id))}</span><span class="mt-barra-b"><i style="width:${Math.max(3,Math.round(100*g/maxEq))}%"></i></span><span class="mt-barra-v">${_mpes(g)}</span></button>`).join("")
+      ${filasEq.length?filasEq.map(([id,g])=>`<button class="mt-barra" ${id?`onclick="abrirMantEquipo(decodeURIComponent('${encodeURIComponent(id)}'),false,'historial')"`:"disabled"}><span class="mt-barra-n">${escH(nombreEquipo(id))}</span><span class="mt-barra-b"><i style="width:${Math.max(3,Math.round(100*g/maxEq))}%"></i></span><span class="mt-barra-v">${_mpes(g)}</span></button>`).join("")
         :`<p class="mt-vacio">Todavía no hay trabajos con costo este año.</p>`}
       <div class="mt-sub" style="margin-top:14px">Trabajos por equipo (todos)</div>
       <div class="mt-nchips">${Object.entries(nEq).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`<span class="mt-chip">${escH(nombreEquipo(id))}: <b>${n}</b></span>`).join("")||"—"}</div>
@@ -14204,8 +14391,8 @@ function renderMantTrabajos(){
   const est=f.estado??"abiertos";
   if(est==="abiertos") l=l.filter(mantAbierto); else if(est) l=l.filter(t=>t.estado===est);
   if(f.equipo) l=l.filter(t=>normNotif(t.equipo_id)===normNotif(f.equipo));
-  if(f.tipo) l=l.filter(t=>t.tipo===f.tipo);
-  if(f.q){ const q=normNotif(f.q); l=l.filter(t=>[t.detalle,t.proveedor,t.solucion,t.responsable,t.reportado_por,t.notas,nombreEquipo(t.equipo_id),String(t.id)].some(x=>normNotif(x||"").includes(q))); }
+  if(f.tipo==="__enc") l=l.filter(esPedidoEncargado); else if(f.tipo) l=l.filter(t=>t.tipo===f.tipo);
+  if(f.q){ const q=normNotif(f.q); l=l.filter(t=>[t.detalle,t.proveedor,t.solucion,t.responsable,t.reportado_por,t.notas,t.lugar,nombreEquipo(t.equipo_id),String(t.id)].some(x=>normNotif(x||"").includes(q))); }
   const orden=k=>MANT_ESTADOS.findIndex(e=>e.k===k);
   l.sort((a,b)=> (est==="abiertos"||!est) ? ((b.prioridad==="Urgente")-(a.prioridad==="Urgente") || orden(a.estado)-orden(b.estado) || String(b.fecha_deteccion||b.created_at||"").localeCompare(String(a.fecha_deteccion||a.created_at||"")))
     : String(b.fecha_realizacion||b.fecha_deteccion||b.created_at||"").localeCompare(String(a.fecha_realizacion||a.fecha_deteccion||a.created_at||"")));
@@ -14220,7 +14407,7 @@ function renderMantTrabajos(){
       <optgroup label="Por paso">${MANT_ESTADOS.map(e=>`<option value="${escH(e.k)}" ${est===e.k?"selected":""}>${e.ic} ${escH(e.k)} (${cnt(e.k)})</option>`).join("")}</optgroup>
     </select>
     <select class="inp" onchange="S.mantF={...(S.mantF||{}),equipo:this.value};render()" title="Equipo"><option value="">Todos los equipos</option>${_optsEquipos(f.equipo,true)}</select>
-    <select class="inp" onchange="S.mantF={...(S.mantF||{}),tipo:this.value};render()" title="Tipo"><option value="">Preventivo y correctivo</option>${["Correctivo","Preventivo"].map(t=>`<option ${f.tipo===t?"selected":""}>${t}</option>`).join("")}</select>
+    <select class="inp" onchange="S.mantF={...(S.mantF||{}),tipo:this.value};render()" title="Tipo"><option value="">Todos los tipos</option>${MANT_TIPOS_TR.map(t=>`<option ${f.tipo===t?"selected":""}>${t}</option>`).join("")}<option value="__enc" ${f.tipo==="__enc"?"selected":""}>🏬 Pedidos de los encargados</option></select>
     <input class="inp" type="search" placeholder="🔎 Buscar detalle, proveedor, N°…" value="${escH(f.q||"")}" oninput="S.mantF={...(S.mantF||{}),q:this.value};render()"/>
     ${hay?`<button class="btn btn-ghost btn-sm" onclick="S.mantF={};render()">✕ Limpiar</button>`:""}
   </div>
@@ -14297,13 +14484,14 @@ function renderMantProveedores(){
 const MANT_ACCIONES={
   pedido:   {a:"Pedido al proveedor", t:"📞 Pedir al proveedor",  campos:["proveedor","fecha_acordada"]},
   presup:   {a:"Presupuestado",       t:"💲 Cargar presupuesto",  campos:["proveedor","presupuesto","foto:presupuesto"]},
-  aprobar:  {a:"Aprobado",            t:"👍 Aprobar",              campos:["fecha_acordada"]},
+  admin:    {a:"Solicitado a Administración", t:"🏛️ Solicitar a Administración", campos:[]},
+  aprobar:  {a:"Aprobado",            t:"👍 Aprobado por Administración", campos:["fecha_acordada"]},
   proceso:  {a:"En proceso",          t:"🔧 Pasa al taller / se está haciendo", campos:["fecha_ingreso","puede_circular"]},
   finalizar:{a:"Finalizado",          t:"✅ Finalizar",            campos:["fecha_realizacion","km_realizacion","control","solucion","costo","cubierto_por","factura","foto:factura"]},
   cancelar: {a:"Cancelado",           t:"✖️ Cancelar",             campos:[]},
 };
 const MANT_SIGUIENTES={"Reportado":["pedido","proceso","finalizar","cancelar"],"Pedido al proveedor":["presup","proceso","finalizar","cancelar"],
-  "Presupuestado":["aprobar","cancelar"],"Aprobado":["proceso","finalizar","cancelar"],"En proceso":["finalizar","cancelar"],"Finalizado":[],"Cancelado":[]};
+  "Presupuestado":["admin","cancelar"],"Solicitado a Administración":["aprobar","cancelar"],"Aprobado":["proceso","finalizar","cancelar"],"En proceso":["finalizar","cancelar"],"Finalizado":[],"Cancelado":[]};
 function abrirMantTrabajo(id, preset){
   const t=id!=null?(_mm().trabajos||[]).find(x=>+x.id===+id):null;
   const base=t?{...t}:{equipo_id:"", tipo:"Correctivo", prioridad:"Normal", puede_circular:true, detalle:"", fecha_deteccion:_mhoy(), responsable:"", km_deteccion:"", ...(preset||{})};
@@ -14349,8 +14537,8 @@ const _mHistDe = t => { try{ const a=Array.isArray(t.historial)?t.historial:JSON
 function _mInput(k, f, extra){
   const val=f[k]??"", on=`oninput="S.mantT.f['${k}']=this.value"`;
   switch(k){
-    case "equipo_id": return `<select class="inp" onchange="S.mantT.f.equipo_id=this.value;render()"><option value="">— Elegí el equipo —</option>${_optsEquipos(val)}</select>`;
-    case "tipo": return `<div class="mt-seg">${["Correctivo","Preventivo"].map(x=>`<button type="button" class="${val===x?"on":""}" onclick="S.mantT.f.tipo='${x}';render()">${x==="Correctivo"?"🔨 Correctivo (algo se rompió)":"🗓️ Preventivo (control / service)"}</button>`).join("")}</div>`;
+    case "equipo_id": return `<select class="inp" onchange="S.mantT.f.equipo_id=this.value;render()"><option value="">${_equipoOpcional(f)?"Ninguno (es un pedido general)":"— Elegí el equipo —"}</option>${_optsEquipos(val)}</select>`;
+    case "tipo": return `<div class="mt-seg">${MANT_TIPOS_TR.map(x=>`<button type="button" class="${val===x?"on":""}" onclick="S.mantT.f.tipo='${x}';render()">${x==="Correctivo"?"🔨 Correctivo (algo se rompió)":x==="Preventivo"?"🗓️ Preventivo (control / service)":"🛒 Pedido (algo que hace falta)"}</button>`).join("")}</div>`;
     case "prioridad": return `<div class="mt-seg">${MANT_PRIORIDAD.map(x=>`<button type="button" class="${val===x?"on":""}" onclick="S.mantT.f.prioridad='${x}';render()">${x==="Urgente"?"🔴 ":x==="Programado"?"🗓️ ":""}${x}</button>`).join("")}</div>`;
     case "puede_circular": return `<div class="mt-seg">${[[true,"✅ Puede circular"],[false,"⛔ No puede circular"]].map(([v,t])=>`<button type="button" class="${(val!==false)===v?"on":""}" onclick="S.mantT.f.puede_circular=${v};render()">${t}</button>`).join("")}</div>`;
     case "cubierto_por": return `<div class="mt-seg">${MANT_CUBIERTO.map(x=>`<button type="button" class="${(val||"Empresa")===x?"on":""}" onclick="S.mantT.f.cubierto_por='${x}';render()">${x==="Empresa"?"🏢 Lo paga la empresa":x==="Garantía"?"🛡️ Garantía":"📄 Seguro"}</button>`).join("")}</div>`;
@@ -14397,14 +14585,14 @@ function renderMantTrabajoModal(){
   const dato=(l,v)=>v!==null&&v!==undefined&&v!==""&&v!=="—"?`<div class="mt-dato"><span>${l}</span><strong>${v}</strong></div>`:"";
   const ac=d.accion?MANT_ACCIONES[d.accion]:null;
   return `<div class="mt-ver">
-    <div class="mt-ver-cab"><span class="mt-tr-est" style="--c:${e.c}">${e.ic}</span><div><strong>${escH(nombreEquipo(t.equipo_id))}</strong>
+    <div class="mt-ver-cab"><span class="mt-tr-est" style="--c:${e.c}">${e.ic}</span><div><strong>${escH(tituloTrabajo(t))}</strong>
       <span class="mt-ver-sub">N° ${+t.id} · ${escH(t.tipo||"")}${t.prioridad&&t.prioridad!=="Normal"?` · ${escH(t.prioridad)}`:""}${t.puede_circular===false?" · ⛔ no circula":""}</span></div>
       <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="S.mantT.editar=true;render()">✏️ Editar</button></div>
     ${t.estado==="Cancelado"?`<div class="mt-cancel">✖️ Cancelado</div>`:`<div class="mt-pasos">${pasos.map((x,i)=>`<span class="mt-paso ${i<idx?"hecho":i===idx?"aca":""}" style="--c:${x.c}">${x.ic}<small>${escH(x.k)}</small></span>`).join("")}</div>`}
     <div class="mt-detalle">${escH(t.detalle||"(sin detalle)")}</div>
     <div class="mt-datos">
       ${dato("Detectado",`${_mfd(t.fecha_deteccion)}${t.responsable?` · ${escH(t.responsable)}`:""}${t.km_deteccion?` · ${Math.round(t.km_deteccion).toLocaleString("es-AR")}`:""}`)}
-      ${dato("Cargó",escH(t.reportado_por||""))}
+      ${esPedidoEncargado(t)?dato("Lo pidió",`${escH(t.reportado_por||"")}${_lugarPedido(t)?` · ${escH(_lugarPedido(t))}`:""}${_catPedido(t)?` · ${_catPedido(t).ic} ${escH(_catPedido(t).t)}`:""}`):dato("Cargó",escH(t.reportado_por||""))}
       ${dato("Proveedor",t.proveedor?`${escH(t.proveedor)}${t.proveedor_contacto?` · ${escH(t.proveedor_contacto)}`:""}`:"")}
       ${dato("Turno",t.fecha_acordada?_mfd(t.fecha_acordada):"")}
       ${dato("Presupuesto",t.presupuesto!=null?_mpes(t.presupuesto):"")}
@@ -14460,7 +14648,7 @@ async function _mantActualizarKm(equipo_id, km, fecha){
 async function guardarMantTrabajo(){
   const d=S.mantT; if(!d||d.loading) return;
   const f=d.f, nuevo=d.id==null;
-  if(!f.equipo_id){ d.err="Elegí el equipo."; render(); return; }
+  if(!f.equipo_id && !_equipoOpcional(f)){ d.err="Elegí el equipo (si es algo que hace falta y no de un equipo, marcalo como «🛒 Pedido»)."; render(); return; }
   if(!String(f.detalle||"").trim()){ d.err="Contá qué pasa (o qué hay que hacer)."; render(); return; }
   d.loading=true; d.err=""; renderNow();
   try{
@@ -14468,6 +14656,7 @@ async function guardarMantTrabajo(){
     const campos=["equipo_id","tipo","prioridad","puede_circular","detalle","responsable","fecha_deteccion","km_deteccion","notas",
       ...(nuevo?[]:["proveedor","fecha_acordada","presupuesto","fecha_ingreso","fecha_realizacion","km_realizacion","costo","cubierto_por","factura","solucion"])];
     const ch=_mLimpiar(f, campos);
+    if(ch.equipo_id==null) ch.equipo_id="";   // pedido general (la columna no admite vacío como null)
     const t=nuevo?null:(_mm().trabajos||[]).find(x=>+x.id===+d.id);
     ch.fotos=[...(t?_mFotosDe(t):[]), ...nuevas];
     ch.updated_at=new Date().toISOString();
@@ -14479,6 +14668,9 @@ async function guardarMantTrabajo(){
       d.nuevas=[]; d.loading=false; d.id=data.id; d.f={...data}; d.editar=false;
       toast(`🛠️ Solicitud N° ${data.id} cargada`);
     } else {
+      // pedido de un encargado guardado sin las columnas nuevas: de dónde es y qué es van al principio de las notas (que no se pierda)
+      const pref=!t.lugar && esPedidoEncargado(t) ? (String(t.notas||"").match(_MANT_NOTA_PEDIDO)||[])[0] : null;
+      if(pref && !String(ch.notas||"").startsWith(pref)) ch.notas=[pref, String(ch.notas||"").replace(_MANT_NOTA_PEDIDO,"").trim()].filter(Boolean).join("\n");
       ch.historial=[..._mHistDe(t), {ts:new Date().toISOString(), quien:_mquien(), a:t.estado, nota:"Datos corregidos"}];
       const r=await updVerificado("mant_trabajos", ch, q=>q.eq("id",d.id));
       if(!r.ok) throw (r.error||new Error(MSG_NO_QUEDO));
@@ -14521,6 +14713,9 @@ async function confirmarMantAccion(){
     _mantGuardarProveedorSiNuevo(ch.proveedor);
     if(ch.km_realizacion) _mantActualizarKm(t.equipo_id, ch.km_realizacion, ch.fecha_realizacion);
     toast(`${_mEst(ac.a).ic} N° ${t.id}: ${ac.a}${ctlTxt?` · ${ctlTxt}`:""}`); render();
+    // quien lo pidió (un encargado) se entera de cada paso
+    if(esPedidoEncargado(t) && _lugarPedido(t)){ const nota=(ch.historial[ch.historial.length-1]||{}).nota;
+      crearNotificacion(_lugarPedido(t), `🔧 Tu pedido de mantenimiento N° ${t.id} (${String(t.detalle||"").trim().slice(0,60)}) ahora está: ${_mEst(ac.a).ic} ${ac.a}${nota?` — ${String(nota).slice(0,120)}`:""}`, null); }
   }catch(e){ d.loading=false; d.err=String(e.message||e); render(); }
 }
 
@@ -14827,6 +15022,111 @@ async function enviarReporteVehiculo(){
     if(S.mant) cargarMant(true);
     d.loading=false; d.ok=true; render();
   }catch(e){ d.loading=false; d.err=/mant_|relation|does not exist|schema/i.test(String(e.message||""))?"Todavía no está habilitado. Avisale a Logística por teléfono.":String(e.message||e); render(); }
+}
+
+// ═══ Pedidos de mantenimiento de los encargados (Depósito y Fresco) ═══
+// Cargan una falla, algo raro, un incidente o algo que hace falta; Logística lo gestiona en Mantenimiento
+// (pedido al proveedor, presupuesto, Administración…) y el encargado ve en qué paso está cada pedido.
+const puedePedirMant = () => { const u=S.user; if(!u) return false;
+  return (esEncargadoDeposito(u) || u.perfil==="encargadoFresco") && puede("pedidosMant"); };
+const LUGAR_FRESCO = "Encargada de Fresco";
+function lugarPedidosMant(){ const u=S.user||{}; return esEncargadoDeposito(u) ? (u.area||"Depósito") : u.perfil==="encargadoFresco" ? LUGAR_FRESCO : (u.area||""); }
+function misLugaresPedidos(){ const u=S.user||{}; return esEncargadoDeposito(u) ? (u.depositos&&u.depositos.length?u.depositos:[u.area]) : [lugarPedidosMant()]; }
+function misPedidosMant(){
+  const ls=misLugaresPedidos().map(x=>normNotif(x||""));
+  return (_mm().trabajos||[]).filter(t=>esPedidoEncargado(t) && ls.includes(normNotif(_lugarPedido(t))))
+    .sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")) || (+b.id)-(+a.id));
+}
+function abrirPedidoMant(){
+  if(!puedePedirMant()) return avisoSinPermiso();
+  if(!S.mant) cargarMant();
+  S.mantPed={categoria:"", equipo_id:"", detalle:"", prioridad:"Normal", puede_circular:true, nuevas:[], err:"", loading:false, ok:false};
+  S.modal="mantPedido"; render();
+}
+function mantPedidoFoto(input){
+  const f=input.files&&input.files[0]; input.value=""; if(!f||!S.mantPed||!_mAdjOk(f)) return;
+  const pdf=_esPdfFile(f); S.mantPed.nuevas.push({file:f, prev:pdf?"":URL.createObjectURL(f), pdf, tipo:"problema"}); render();
+}
+function mantPedidoQuitar(i){ const d=S.mantPed, x=d&&d.nuevas[i]; if(!x) return; try{ if(x.prev) URL.revokeObjectURL(x.prev); }catch(e){} d.nuevas.splice(i,1); render(); }
+function renderMantPedidoModal(){
+  const d=S.mantPed; if(!d) return "";
+  if(d.ok) return `<div style="text-align:center;padding:10px 4px"><div style="font-size:44px">✅</div><h3 style="margin:6px 0">Listo, Logística ya tiene tu pedido</h3>
+    <p style="color:var(--muted);font-size:14px">Es el N° <strong>${escH(String(d.id||""))}</strong>. En «🔧 Mantenimiento» ves en qué paso está; cuando avance te llega un aviso.</p>
+    <button class="btn btn-success btn-md btn-full" style="margin-top:12px" onclick="closeModal()">Entendido</button></div>`;
+  const eq=d.equipo_id?mantEquipo(d.equipo_id):null, esVeh=!!(eq && (MANT_TIPOS_EQ[eq.tipo]||{}).veh);
+  const cargando=!S.mant;
+  return `<div class="field"><label>¿Qué pasa?</label>
+      <div class="mp-cats">${MANT_CAT_PEDIDO.map(c=>`<button type="button" class="mp-cat ${d.categoria===c.k?"on":""}" onclick="S.mantPed.categoria='${c.k}';S.mantPed.err='';render()"><span>${c.ic}</span><strong>${escH(c.t)}</strong><small>${escH(c.d)}</small></button>`).join("")}</div></div>
+    <div class="field"><label>¿De qué equipo o vehículo? <span style="color:var(--faint);font-weight:500">(si es de uno)</span></label>
+      ${cargando?`<div class="inp" style="color:var(--muted)"><span class="spinner"></span> Cargando equipos…</div>`
+      :`<select class="inp" onchange="S.mantPed.equipo_id=this.value;render()"><option value="">Ninguno en particular</option>${_optsEquipos(d.equipo_id)}</select>`}</div>
+    <div class="field"><label>${d.categoria==="Necesidad"?"¿Qué hace falta?":"Contá qué pasa"}</label><textarea class="inp" rows="3" placeholder="${d.categoria==="Necesidad"?"Ej: 2 lingas nuevas, cinta para embalar, un cargador para la tablet…":"Ej: la zorra ZM-DP-01 pierde aceite, se rompió la persiana del camión…"}" oninput="S.mantPed.detalle=this.value">${escH(d.detalle)}</textarea></div>
+    <div class="field"><label>¿Es urgente?</label><div class="mt-seg">${[["Normal","Normal"],["Urgente","🔴 Urgente"]].map(([v,t])=>`<button type="button" class="${d.prioridad===v?"on":""}" onclick="S.mantPed.prioridad='${v}';render()">${t}</button>`).join("")}</div></div>
+    ${esVeh?`<div class="field"><label>¿El vehículo puede circular?</label><div class="mt-seg">${[[true,"✅ Sí"],[false,"⛔ No, no puede circular"]].map(([v,t])=>`<button type="button" class="${d.puede_circular===v?"on":""}" onclick="S.mantPed.puede_circular=${v};render()">${t}</button>`).join("")}</div></div>`:""}
+    <div class="field"><label>Foto o PDF <span style="color:var(--faint);font-weight:500">(opcional)</span></label><div class="mt-fotos">${d.nuevas.map((x,i)=>_mAdjNuevoHtml(x,`mantPedidoQuitar(${i})`)).join("")}
+      <label class="mt-foto-add">📎 Foto o PDF<input type="file" accept="${MANT_ACCEPT}" style="display:none" onchange="mantPedidoFoto(this)"/></label></div></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:-2px 0 10px">Lo pide: <strong>${escH(identidadSesion()?.nombre||S.user?.nombre||"")}</strong> · ${escH(lugarPedidosMant())}</p>
+    ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
+    <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-success btn-md" onclick="enviarPedidoMant()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> ${escH(d.paso||"Enviando…")}`:"📨 Enviar a Logística"}</button></div>`;
+}
+async function enviarPedidoMant(){
+  const d=S.mantPed; if(!d||d.loading) return;
+  if(!d.categoria){ d.err="Elegí qué pasa: una falla, algo raro, un incidente o algo que hace falta."; render(); return; }
+  if(!String(d.detalle||"").trim()){ d.err=d.categoria==="Necesidad"?"Contá qué hace falta.":"Contá qué pasa."; render(); return; }
+  d.loading=true; d.err=""; renderNow();
+  try{
+    await asegurarSesionCuenta().catch(()=>{});
+    const fotos=await _mantSubirNuevas(d);
+    const yo=identidadSesion()?.nombre||S.user?.nombre||"Encargado", dni=String(identidadSesion()?.dni||S.user?.dni||"").replace(/\D/g,"");
+    const lugar=lugarPedidosMant(), ahora=new Date().toISOString(), cat=MANT_CAT_PEDIDO.find(c=>c.k===d.categoria);
+    const eq=d.equipo_id?mantEquipo(d.equipo_id):null, esVeh=!!(eq && (MANT_TIPOS_EQ[eq.tipo]||{}).veh);
+    const fila={equipo_id:d.equipo_id||"", tipo:d.categoria==="Necesidad"?"Pedido":"Correctivo", prioridad:d.prioridad==="Urgente"?"Urgente":"Normal",
+      puede_circular: esVeh ? d.puede_circular!==false : true, detalle:String(d.detalle).trim(),
+      estado:"Reportado", origen:"encargado", reportado_por:yo, responsable:yo, fecha_deteccion:_mhoy(), fotos,
+      categoria:d.categoria, lugar, dni_reporta:dni||null,
+      historial:[{ts:ahora, quien:yo, a:"Reportado", nota:`${cat.ic} ${cat.t} · lo pidió desde ${lugar}`}]};
+    let { data, error } = await sb.from("mant_trabajos").insert(fila).select("id").single();
+    if(error && /categoria|lugar|dni_reporta|schema cache|column/i.test(String(error.message||error.details||""))){
+      // todavía no se corrió mantenimiento_04_pedidos.sql: el lugar y la categoría quedan en las notas
+      const { categoria, lugar:_l, dni_reporta, ...resto } = fila;
+      resto.notas=`Pedido de ${lugar} · ${d.categoria}`;
+      ({ data, error } = await sb.from("mant_trabajos").insert(resto).select("id").single());
+    }
+    if(error||!data) throw (error||new Error(MSG_NO_QUEDO));
+    crearNotificacion("LOGISTICA", `🔧 ${lugar} (${yo}) pide${d.prioridad==="Urgente"?" — 🔴 URGENTE":""}: ${cat.ic} ${cat.t}${eq?` en ${_nomEq(eq)} (${eq.id})`:""} — ${String(d.detalle).trim().slice(0,140)}`, null);
+    d.loading=false; d.ok=true; d.id=data.id; render();
+    cargarMant(true);
+  }catch(e){ d.loading=false; d.err=/mant_|relation|does not exist/i.test(String(e.message||""))?"Todavía no está habilitado: avisale a Logística por teléfono.":String(e.message||e); render(); }
+}
+// Lo que ve el encargado: sus pedidos y en qué paso está cada uno (sin montos)
+function renderMisPedidosMant(){
+  if(!S.mant){ if(!S._mantCargando) setTimeout(()=>cargarMant(),0); return `<div class="card" style="padding:24px"><span class="spinner"></span> Cargando tus pedidos…</div>`; }
+  const l=misPedidosMant(), ab=l.filter(mantAbierto), cer=l.filter(t=>!mantAbierto(t)), varios=misLugaresPedidos().length>1;
+  return `<div class="mp">
+    <div class="mp-cab"><div><h3>🔧 Pedidos de mantenimiento</h3>
+      <p>¿Se rompió algo, viste algo raro, pasó algo o hace falta algo? Pedíselo a Logística desde acá y seguí cómo avanza.</p></div>
+      <div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" onclick="cargarMant(true)" title="Traer lo último">↻</button>
+      <button class="btn btn-success btn-md" onclick="abrirPedidoMant()">➕ Nuevo pedido</button></div></div>
+    ${S.mant.falta?`<p class="mt-vacio">Mantenimiento todavía no está habilitado: avisale a Logística.</p>`:""}
+    <div class="mt-sub">En curso (${ab.length})</div>
+    ${ab.length?ab.map(t=>_mpCard(t,varios)).join(""):`<p class="mt-vacio">No tenés pedidos en curso.</p>`}
+    ${cer.length?`<details class="mp-hist"><summary>Terminados o cancelados (${cer.length})</summary>${cer.map(t=>_mpCard(t,varios)).join("")}</details>`:""}
+  </div>`;
+}
+function _mpCard(t, varios){
+  const e=_mEst(t.estado), cat=_catPedido(t), pasos=MANT_ESTADOS.filter(x=>x.k!=="Cancelado"), idx=pasos.findIndex(x=>x.k===t.estado), hist=_mHistDe(t), fotos=_mFotosDe(t).filter(x=>x.tipo==="problema");
+  const ult=hist.filter(h=>h.de && h.nota).pop();   // el último comentario de un cambio de paso (no las correcciones internas)
+  return `<div class="mp-card" style="--c:${e.c}">
+    <div class="mp-l1"><span class="mp-est">${e.ic} ${escH(e.k)}</span>${cat?`<span class="mt-chip">${cat.ic} ${escH(cat.t)}</span>`:""}${t.prioridad==="Urgente"?`<span class="mt-chip urg">Urgente</span>`:""}<span class="mono mp-n">N° ${+t.id}</span></div>
+    ${String(t.equipo_id||"").trim()?`<div class="mp-eq">${escH(nombreEquipo(t.equipo_id))}</div>`:""}
+    <div class="mp-det">${escH(t.detalle||"")}</div>
+    ${t.estado==="Cancelado"?`<div class="mt-cancel">✖️ No se va a hacer</div>`:`<div class="mt-pasos mp-pasos">${pasos.map((x,i)=>`<span class="mt-paso ${i<idx?"hecho":i===idx?"aca":""}" style="--c:${x.c}" title="${escH(x.d)}">${x.ic}<small>${escH(x.k)}</small></span>`).join("")}</div>`}
+    ${ult?`<div class="mp-nota">💬 <strong>${escH(ult.quien||"Logística")}</strong>: ${escH(ult.nota)}</div>`:""}
+    ${t.estado==="Finalizado"&&t.solucion?`<div class="mp-nota">✅ ${escH(t.solucion)}</div>`:""}
+    <div class="mp-pie">Lo pidió ${escH(t.reportado_por||"—")} el ${_mfd(t.fecha_deteccion||String(t.created_at||"").slice(0,10))}${varios&&_lugarPedido(t)?` · ${escH(_lugarPedido(t))}`:""}${t.fecha_acordada&&mantAbierto(t)?` · turno ${_mfd(t.fecha_acordada)}`:""}${t.estado==="Finalizado"&&t.fecha_realizacion?` · terminado ${_mfd(t.fecha_realizacion)}`:""}
+      ${fotos.length?` · ${fotos.map(x=>_esPdfAdj(x)?`<a href="${escH(x.url)}" target="_blank" rel="noopener">📄</a>`:`<a href="${escH(x.url)}" target="_blank" rel="noopener">📷</a>`).join(" ")}`:""}</div>
+  </div>`;
 }
 
 // ═══ Vehículo con el que sale cada recorrido (lista de flota_camiones) ═══
@@ -15607,6 +15907,8 @@ function renderModals(){
   if(S.modal==="mantControl")   return wrapModal("m","✅ Registrar control hecho",renderMantControlModal(),560);
   if(S.modal==="mantFrecuencias") return wrapModal("m","⚙️ Frecuencias de los controles",renderMantFrecuenciasModal(),640);
   if(S.modal==="mantReporte")   return wrapModal("m","🔧 Problema con el vehículo",renderMantReporteModal(),460);
+  if(S.modal==="darEntregada")  return wrapModal("m","✅ Dar como entregada",renderDarEntregadaModal(),480);
+  if(S.modal==="mantPedido")    return wrapModal("m","🔧 Pedido de mantenimiento",renderMantPedidoModal(),560);
   if(S.modal==="etiquetaInfo")  return wrapModal("m","📦 Preparala así",renderEtiquetaInfoModal(),460);
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
   if(S.modal==="productoCatalogo")  return wrapModal("m",S.catModal?.id?"✏️ Editar producto":"+ Nuevo producto",renderProductoCatalogoModal(),520);
@@ -19838,6 +20140,12 @@ async function doLogin(){
     S.user = {rol:"repartidor", area:"Reparto", nombre:resultado.nombre, dni:resultado.dni||"", recorrido:resultado.recorrido||""};
   } else if(tipo === "AREA"){
     S.user = {rol:"area", area:resultado.area||usuario, nombre:resultado.nombre, dni:resultado.dni||""};
+  } else if(tipo === "ENCARGADO_DEPOSITO"){
+    // Pantalla de Depósito; el área es el depósito a cargo (NO el nombre de usuario), así lo que sale
+    // del Depósito y su historial no cambian aunque el login se llame distinto
+    const deps = _splitDepositos(resultado.area);
+    const lista = deps.length ? deps : [depositoPorDefecto()];
+    S.user = {rol:"planificacion", tipoReal:"ENCARGADO_DEPOSITO", perfil:"encargadoDeposito", area:lista[0], depositos:lista, nombre:resultado.nombre, dni:resultado.dni||"", cuenta:usuario};
   } else if(["PLANIFICACION","ADMINISTRACION","RRHH","PRECIOS","COMPRAS","DEPOSITO"].includes(tipo)){
     // Estos son logins COMPARTIDOS por toda un área (ej: usuario "COMPRAS" lo
     // usan varias personas distintas, cada una se identifica por DNI al crear
@@ -19915,6 +20223,7 @@ async function doLogin(){
 
 function finalizarEntradaApp(){
   // Entrar inmediatamente — FASE 2 carga datos en background
+  aplicarDepositosEncargado();
   S.view = "app";
   S.lastRefresh = Date.now();
   try{ localStorage.setItem("tl_sesion", JSON.stringify(S.user)); }catch(e){}
@@ -20312,6 +20621,7 @@ async function confirmarIdentidadRepartidor(){
   } else if(d.para==="general"){
     S.miIdentidad = {dni, nombre:check.nombre};
     try{ localStorage.setItem("tl_identidad", JSON.stringify(S.miIdentidad)); }catch(e){}
+    if(!d.alIngresar) aplicarDepositosEncargado();   // cambió de persona: sus depósitos
     if(S.user?.rol==="recepcionista"){            // Recepción ya usaba estas: quedan iguales
       S.miIdentidadFresco = {...S.miIdentidad}; S.miIdentidadRep = {...S.miIdentidad};
       try{ localStorage.setItem("tl_fresco_identidad", JSON.stringify(S.miIdentidad)); }catch(e){}
