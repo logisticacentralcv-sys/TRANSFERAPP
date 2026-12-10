@@ -1301,6 +1301,9 @@ button.mt-kpi{cursor:pointer}button.mt-kpi:hover{border-color:var(--blue)}
 .mt-fotos{display:flex;gap:8px;flex-wrap:wrap}
 .mt-foto{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--s2);padding:0;cursor:pointer}
 .mt-foto img{width:100%;height:100%;object-fit:cover}.mt-foto small{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:10.5px;text-align:center}
+.mt-pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--text);padding:6px 4px 16px}
+.mt-pdf>span{font-size:28px;line-height:1}.mt-pdf em{font-style:normal;font-size:10.5px;line-height:1.2;text-align:center;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#c3cfe2}
+a.mt-pdf:hover{border-color:var(--blue)}
 .mt-foto-add{display:flex;align-items:center;justify-content:center;text-align:center;width:84px;height:84px;border-radius:10px;border:2px dashed var(--border2);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;padding:4px}
 .mt-pie{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 .mt-ver-cab{display:flex;gap:12px;align-items:center}.mt-ver-cab strong{display:block;font-size:16px}
@@ -1737,7 +1740,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261210-0620";
+const APP_VERSION = "20261210-0703";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -14086,7 +14089,7 @@ function renderMantCompras(){
   </div>
   <p class="mt-nota">${l.length} registro${l.length!==1?"s":""}${total?` · total <strong>${_mpes(total)}</strong>`:""}</p>
   ${l.length?`<div class="mt-tabla-wrap"><table class="mt-tabla"><thead><tr><th>Fecha</th><th>Qué</th><th>Marca / modelo</th><th>N° de serie</th><th>Cant.</th><th>Costo</th><th>Quién lo tiene</th><th>Estado</th></tr></thead><tbody>
-    ${l.map(c=>`<tr onclick="abrirMantCompra(${+c.id})"><td class="mono">${_mfd(c.fecha)}</td><td><strong>${escH(c.descripcion||c.categoria||"")}</strong><small>${escH(c.categoria||"")}${c.proveedor?` · ${escH(c.proveedor)}`:""}</small></td>
+    ${l.map(c=>`<tr onclick="abrirMantCompra(${+c.id})"><td class="mono">${_mfd(c.fecha)}</td><td><strong>${escH(c.descripcion||c.categoria||"")}</strong><small>${escH(c.categoria||"")}${c.proveedor?` · ${escH(c.proveedor)}`:""}${c.factura_url?` · <a href="${escH(c.factura_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${_esPdfAdj(c.factura_url)?"📄":"🧾"} factura</a>`:""}</small></td>
       <td>${escH([c.marca,c.modelo].filter(Boolean).join(" ")||"—")}</td><td class="mono">${escH(c.serie||"—")}</td><td>${c.cantidad!=null?fmtNum(+c.cantidad):"—"}</td><td>${_mpes(c.costo_total)}</td>
       <td>${escH(c.asignado_a||"—")}</td><td><span class="mt-chip ${["Dado de baja","Perdido"].includes(c.estado)?"urg":""}">${escH(c.estado||"—")}</span></td></tr>`).join("")}
   </tbody></table></div>`:`<p class="mt-vacio">${(m.compras||[]).length?"No hay compras con ese filtro.":"Todavía no cargaste compras. Tocá «+ Cargar compra» para registrar un celular, una tablet, lingas…"}</p>`}`;
@@ -14121,18 +14124,38 @@ function abrirMantTrabajo(id, preset){
   S.mantT={id:t?t.id:null, f:base, editar:!t, accion:null, af:{}, nuevas:[], err:"", loading:false};
   S.modal="mantTrabajo"; render();
 }
-function mantFotoAdd(input, tipo){
-  const f=input.files&&input.files[0]; input.value=""; if(!f||!S.mantT) return;
-  S.mantT.nuevas.push({file:f, prev:URL.createObjectURL(f), tipo:tipo||"problema"}); render();
+// Adjuntos de los trabajos: fotos o PDF (muchos talleres mandan el presupuesto, la factura o el informe en PDF)
+const MANT_ACCEPT="image/*,application/pdf,.pdf";
+const _esPdfFile = f => !!f && (/pdf/i.test(f.type||"") || /\.pdf$/i.test(f.name||""));
+const _esPdfAdj = x => !!x && (x.pdf===true || /\.pdf($|[?#])/i.test(String(x.url||x||"")));
+const _nombreAdj = x => x && (x.nombre || decodeURIComponent(String(x.url||x||"").split("/").pop().replace(/^\d+_/,"").replace(/[?#].*$/,""))) || "archivo.pdf";
+function _mAdjOk(f){
+  if(!f) return false;
+  if(!_esPdfFile(f) && !/^image\//.test(f.type||"")){ toast("Solo fotos o PDF","warn"); return false; }
+  if(_esPdfFile(f) && f.size>20*1024*1024){ toast("El PDF pesa más de 20 MB: probá achicarlo","warn"); return false; }
+  return true;
 }
-function mantFotoQuitar(i){ const x=S.mantT&&S.mantT.nuevas[i]; if(!x) return; try{ URL.revokeObjectURL(x.prev); }catch(e){} S.mantT.nuevas.splice(i,1); render(); }
+// Tarjetita de un adjunto ya subido: la foto abre la galería, el PDF se abre en otra pestaña
+function _mAdjHtml(x, galeria){
+  if(_esPdfAdj(x)) return `<a class="mt-foto mt-pdf" href="${escH(x.url||x)}" target="_blank" rel="noopener" title="${escH(_nombreAdj(x))}"><span>📄</span><em>${escH(_nombreAdj(x))}</em>${x.tipo?`<small>${escH(x.tipo)}</small>`:""}</a>`;
+  const imgs=(galeria||[]).filter(y=>!_esPdfAdj(y)).map(y=>y.url||y), u=x.url||x;
+  return `<button class="mt-foto" onclick="verGaleria(${escH(JSON.stringify(imgs))},${Math.max(0,imgs.indexOf(u))})"><img src="${escH(u)}" alt="" loading="lazy"/>${x.tipo?`<small>${escH(x.tipo)}</small>`:""}</button>`;
+}
+// Uno que todavía no se subió (con ✕ para sacarlo)
+const _mAdjNuevoHtml = (x, quitar) => `<span class="mt-foto ${x.pdf?"mt-pdf":""}">${x.pdf?`<span>📄</span><em>${escH(x.file.name||"archivo.pdf")}</em>`:`<img src="${escH(x.prev)}" alt=""/>`}<button class="foto-x" onclick="${quitar}">✕</button></span>`;
+function mantFotoAdd(input, tipo){
+  const f=input.files&&input.files[0]; input.value=""; if(!f||!S.mantT||!_mAdjOk(f)) return;
+  const pdf=_esPdfFile(f);
+  S.mantT.nuevas.push({file:f, prev:pdf?"":URL.createObjectURL(f), pdf, tipo:tipo||"problema"}); render();
+}
+function mantFotoQuitar(i){ const x=S.mantT&&S.mantT.nuevas[i]; if(!x) return; try{ if(x.prev) URL.revokeObjectURL(x.prev); }catch(e){} S.mantT.nuevas.splice(i,1); render(); }
 async function _mantSubirNuevas(d){
   const out=[];
   for(let i=0;i<d.nuevas.length;i++){ const x=d.nuevas[i];
-    d.paso=`Subiendo foto ${i+1} de ${d.nuevas.length}…`; renderNow();
+    d.paso=`Subiendo ${x.pdf?"el PDF":"la foto"} ${d.nuevas.length>1?`${i+1} de ${d.nuevas.length}`:""}…`; renderNow();
     let url=null; for(let k=0;k<3&&!url;k++){ url=await subirArchivo(x.file,"mantenimiento"); if(!url) await asegurarSesionCuenta().catch(()=>{}); }
-    if(!url) throw new Error("No se pudo subir una foto. Revisá la señal y probá de nuevo.");
-    out.push({url, tipo:x.tipo, ts:new Date().toISOString()}); }
+    if(!url) throw new Error(`No se pudo subir ${x.pdf?`el PDF «${x.file.name||""}»`:"una foto"}. Revisá la señal y probá de nuevo.`);
+    out.push({url, tipo:x.tipo, ts:new Date().toISOString(), ...(x.pdf?{pdf:true, nombre:x.file.name||"archivo.pdf"}:{})}); }
   return out;
 }
 const _mFotosDe = t => { try{ const a=Array.isArray(t.fotos)?t.fotos:JSON.parse(t.fotos||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
@@ -14159,8 +14182,8 @@ const MANT_LBL={equipo_id:"Equipo",tipo:"Tipo",prioridad:"Prioridad",puede_circu
   fecha_realizacion:"Fecha en que se terminó",km_realizacion:"Km / horas",solucion:"Qué se hizo",costo:"Costo final",cubierto_por:"¿Quién lo paga?",factura:"Factura / comprobante",notas:"Notas"};
 function _mFotosNuevasHtml(tipo){
   const d=S.mantT, xs=d.nuevas.map((x,i)=>[x,i]).filter(([x])=>!tipo||x.tipo===tipo);
-  return `<div class="mt-fotos">${xs.map(([x,i])=>`<span class="mt-foto"><img src="${escH(x.prev)}" alt=""/><button class="foto-x" onclick="mantFotoQuitar(${i})">✕</button></span>`).join("")}
-    <label class="mt-foto-add">📷 Agregar foto<input type="file" accept="image/*" style="display:none" onchange="mantFotoAdd(this,'${tipo||"problema"}')"/></label></div>`;
+  return `<div class="mt-fotos">${xs.map(([x,i])=>_mAdjNuevoHtml(x,`mantFotoQuitar(${i})`)).join("")}
+    <label class="mt-foto-add">📎 Foto o PDF<input type="file" accept="${MANT_ACCEPT}" style="display:none" onchange="mantFotoAdd(this,'${tipo||"problema"}')"/></label></div>`;
 }
 function renderMantTrabajoModal(){
   const d=S.mantT; if(!d) return "";
@@ -14175,7 +14198,7 @@ function renderMantTrabajoModal(){
       ${campo("responsable")}${campo("km_deteccion")}
       ${!nuevo?`${campo("proveedor")}${campo("fecha_acordada")}${campo("presupuesto")}${campo("fecha_ingreso")}${campo("fecha_realizacion")}${campo("km_realizacion")}${campo("costo")}${campo("factura")}${campo("cubierto_por",true)}${campo("solucion",true)}`:""}
       ${campo("notas",true)}
-      <div class="field mt-full"><label>Fotos ${nuevo?"(del problema)":"nuevas"}</label>${_mFotosNuevasHtml("")}</div>
+      <div class="field mt-full"><label>${nuevo?"Fotos o PDF (del problema)":"Agregar fotos o PDF"}</label>${_mFotosNuevasHtml(nuevo?"problema":"")}</div>
     </div>
     ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
     <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="${nuevo?"closeModal()":"S.mantT.editar=false;S.mantT.err='';render()"}">${nuevo?"Cancelar":"← Volver"}</button>
@@ -14207,12 +14230,12 @@ function renderMantTrabajoModal(){
     </div>
     ${t.solucion?`<div class="mt-sub">Qué se hizo</div><div class="mt-detalle">${escH(t.solucion)}</div>`:""}
     ${t.notas?`<div class="mt-sub">Notas</div><div class="mt-detalle chico">${escH(t.notas)}</div>`:""}
-    ${fotos.length?`<div class="mt-sub">Fotos</div><div class="mt-fotos">${fotos.map((x,i)=>`<button class="mt-foto" onclick="verGaleria(${escH(JSON.stringify(fotos.map(y=>y.url)))},${i})"><img src="${escH(x.url)}" alt="" loading="lazy"/><small>${escH(x.tipo||"")}</small></button>`).join("")}</div>`:""}
+    ${fotos.length?`<div class="mt-sub">${fotos.some(_esPdfAdj)?"Fotos y documentos":"Fotos"}</div><div class="mt-fotos">${fotos.map(x=>_mAdjHtml(x,fotos)).join("")}</div>`:""}
     ${sig.length?`<div class="mt-sub">¿Qué sigue?</div>
       <div class="mt-sig">${sig.map(k=>`<button class="btn ${d.accion===k?"btn-teal":k==="cancelar"?"btn-ghost":"btn-ghost"} btn-sm" onclick="mantAccion('${k}')">${MANT_ACCIONES[k].t}</button>`).join("")}</div>`:""}
     ${ac?`<div class="mt-accion"><div class="mt-form">
         ${ac.campos.filter(c=>!c.startsWith("foto:")).map(c=>`<div class="field ${["solucion","cubierto_por","puede_circular"].includes(c)?"mt-full":""}"><label>${MANT_LBL[c]}</label>${_mInput(c,f)}</div>`).join("")}
-        ${ac.campos.filter(c=>c.startsWith("foto:")).map(c=>`<div class="field mt-full"><label>Foto ${c.slice(5)==="factura"?"de la factura":"del presupuesto"} (opcional)</label>${_mFotosNuevasHtml(c.slice(5))}</div>`).join("")}
+        ${ac.campos.filter(c=>c.startsWith("foto:")).map(c=>`<div class="field mt-full"><label>${c.slice(5)==="factura"?"Factura o informe del trabajo":"Presupuesto"}: foto o PDF (opcional)</label>${_mFotosNuevasHtml(c.slice(5))}</div>`).join("")}
         <div class="field mt-full"><label>Comentario (opcional)</label><input class="inp" placeholder="${d.accion==="cancelar"?"¿Por qué no se hace?":"Algo para que quede anotado"}" value="${escH(d.af.nota||"")}" oninput="S.mantT.af.nota=this.value"/></div>
       </div>
       ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
@@ -14404,8 +14427,9 @@ function renderMantCompraModal(){
   const on=k=>`oninput="S.mantC.f['${k}']=this.value"`;
   const cats=[...new Set([...MANT_CAT_COMPRA, ...(_mm().compras||[]).map(c=>c.categoria).filter(Boolean)])];
   const quienes=[...new Set([...(S.usuarios||[]).filter(u=>u.tipo==="REPARTIDOR").map(u=>u.nombre), ...mantEquipos().map(e=>nombreEquipo(e.id)), "Logística","Fábrica","Depósito"].filter(Boolean))];
-  const foto=(k,l)=>`<div class="field"><label>${l}</label><div class="mt-fotos">${d[k]?`<span class="mt-foto"><img src="${escH(d[k].prev)}" alt=""/><button class="foto-x" onclick="S.mantC.${k}=null;render()">✕</button></span>`:f[k==="foto"?"foto_url":"factura_url"]?`<span class="mt-foto"><img src="${escH(f[k==="foto"?"foto_url":"factura_url"])}" alt=""/></span>`:""}
-    <label class="mt-foto-add">📷 ${d[k]||f[k==="foto"?"foto_url":"factura_url"]?"Cambiar":"Agregar"}<input type="file" accept="image/*" style="display:none" onchange="mantCompraFoto(this,'${k}')"/></label></div></div>`;
+  const foto=(k,l)=>{ const col=k==="foto"?"foto_url":"factura_url", conPdf=k==="fact";
+    return `<div class="field"><label>${l}</label><div class="mt-fotos">${d[k]?_mAdjNuevoHtml(d[k],`S.mantC.${k}=null;render()`):f[col]?_mAdjHtml({url:f[col], ...(conPdf&&_esPdfAdj(f[col])?{pdf:true}:{})},[f[col]]):""}
+    <label class="mt-foto-add">${conPdf?"📎":"📷"} ${d[k]||f[col]?"Cambiar":conPdf?"Foto o PDF":"Agregar"}<input type="file" accept="${conPdf?MANT_ACCEPT:"image/*"}" style="display:none" onchange="mantCompraFoto(this,'${k}')"/></label></div></div>`; };
   return `<div class="mt-form">
     <div class="field"><label>Fecha de compra</label><input class="inp" type="date" value="${escH(String(f.fecha||"").slice(0,10))}" onchange="S.mantC.f.fecha=this.value"/></div>
     <div class="field"><label>Categoría</label><input class="inp" list="mt-cats" placeholder="Celular, tablet, linga…" value="${escH(f.categoria||"")}" ${on("categoria")}/><datalist id="mt-cats">${cats.map(c=>`<option value="${escH(c)}">`).join("")}</datalist></div>
@@ -14421,13 +14445,15 @@ function renderMantCompraModal(){
     <div class="field"><label>Quién lo tiene / dónde está</label><input class="inp" list="mt-quien" placeholder="Persona, vehículo o sector" value="${escH(f.asignado_a||"")}" ${on("asignado_a")}/><datalist id="mt-quien">${quienes.map(q=>`<option value="${escH(q)}">`).join("")}</datalist></div>
     <div class="field"><label>Estado</label><select class="inp" onchange="S.mantC.f.estado=this.value">${MANT_EST_COMPRA.map(x=>`<option ${f.estado===x?"selected":""}>${x}</option>`).join("")}</select></div>
     <div class="field mt-full"><label>Notas</label><textarea class="inp" rows="2" ${on("notas")}>${escH(f.notas||"")}</textarea></div>
-    ${foto("foto","Foto")}${foto("fact","Foto de la factura")}
+    ${foto("foto","Foto")}${foto("fact","Factura (foto o PDF)")}
   </div>
   ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
   <div class="mt-pie">${d.id!=null?`<button class="btn btn-danger btn-md" onclick="borrarMantCompra()" style="margin-right:auto">🗑️ Borrar</button>`:""}<button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
     <button class="btn btn-success btn-md" onclick="guardarMantCompra()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"💾 Guardar"}</button></div>`;
 }
-function mantCompraFoto(input, k){ const x=input.files&&input.files[0]; input.value=""; if(!x||!S.mantC) return; S.mantC[k]={file:x, prev:URL.createObjectURL(x)}; render(); }
+function mantCompraFoto(input, k){ const x=input.files&&input.files[0]; input.value=""; if(!x||!S.mantC||!_mAdjOk(x)) return;
+  if(k==="foto" && _esPdfFile(x)){ toast("Acá va una foto: el PDF subilo en «Factura»","warn"); return; }
+  const pdf=_esPdfFile(x); S.mantC[k]={file:x, prev:pdf?"":URL.createObjectURL(x), pdf}; render(); }
 function mantReporteFoto(input){ const x=input.files&&input.files[0]; input.value=""; if(!x||!S.mantR) return; S.mantR.nuevas.push({file:x, prev:URL.createObjectURL(x), tipo:"problema"}); render(); }
 async function guardarMantCompra(){
   const d=S.mantC; if(!d||d.loading) return; const f=d.f;
