@@ -1740,7 +1740,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261210-0703";
+const APP_VERSION = "20261210-0716";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -11581,9 +11581,10 @@ async function asegurarSesionCuenta(){
   _reabriendoSesion=(async()=>{
     try{
       if(u.rol==="repartidor" && S.miIdentidadRep?.dni) return await asegurarSesionRepartidor(_dniLimpio(S.miIdentidadRep.dni));
-      if(u.rol!=="sucursal") return false;
+      if(u.rol!=="sucursal" && !u.cuenta) return false;
       if(!(S.usuarios||[]).length) await sheetsLoadUsuarios().catch(()=>{});
-      const cuenta=S.usuarios.filter(x=>x.tipo==="SUCURSAL" && (u.cuenta ? _mismaCuenta(x.usuario,u.cuenta) : (normNotif(x.area||"")===normNotif(u.area) || _mismaCuenta(x.usuario,u.area))));
+      const cuenta=u.rol!=="sucursal" ? S.usuarios.filter(x=>_mismaCuenta(x.usuario,u.cuenta))
+        : S.usuarios.filter(x=>x.tipo==="SUCURSAL" && (u.cuenta ? _mismaCuenta(x.usuario,u.cuenta) : (normNotif(x.area||"")===normNotif(u.area) || _mismaCuenta(x.usuario,u.area))));
       const fila=cuenta.find(x=>x.authUserId && x.password)||cuenta.find(x=>x.password); if(!fila) return false;
       const r=await intentarLoginAuth(fila.usuario, fila.password);
       if(r.ok){ _sinAccesoCache=null; return true; }
@@ -17107,9 +17108,7 @@ async function submitTomarVarias(){
       }
       return {id, changes};
     });
-    const resultados = await Promise.all(
-      cambios.map(c => sb.from("solicitudes").update(toSnakeRow(c.changes)).eq("id",c.id))
-    );
+    const resultados = await updSolVarias(cambios, c => updSol(c.id, c.changes));
     const fallidas = resultados.filter(r=>r.error);
     if(fallidas.length===0){
       const idsSet = new Set(d.ids);
@@ -17330,25 +17329,27 @@ async function submitCambioEstadoMasivo(){
       if(d.recorrido){ const arm=armadoDe(d.recorrido); if(arm){ changes.armadoId=arm.id; changes.recorrido=arm.recorrido; } }
       return {id, changes};
     });
-    const resultados = await Promise.all(
-      cambios.map(c => actualizarSolicitudTolerante(c.id, c.changes))
-    );
-    const fallidas = resultados.filter(r=>r.error);
+    const resultados = await updSolVarias(cambios, c => actualizarSolicitudTolerante(c.id, c.changes));
+    const fallidas = cambios.filter((c,i)=>resultados[i].error);
+    // lo que sí quedó guardado se ve enseguida (aunque otras hayan fallado)
+    const okIds = new Set(cambios.filter((c,i)=>!resultados[i].error).map(c=>c.id));
+    S.requests = S.requests.map(x=>{
+      const c = okIds.has(x.id) && cambios.find(c=>c.id===x.id);
+      return c ? {...x, ...c.changes} : x;
+    });
     if(fallidas.length===0){
-      S.requests = S.requests.map(x=>{
-        const c = cambios.find(c=>c.id===x.id);
-        return c ? {...x, ...c.changes} : x;
-      });
       S.logSeleccion = new Set();
       S.modoSeleccion = false;
       S.modal = null;
       const alBuzon = cambios.filter(c=>c.changes.estado==="En el buzón" && d.estado==="Entregada").length;
       toast(esAprobar ? `✅ ${cambios.length} solicitudes aprobadas`
-        : `✅ ${cambios.length-alBuzon} cambiada${cambios.length-alBuzon!==1?"s":""} a "${d.estado}"${alBuzon?` · ${alBuzon} ${alBuzon!==1?"bolsines para Tesorería quedaron":"bolsín para Tesorería quedó"} "En el buzón" (los cierra Tesorería)`:""}`, alBuzon?"warn":undefined);
+        : `✅ ${cambios.length-alBuzon?`${cambios.length-alBuzon} cambiada${cambios.length-alBuzon!==1?"s":""} a "${d.estado}"${alBuzon?" · ":""}`:""}${alBuzon?`${alBuzon} ${alBuzon!==1?"bolsines para Tesorería quedaron":"bolsín para Tesorería quedó"} "En el buzón" (los cierra Tesorería)`:""}`, alBuzon?"warn":undefined);
       if(resultados.some(r=>r.sinColumnasManual)) toast("⚠️ Falta correr solicitudes_01_cambio_manual.sql para registrar quién lo cambió","warn");
     } else {
       S.cambioEstadoMasivoModal.loading=false;
-      S.cambioEstadoMasivoModal.err = `No se pudieron cambiar ${fallidas.length} de ${cambios.length}. Probá de nuevo.`;
+      S.cambioEstadoMasivoModal.ids = fallidas.map(c=>c.id);
+      S.logSeleccion = new Set(fallidas.map(c=>c.id));
+      S.cambioEstadoMasivoModal.err = `${okIds.size?`Se cambiaron ${okIds.size}. `:""}No quedaron registradas ${fallidas.length} (${fallidas.slice(0,8).map(c=>c.id).join(", ")}${fallidas.length>8?"…":""}): se cortó la conexión con la base. Revisá la señal y tocá de nuevo para reintentar solo esas.`;
     }
   } catch(e){
     S.cambioEstadoMasivoModal.loading=false;
@@ -19190,7 +19191,7 @@ async function submitEntregarVarias(){
         };
         return {id, changes};
       });
-      const resultados = await Promise.all(cambios.map(c=>sb.from("solicitudes").update(toSnakeRow(c.changes)).eq("id",c.id)));
+      const resultados = await updSolVarias(cambios, c => updSol(c.id, c.changes));
       const cambiosOk = cambios.filter((c,i)=>!resultados[i].error);
       fallaronGuardado = cambios.filter((c,i)=>resultados[i].error).map(c=>c.id);
       S.requests = S.requests.map(x=>{
@@ -19278,7 +19279,7 @@ async function submitPalabra(){
   // ejemplo, un problema de permisos), avisar en el momento en vez de
   // mostrar "entregado" y que después reaparezca como si nada.
   try{
-    const { error } = await sb.from("solicitudes").update(toSnakeRow(changes)).eq("id", d.id);
+    const { error } = await updSol(d.id, changes);
     if(error) throw error;
   }catch(e){
     S.palabraModal.loading = false;
@@ -19410,14 +19411,28 @@ function cambiosEstadoManual(r, estadoPedido, nombre){
   return ch;
 }
 // Guarda una solicitud; si las columnas de "cambiado a mano" todavía no existen, la guarda igual sin ellas
+// Cambio de una solicitud VERIFICADO: si la sesión se cortó, Supabase "acepta" el cambio sin hacer nada
+// (0 filas, sin error). Acá se comprueba que haya quedado; si no, se reabre la sesión y se reintenta,
+// y si igual no quedó devuelve error (así no se muestra como hecho algo que no se guardó).
+async function updSol(id, changes){
+  const r=await updVerificado("solicitudes", toSnakeRow(changes), q=>q.eq("id",id));
+  return r.ok ? {error:null, data:r.data} : {error: r.error || {message: MSG_NO_QUEDO}};
+}
 async function actualizarSolicitudTolerante(id, changes){
-  let r = await sb.from("solicitudes").update(toSnakeRow(changes)).eq("id",id);
+  let r = await updSol(id, changes);
   if(r.error && /cambio_manual/i.test(String(r.error.message||r.error.details||""))){
     const { cambioManualEstado, cambioManualPor, cambioManualAt, ...resto } = changes;
-    r = await sb.from("solicitudes").update(toSnakeRow(resto)).eq("id",id);
+    r = await updSol(id, resto);
     if(!r.error) r.sinColumnasManual = true;
   }
   return r;
+}
+// De a varios, de a tandas (si se cortó la sesión, se reabre una sola vez y no todas juntas)
+async function updSolVarias(lista, fn){
+  await asegurarSesionCuenta().catch(()=>{});
+  const out=[];
+  for(let i=0;i<lista.length;i+=8){ out.push(...await Promise.all(lista.slice(i,i+8).map(fn))); }
+  return out;
 }
 
 function esDestinoBuzon(destino){
@@ -19540,7 +19555,7 @@ async function doLogin(){
 
   const tipo = resultado.tipo;
 
-  // Determinar usuario según tipo
+  // Determinar usuario según tipo (más abajo se le agrega la cuenta, para poder reabrir la sesión si se corta)
   if(tipo === "SUCURSAL"){
     S.user = {rol:"sucursal", area:resultado.area, nombre:resultado.nombre, dni:resultado.dni||"", cuenta:usuario};
   } else if(tipo === "LOGISTICA"){
@@ -19578,6 +19593,7 @@ async function doLogin(){
     render(); return;
   }
 
+  if(S.user && !S.user.cuenta) S.user.cuenta=usuario;
   // Logística es un login compartido — antes de entrar, pedimos el DNI
   // de quién lo está usando hoy, así todo (aprobaciones, gestiones)
   // queda a nombre de esa persona real y no de quien configuró el
