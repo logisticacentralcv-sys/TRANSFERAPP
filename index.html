@@ -1278,6 +1278,16 @@ button.mt-kpi{cursor:pointer}button.mt-kpi:hover{border-color:var(--blue)}
 .mt-venc.vencido{color:#fca5a5;border-color:#f8717166;background:#f871711a}.mt-venc.pronto{color:#fcd34d;border-color:#fbbf2466;background:#fbbf241a}.mt-venc.ok{color:#86efac}
 .mt-vencs{display:flex;gap:6px;flex-wrap:wrap}
 .mt-venc-lista{display:flex;flex-direction:column;gap:6px}
+.mt-ctrls{display:flex;flex-direction:column;gap:6px}
+.mt-ctrl{display:grid;grid-template-columns:minmax(150px,1.1fr) 2fr auto;gap:10px;align-items:center;background:var(--s1);border:1px solid var(--border);border-left:3px solid #34d399;border-radius:10px;padding:8px 10px}
+.mt-ctrl.pronto{border-left-color:#fbbf24}.mt-ctrl.vencido{border-left-color:#f87171}
+.mt-ctrl-n{display:flex;flex-direction:column}.mt-ctrl-n small{font-size:11.5px;color:var(--muted)}
+.mt-ctrl-d{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted)}.mt-ctrl-d em{font-style:normal;font-weight:600;color:var(--text)}
+.mt-ctrl.vencido .mt-ctrl-d em{color:#fca5a5}.mt-ctrl.pronto .mt-ctrl-d em{color:#fcd34d}
+@media(max-width:560px){ .mt-ctrl{grid-template-columns:1fr auto} .mt-ctrl-d{grid-column:1/-1;grid-row:2} }
+.mt-prox{margin-top:6px;padding:10px 12px;border-radius:10px;background:#34d3991a;border:1px solid #34d39955;font-size:14px}
+.mt-ayuda-ctrl{display:block;margin-top:4px;color:#86efac;font-size:12.5px}
+.mt-frec td .inp{max-width:130px}
 .mt-venc-f{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;font:inherit;font-size:13px;color:var(--text);background:var(--s2);border:1px solid var(--border);border-left:3px solid #fbbf24;border-radius:8px;padding:7px 10px;cursor:pointer}
 .mt-venc-f.vencido{border-left-color:#f87171}.mt-venc-f span{color:var(--muted);grid-column:1}.mt-venc-f em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-weight:700}
 .mt-venc-f.vencido em{color:#fca5a5}.mt-venc-f.pronto em{color:#fcd34d}
@@ -1743,7 +1753,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261210-0730";
+const APP_VERSION = "20261210-0751";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -13891,12 +13901,6 @@ const MANT_CAT_COMPRA=["Insumo","Repuesto","Accesorio de camión","Indumentaria 
 const _esCompraDeEquipo = c => { const k=normNotif(c||""); return ["celular","telefono","tablet","apilador","zorra","autoelevador"].some(x=>k.includes(x)); };
 const MANT_EST_COMPRA=["En uso","Guardado","En reparación","Dado de baja","Perdido"];
 const MANT_RUBROS=["Mecánica","Gomería","Electricidad","Carrocería","Frío","Baterías","Repuestos","Autoelevadores","Otro"];
-// Vencimientos de cada equipo ("ultima": se carga cuándo se hizo y vence a los N meses)
-const MANT_DOCS=[
-  {k:"vto_libreta", l:"Libreta de circulación"}, {k:"vto_vtv", l:"VTV"}, {k:"vto_desinfeccion", l:"Desinfección"}, {k:"vto_seguro", l:"Seguro"},
-  {k:"fecha_bromatologica", l:"Inspección bromatológica", ultima:12}, {k:"fecha_prueba_frio", l:"Prueba de frío", ultima:12},
-  {k:"proximo_service", l:"Próximo service"},
-];
 const _mfd = s => { if(!s) return "—"; const p=String(s).slice(0,10).split("-"); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:String(s); };
 const _mpes = n => (n===null||n===undefined||n===""||isNaN(+n)) ? "—" : "$ "+Math.round(+n).toLocaleString("es-AR");
 const _mnum = v => { if(v===null||v===undefined) return null; const s=String(v).trim().replace(/\$/g,"").replace(/\s/g,""); if(!s) return null;
@@ -13953,19 +13957,162 @@ function estadoEquipo(e, trabajos){
   if(ab.length) return {k:"pend", t:`${ab.length} trabajo${ab.length!==1?"s":""} pendiente${ab.length!==1?"s":""}`, c:"#fbbf24", ic:"🛠️"};
   return {k:"ok", t:"Operativo", c:"#34d399", ic:"✓"};
 }
-function vencimientosEquipo(e){
-  const hoy=new Date(_mhoy()+"T12:00:00"), res=[];
-  MANT_DOCS.forEach(d=>{ const v=e&&e[d.k]; if(!v) return; let f=new Date(String(v).slice(0,10)+"T12:00:00"); if(isNaN(f)) return;
-    if(d.ultima){ f=new Date(f); f.setMonth(f.getMonth()+d.ultima); }
-    const dias=Math.round((f-hoy)/86400000), iso=f.toISOString().slice(0,10);
-    res.push({k:d.k, l:d.l, fecha:iso, dias, nivel: dias<0?"vencido":dias<=30?"pronto":"ok", estimado:!!d.ultima, hecho:d.ultima?String(v).slice(0,10):null}); });
-  if(e && e.proximo_service_km && e.km_actual){ const falta=Math.round(e.proximo_service_km-e.km_actual);
-    res.push({k:"service_km", l:`Service a los ${Math.round(e.proximo_service_km).toLocaleString("es-AR")} ${e.unidad_uso==="horas"?"h":"km"}`, km:falta, nivel: falta<=0?"vencido":falta<=1000?"pronto":"ok"}); }
-  return res;
+// ═══ Controles periódicos (VTV, desinfección, service…) ═══
+// Cada uno se repite cada tantos meses (y/o km u horas). Se registra «✅ Se hizo» con la fecha
+// (y los km) y la app calcula cuándo vuelve a vencer. Las frecuencias se cambian en «⚙️ Frecuencias».
+const MANT_CONTROLES=[
+  {k:"vtv",           l:"VTV",                       meses:12, col:"vto_vtv",          aplica:"veh"},
+  {k:"desinfeccion",  l:"Desinfección",              meses:6,  col:"vto_desinfeccion", aplica:"veh"},
+  {k:"libreta",       l:"Libreta de circulación",    meses:12, col:"vto_libreta",      aplica:"veh"},
+  {k:"bromatologica", l:"Inspección bromatológica",  meses:12, colHecho:"fecha_bromatologica", aplica:"veh"},
+  {k:"prueba_frio",   l:"Prueba de frío",            meses:12, colHecho:"fecha_prueba_frio",   aplica:"frio"},
+  {k:"seguro",        l:"Seguro",                    meses:12, col:"vto_seguro",       aplica:"veh"},
+  {k:"service",       l:"Service / mantenimiento",   meses:12, km:10000, service:true, aplica:"veh"},
+  {k:"service_maq",   l:"Service",                   meses:12, km:null,  service:true, aplica:"maq"},
+];
+const MANT_APLICA_TXT={veh:"Camiones y utilitarios", frio:"Los que tienen equipo de frío", maq:"Autoelevadores y apiladores"};
+function mantFrec(k){
+  const def=MANT_CONTROLES.find(c=>c.k===k)||{}; let cfg={};
+  try{ cfg=JSON.parse(S.config?.mantFrecuencias||"{}")[k]||{}; }catch(e){}
+  const n=v=>v===null||v===""||v===undefined?null:(isFinite(+v)&&+v>0?+v:null);
+  return {...def, meses: cfg.meses!==undefined?n(cfg.meses):def.meses, km: cfg.km!==undefined?n(cfg.km):def.km};
 }
-const _vencTxt = v => v.km!=null ? (v.km<=0?`pasado por ${Math.abs(v.km).toLocaleString("es-AR")}`:`faltan ${v.km.toLocaleString("es-AR")}`)
+const _sumarMeses = (iso, m) => { if(!iso||!m) return null; const [y,mo,d]=String(iso).slice(0,10).split("-").map(Number); if(!y) return null;
+  const ult=new Date(Date.UTC(y, mo-1+m+1, 0)).getUTCDate(); const r=new Date(Date.UTC(y, mo-1+m, Math.min(d, ult))); return r.toISOString().slice(0,10); };
+const _hechosDe = e => { const h=_eqDatos(e||{}).hechos; return h&&typeof h==="object"?h:{}; };
+function controlesAplican(e){
+  if(!e) return [];
+  const t=MANT_TIPOS_EQ[e.tipo]||{};
+  return MANT_CONTROLES.filter(c=> c.aplica==="veh" ? !!t.veh : c.aplica==="frio" ? (!!t.veh && (e.refrigerado || !!e.fecha_prueba_frio)) : c.aplica==="maq" ? !!t.horas : false).map(c=>mantFrec(c.k));
+}
+// Estado de cada control del equipo: cuándo se hizo, cuándo vence (fecha y/o km) y si está vencido
+function controlesDe(e){
+  const hoy=new Date(_mhoy()+"T12:00:00"), hechos=_hechosDe(e), u=e&&e.unidad_uso==="horas"?"h":"km";
+  return controlesAplican(e).map(c=>{
+    const h=hechos[c.k]||{};
+    let hecho=h.fecha||(c.colHecho?e[c.colHecho]:null)||null, vence=null, venceKm=null;
+    if(c.col) vence=e[c.col]||(hecho?_sumarMeses(hecho,c.meses):null);
+    else if(c.colHecho) vence=hecho?_sumarMeses(hecho,c.meses):null;
+    else if(c.service){ vence=e.proximo_service||(hecho?_sumarMeses(hecho,c.meses):null); venceKm=e.proximo_service_km!=null&&e.proximo_service_km!==""?+e.proximo_service_km:(h.km!=null&&c.km?+h.km+c.km:null); }
+    vence=vence?String(vence).slice(0,10):null;
+    const dias=vence?Math.round((new Date(vence+"T12:00:00")-hoy)/86400000):null;
+    const kmFalta=(venceKm!=null && e.km_actual)?Math.round(venceKm-e.km_actual):null;
+    const nd=dias==null?0:dias<0?2:dias<=30?1:0, nk=kmFalta==null?0:kmFalta<=0?2:kmFalta<=Math.round((c.km||10000)*0.1)?1:0;   // avisa cuando falta el 10% (1.000 km de 10.000)
+    return {...c, hecho:hecho?String(hecho).slice(0,10):null, hechoKm:h.km??null, vence, venceKm, dias, kmFalta, u, fecha:vence,
+      nivel:["ok","pronto","vencido"][Math.max(nd,nk)], tieneDato:!!(vence||venceKm||hecho)};
+  });
+}
+function vencimientosEquipo(e){
+  return controlesDe(e).filter(c=>c.vence||c.kmFalta!=null).map(c=>({...c, km: c.kmFalta!=null && (c.dias==null || (c.nivel!=="ok" && (c.kmFalta<=0 || c.dias>30))) ? c.kmFalta : null}));
+}
+const _vencTxt = v => v.km!=null ? (v.km<=0?`pasado por ${Math.abs(v.km).toLocaleString("es-AR")} ${v.u||"km"}`:`faltan ${v.km.toLocaleString("es-AR")} ${v.u||"km"}`)
   : v.dias<0 ? `venció hace ${Math.abs(v.dias)} día${Math.abs(v.dias)!==1?"s":""}` : v.dias===0 ? "vence hoy" : v.dias<=30 ? `vence en ${v.dias} día${v.dias!==1?"s":""}` : `vence ${_mfd(v.fecha)}`;
-const _vencChip = v => `<span class="mt-venc ${v.nivel}" title="${escH(v.l)}${v.estimado?` · se hizo el ${_mfd(v.hecho)}, vence al año`:""}">${escH(v.l)}: ${escH(_vencTxt(v))}</span>`;
+const _vencChip = v => `<span class="mt-venc ${v.nivel}" title="${escH(v.l)}${v.hecho?` · se hizo el ${_mfd(v.hecho)}`:""}">${escH(v.l)}: ${escH(_vencTxt(v))}</span>`;
+const _cadaTxt = c => [c.meses?`cada ${c.meses===12?"1 año":c.meses%12===0?`${c.meses/12} años`:`${c.meses} meses`}`:"", c.km?`${c.meses?"o ":"cada "}${(+c.km).toLocaleString("es-AR")} ${c.u||(c.k==="service_maq"?"h":"km")}`:""].filter(Boolean).join(" ");
+// Bloque de la ficha: cada control con «se hizo» / «vence» y el botón para registrarlo
+function controlesHtml(e){
+  const cs=controlesDe(e); if(!cs.length) return "";
+  return `<div class="mt-sub">Controles periódicos <button class="btn btn-ghost btn-sm" style="margin-left:6px" onclick="abrirMantFrecuencias()" title="Cada cuánto se hace cada uno">⚙️ Frecuencias</button></div>
+  <div class="mt-ctrls">${cs.map(c=>`<div class="mt-ctrl ${c.nivel}">
+    <div class="mt-ctrl-n"><strong>${escH(c.l)}</strong><small>${escH(_cadaTxt(c))||"sin frecuencia"}</small></div>
+    <div class="mt-ctrl-d"><span>${c.hecho?`Se hizo el ${_mfd(c.hecho)}${c.hechoKm?` (${Math.round(c.hechoKm).toLocaleString("es-AR")} ${c.u})`:""}`:"Sin registrar"}</span>
+      <em>${c.vence||c.venceKm!=null?`Vence ${c.vence?_mfd(c.vence):""}${c.venceKm!=null?`${c.vence?" o ":""}a los ${Math.round(c.venceKm).toLocaleString("es-AR")} ${c.u}`:""}${c.nivel!=="ok"?` · ${escH(_vencTxt({...c, km:c.kmFalta!=null&&(c.dias==null||c.kmFalta<=0)?c.kmFalta:null}))}`:""}`:"—"}</em></div>
+    <button class="btn btn-success btn-sm" onclick="abrirMantControl(decodeURIComponent('${encodeURIComponent(e.id)}'),'${c.k}')">✅ Se hizo</button></div>`).join("")}</div>`;
+}
+function abrirMantControl(id, k){
+  const e=mantEquipo(id), c=mantFrec(k); if(!e) return;
+  S.mantCtl={id:e.id, k, f:{fecha:_mhoy(), km:"", costo:"", proveedor:"", nota:""}, adj:null, err:"", loading:false, volver:S.modal==="mantEquipo"?S.mantE:null};
+  S.modal="mantControl"; render();
+}
+function mantCtlAdj(input){ const x=input.files&&input.files[0]; input.value=""; if(!x||!S.mantCtl||!_mAdjOk(x)) return; const pdf=_esPdfFile(x); S.mantCtl.adj={file:x, prev:pdf?"":URL.createObjectURL(x), pdf, tipo:"comprobante"}; render(); }
+// Lo que cambia en el equipo al registrar un control hecho (fecha y km): el próximo vencimiento
+function _cambiosControl(e, k, fecha, km){
+  const c=mantFrec(k), ch={}, kmN=_mnum(km);
+  const hechos={..._hechosDe(e), [k]:{fecha, ...(kmN!=null?{km:kmN}:{})}};
+  ch.datos={..._eqDatos(e), hechos};
+  const prox=_sumarMeses(fecha, c.meses);
+  if(c.col) ch[c.col]=prox;
+  if(c.colHecho) ch[c.colHecho]=fecha;
+  if(c.service){ ch.proximo_service=prox; ch.proximo_service_km = (kmN!=null && c.km) ? kmN+c.km : null; }
+  if(kmN!=null && (!e.km_actual || kmN>+e.km_actual)){ ch.km_actual=kmN; ch.km_fecha=fecha; }
+  return {ch, prox, proxKm:ch.proximo_service_km??null};
+}
+async function _guardarCambiosEquipo(e, ch){
+  let r=await updVerificado("mant_equipos", ch, q=>q.eq("id",e.id)), sinDatos=false;
+  if(!r.ok && /datos/.test(String(r.error&&r.error.message||""))){ const c2={...ch}; delete c2.datos; r=await updVerificado("mant_equipos", c2, q=>q.eq("id",e.id)); sinDatos=r.ok; if(r.ok) ch=c2; }
+  if(!r.ok) throw (r.error||new Error(MSG_NO_QUEDO));
+  const loc=(_mm().equipos||[]).find(x=>x.id===e.id); if(loc) Object.assign(loc, ch);
+  return {sinDatos};
+}
+function renderMantControlModal(){
+  const d=S.mantCtl; if(!d) return ""; const e=mantEquipo(d.id), c=controlesDe(e).find(x=>x.k===d.k)||mantFrec(d.k), f=d.f;
+  const usaKm=!!c.service || (MANT_TIPOS_EQ[e?.tipo]||{}).veh, u=e?.unidad_uso==="horas"?"horas":"km";
+  const prox=_sumarMeses(f.fecha, c.meses), kmN=_mnum(f.km), proxKm=(c.service && c.km && kmN!=null)?kmN+c.km:null;
+  return `<p class="mt-nota" style="margin-top:0"><strong>${escH(c.l)}</strong> de <strong>${escH(nombreEquipo(d.id))}</strong> · se hace ${escH(_cadaTxt(c))||"(sin frecuencia: configurala en ⚙️ Frecuencias)"}</p>
+    <div class="mt-form">
+      <div class="field"><label>¿Cuándo se hizo? <span class="req">*</span></label><input class="inp" type="date" value="${escH(f.fecha)}" onchange="S.mantCtl.f.fecha=this.value;render()"/></div>
+      ${usaKm?`<div class="field"><label>${u==="horas"?"Horas":"Km"} en ese momento ${c.service&&c.km?`<span class="req">*</span>`:"(opcional)"}</label><input class="inp" inputmode="numeric" value="${escH(f.km)}" oninput="S.mantCtl.f.km=this.value" onchange="render()"/></div>`:""}
+      <div class="field"><label>Costo (opcional)</label><input class="inp" inputmode="decimal" placeholder="$" value="${escH(f.costo)}" oninput="S.mantCtl.f.costo=this.value"/></div>
+      <div class="field"><label>Dónde / quién lo hizo (opcional)</label><input class="inp" list="mt-provs4" value="${escH(f.proveedor)}" oninput="S.mantCtl.f.proveedor=this.value"/><datalist id="mt-provs4">${(_mm().proveedores||[]).map(p=>`<option value="${escH(p.nombre)}">`).join("")}</datalist></div>
+      <div class="field mt-full"><label>Comprobante (foto o PDF, opcional)</label><div class="mt-fotos">${d.adj?_mAdjNuevoHtml(d.adj,"S.mantCtl.adj=null;render()"):""}<label class="mt-foto-add">📎 Foto o PDF<input type="file" accept="${MANT_ACCEPT}" style="display:none" onchange="mantCtlAdj(this)"/></label></div></div>
+      <div class="field mt-full"><label>Nota (opcional)</label><input class="inp" value="${escH(f.nota)}" oninput="S.mantCtl.f.nota=this.value"/></div>
+    </div>
+    <div class="mt-prox">📅 Vuelve a vencer: <strong>${prox?_mfd(prox):"—"}</strong>${proxKm!=null?` o a los <strong>${Math.round(proxKm).toLocaleString("es-AR")} ${u}</strong>`:""}${c.service&&c.km&&kmN==null?` <small>(poné los ${u} para calcular el próximo por ${u})</small>`:""}</div>
+    ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
+    <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="cerrarMantControl()">Cancelar</button>
+      <button class="btn btn-success btn-md" onclick="guardarMantControl()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"✅ Registrar"}</button></div>`;
+}
+function cerrarMantControl(){ const v=S.mantCtl&&S.mantCtl.volver; S.mantCtl=null; if(v){ S.mantE=v; S.modal="mantEquipo"; } else S.modal=null; render(); }
+async function guardarMantControl(){
+  const d=S.mantCtl; if(!d||d.loading) return; const e=(_mm().equipos||[]).find(x=>normNotif(x.id)===normNotif(d.id)), c=mantFrec(d.k), f=d.f;
+  if(!e){ d.err="Primero completá la ficha del equipo."; render(); return; }
+  if(!f.fecha){ d.err="Poné cuándo se hizo."; render(); return; }
+  if(f.fecha>_mhoy()){ d.err="La fecha no puede ser futura."; render(); return; }
+  if(c.service && c.km && _mnum(f.km)==null){ d.err=`Poné los ${e.unidad_uso==="horas"?"horas":"km"} (el próximo service también va por ${e.unidad_uso==="horas"?"horas":"km"}).`; render(); return; }
+  d.loading=true; d.err=""; renderNow();
+  try{
+    const {ch, prox, proxKm}=_cambiosControl(e, d.k, f.fecha, f.km);
+    const {sinDatos}=await _guardarCambiosEquipo(e, ch);
+    // queda también como trabajo terminado en el historial del equipo (con su costo y comprobante)
+    let fotos=[]; if(d.adj){ const tmp={nuevas:[d.adj]}; fotos=await _mantSubirNuevas(tmp); }
+    const costo=_mnum(f.costo), ahora=new Date().toISOString(), quien=_mquien();
+    const nota=`${c.l} hecha el ${_mfd(f.fecha)} · vuelve a vencer ${prox?_mfd(prox):"—"}${proxKm!=null?` o a los ${Math.round(proxKm).toLocaleString("es-AR")} ${e.unidad_uso==="horas"?"h":"km"}`:""}`;
+    const tr={equipo_id:e.id, tipo:"Preventivo", prioridad:"Programado", puede_circular:true, detalle:`${c.l}${String(f.nota||"").trim()?` — ${String(f.nota).trim()}`:""}`, estado:"Finalizado", origen:"logistica",
+      reportado_por:quien, fecha_deteccion:f.fecha, fecha_realizacion:f.fecha, km_realizacion:_mnum(f.km), costo, cubierto_por:costo!=null?"Empresa":null,
+      proveedor:String(f.proveedor||"").trim()||null, fotos, notas:nota, historial:[{ts:ahora, quien, a:"Finalizado", nota}]};
+    const { data } = await sb.from("mant_trabajos").insert(tr).select().single();
+    if(data) S.mant.trabajos=[data, ...(S.mant.trabajos||[])];
+    _mantGuardarProveedorSiNuevo(tr.proveedor);
+    toast(`✅ ${c.l} registrada: vuelve a vencer ${prox?_mfd(prox):"—"}${proxKm!=null?` o a los ${Math.round(proxKm).toLocaleString("es-AR")} ${e.unidad_uso==="horas"?"h":"km"}`:""}${sinDatos?" (falta correr mantenimiento_03_equipos.sql para guardar cuándo se hizo)":""}`);
+    const v=d.volver; S.mantCtl=null; if(v){ S.mantE={...v, f:{...mantEquipo(v.id)}}; S.modal="mantEquipo"; } else S.modal=null; render();
+  }catch(x){ d.loading=false; d.err=String(x.message||x); render(); }
+}
+// ⚙️ Frecuencias: cada cuánto se hace cada control
+function abrirMantFrecuencias(){
+  S.mantFrecVolver=S.modal==="mantEquipo"?S.mantE:null;
+  S.mantFrecF=Object.fromEntries(MANT_CONTROLES.map(c=>{ const x=mantFrec(c.k); return [c.k,{meses:x.meses??"", km:x.km??""}]; }));
+  S.modal="mantFrecuencias"; render();
+}
+function renderMantFrecuenciasModal(){
+  const f=S.mantFrecF||{};
+  return `<p class="mt-nota" style="margin-top:0">Cada cuánto se hace cada control. Al registrar «✅ Se hizo», el próximo vencimiento se calcula con esto. Si van las dos cosas (meses y km), vence con lo que llegue primero.</p>
+  <div class="mt-tabla-wrap"><table class="mt-tabla mt-frec"><thead><tr><th>Control</th><th>Cada (meses)</th><th>O cada (km / horas)</th><th>Para</th></tr></thead><tbody>
+  ${MANT_CONTROLES.map(c=>`<tr><td><strong>${escH(c.l)}</strong></td>
+    <td><input class="inp" inputmode="numeric" value="${escH(f[c.k]?.meses??"")}" oninput="S.mantFrecF['${c.k}'].meses=this.value"/></td>
+    <td>${c.service?`<input class="inp" inputmode="numeric" placeholder="—" value="${escH(f[c.k]?.km??"")}" oninput="S.mantFrecF['${c.k}'].km=this.value"/>`:`<span class="mt-nota">—</span>`}</td>
+    <td><small>${escH(MANT_APLICA_TXT[c.aplica]||"")}</small></td></tr>`).join("")}
+  </tbody></table></div>
+  <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="cerrarMantFrecuencias()">Cancelar</button><button class="btn btn-success btn-md" onclick="guardarMantFrecuencias()">💾 Guardar</button></div>`;
+}
+function cerrarMantFrecuencias(){ const v=S.mantFrecVolver; S.mantFrecVolver=null; if(v){ S.mantE=v; S.modal="mantEquipo"; } else S.modal=null; render(); }
+async function guardarMantFrecuencias(){
+  const f=S.mantFrecF||{}, out={};
+  Object.entries(f).forEach(([k,v])=>{ const m=_mnum(v.meses), km=_mnum(v.km); out[k]={meses:m&&m>0?Math.round(m):null, km:km&&km>0?Math.round(km):null}; });
+  const valor=JSON.stringify(out);
+  try{ const { error } = await sb.from("config").upsert({clave:"mantFrecuencias", valor}); if(error) throw error;
+    S.config={...S.config, mantFrecuencias:valor}; toast("⚙️ Frecuencias guardadas"); cerrarMantFrecuencias(); }
+  catch(e){ toast("⚠️ No se pudieron guardar: "+(e.message||e),"warn"); }
+}
 // Lo que hay que mirar: vencimientos, equipos parados, trabajos urgentes o sin tratar
 function mantAlertas(){
   const eqs=mantEquipos().filter(e=>e.estado!=="Baja");
@@ -14096,6 +14243,7 @@ function renderMantEquipos(){
     ${sectores.length?`<select class="inp" onchange="S.mantEqF={...(S.mantEqF||{}),sector:this.value};render()"><option value="">Todos los sectores</option>${sectores.map(s=>`<option ${f.sector===s?"selected":""}>${escH(s)}</option>`).join("")}</select>`:""}
     <input class="inp" type="search" placeholder="🔎 Identificación, marca, modelo, quién lo tiene…" value="${escH(f.q||"")}" oninput="S.mantEqF={...(S.mantEqF||{}),q:this.value};render()"/>
     <label class="mt-check"><input type="checkbox" ${f.bajas?"checked":""} onchange="S.mantEqF={...(S.mantEqF||{}),bajas:this.checked};render()"/> Dados de baja</label>
+    <button class="btn btn-ghost btn-sm" onclick="abrirMantFrecuencias()" title="Cada cuánto se hace la VTV, la desinfección, el service…">⚙️ Frecuencias</button>
   </div>
   <p class="mt-nota">${l.length} equipo${l.length!==1?"s":""}</p>
   <div class="mt-eqs">${l.map(e=>{ const est=estadoEquipo(e), ven=vencimientosEquipo(e).filter(v=>v.nivel!=="ok"), tr=mantTrabajosDe(e.id), dd=_eqDatos(e);
@@ -14151,7 +14299,7 @@ const MANT_ACCIONES={
   presup:   {a:"Presupuestado",       t:"💲 Cargar presupuesto",  campos:["proveedor","presupuesto","foto:presupuesto"]},
   aprobar:  {a:"Aprobado",            t:"👍 Aprobar",              campos:["fecha_acordada"]},
   proceso:  {a:"En proceso",          t:"🔧 Pasa al taller / se está haciendo", campos:["fecha_ingreso","puede_circular"]},
-  finalizar:{a:"Finalizado",          t:"✅ Finalizar",            campos:["fecha_realizacion","km_realizacion","solucion","costo","cubierto_por","factura","foto:factura"]},
+  finalizar:{a:"Finalizado",          t:"✅ Finalizar",            campos:["fecha_realizacion","km_realizacion","control","solucion","costo","cubierto_por","factura","foto:factura"]},
   cancelar: {a:"Cancelado",           t:"✖️ Cancelar",             campos:[]},
 };
 const MANT_SIGUIENTES={"Reportado":["pedido","proceso","finalizar","cancelar"],"Pedido al proveedor":["presup","proceso","finalizar","cancelar"],
@@ -14210,6 +14358,7 @@ function _mInput(k, f, extra){
     case "detalle": case "solucion": case "notas": return `<textarea class="inp" rows="${k==="detalle"?3:2}" placeholder="${k==="detalle"?"¿Qué pasa? (ej: no andan las luces traseras)":k==="solucion"?"Qué se hizo":"Algo para aclarar"}" ${on}>${escH(val)}</textarea>`;
     case "responsable": return `<input class="inp" placeholder="Quién lo detectó (ej: el chofer)" value="${escH(val)}" ${on}/>`;
     case "factura": return `<input class="inp" placeholder="N° de factura o comprobante" value="${escH(val)}" ${on}/>`;
+    case "control": { const cs=controlesAplican(mantEquipo(f.equipo_id)); return `<select class="inp" onchange="S.mantT.f.control=this.value;render()"><option value="">No (un arreglo cualquiera)</option>${cs.map(c=>`<option value="${c.k}" ${val===c.k?"selected":""}>${escH(c.l)} (${escH(_cadaTxt(c))})</option>`).join("")}</select>${val?(()=>{ const c=mantFrec(val), p=_sumarMeses(f.fecha_realizacion||_mhoy(), c.meses); return `<small class="mt-ayuda-ctrl">📅 Va a volver a vencer el ${p?_mfd(p):"—"}${c.service&&c.km?` o a los ${c.km.toLocaleString("es-AR")} más`:""}</small>`; })():""}`; }
     case "presupuesto": case "costo": return `<input class="inp" inputmode="decimal" placeholder="$" value="${escH(val)}" ${on}/>`;
     case "km_deteccion": case "km_realizacion": { const u=mantEquipo(f.equipo_id)?.unidad_uso==="horas"?"Horas":"Km"; return `<input class="inp" inputmode="numeric" placeholder="${u} en ese momento" value="${escH(val)}" ${on}/>`; }
     default: return `<input class="inp" type="date" value="${escH(String(val||"").slice(0,10))}" onchange="S.mantT.f['${k}']=this.value"/>`;
@@ -14217,7 +14366,7 @@ function _mInput(k, f, extra){
 }
 const MANT_LBL={equipo_id:"Equipo",tipo:"Tipo",prioridad:"Prioridad",puede_circular:"¿Puede circular?",detalle:"Detalle",responsable:"Lo detectó",fecha_deteccion:"Fecha en que se detectó",
   km_deteccion:"Km / horas al detectarlo",proveedor:"Proveedor / taller",fecha_acordada:"Fecha acordada (turno)",presupuesto:"Presupuesto",fecha_ingreso:"Entró al taller",
-  fecha_realizacion:"Fecha en que se terminó",km_realizacion:"Km / horas",solucion:"Qué se hizo",costo:"Costo final",cubierto_por:"¿Quién lo paga?",factura:"Factura / comprobante",notas:"Notas"};
+  fecha_realizacion:"Fecha en que se terminó",km_realizacion:"Km / horas",control:"¿Es un control periódico? (actualiza el vencimiento)",solucion:"Qué se hizo",costo:"Costo final",cubierto_por:"¿Quién lo paga?",factura:"Factura / comprobante",notas:"Notas"};
 function _mFotosNuevasHtml(tipo){
   const d=S.mantT, xs=d.nuevas.map((x,i)=>[x,i]).filter(([x])=>!tipo||x.tipo===tipo);
   return `<div class="mt-fotos">${xs.map(([x,i])=>_mAdjNuevoHtml(x,`mantFotoQuitar(${i})`)).join("")}
@@ -14272,7 +14421,7 @@ function renderMantTrabajoModal(){
     ${sig.length?`<div class="mt-sub">¿Qué sigue?</div>
       <div class="mt-sig">${sig.map(k=>`<button class="btn ${d.accion===k?"btn-teal":k==="cancelar"?"btn-ghost":"btn-ghost"} btn-sm" onclick="mantAccion('${k}')">${MANT_ACCIONES[k].t}</button>`).join("")}</div>`:""}
     ${ac?`<div class="mt-accion"><div class="mt-form">
-        ${ac.campos.filter(c=>!c.startsWith("foto:")).map(c=>`<div class="field ${["solucion","cubierto_por","puede_circular"].includes(c)?"mt-full":""}"><label>${MANT_LBL[c]}</label>${_mInput(c,f)}</div>`).join("")}
+        ${ac.campos.filter(c=>!c.startsWith("foto:") && !(c==="control" && !controlesAplican(mantEquipo(t.equipo_id)).length)).map(c=>`<div class="field ${["solucion","cubierto_por","puede_circular","control"].includes(c)?"mt-full":""}"><label>${MANT_LBL[c]}</label>${_mInput(c,f)}</div>`).join("")}
         ${ac.campos.filter(c=>c.startsWith("foto:")).map(c=>`<div class="field mt-full"><label>${c.slice(5)==="factura"?"Factura o informe del trabajo":"Presupuesto"}: foto o PDF (opcional)</label>${_mFotosNuevasHtml(c.slice(5))}</div>`).join("")}
         <div class="field mt-full"><label>Comentario (opcional)</label><input class="inp" placeholder="${d.accion==="cancelar"?"¿Por qué no se hace?":"Algo para que quede anotado"}" value="${escH(d.af.nota||"")}" oninput="S.mantT.af.nota=this.value"/></div>
       </div>
@@ -14343,7 +14492,9 @@ async function guardarMantTrabajo(){
 async function confirmarMantAccion(){
   const d=S.mantT; if(!d||d.loading||!d.accion) return;
   const ac=MANT_ACCIONES[d.accion], t=(_mm().trabajos||[]).find(x=>+x.id===+d.id); if(!t) return;
-  const f=d.f, campos=ac.campos.filter(c=>!c.startsWith("foto:"));
+  const f=d.f, campos=ac.campos.filter(c=>!c.startsWith("foto:") && c!=="control");
+  const ctl=d.accion==="finalizar" && f.control ? mantFrec(f.control) : null;
+  if(ctl && ctl.service && ctl.km && _mnum(f.km_realizacion)==null){ d.err="Poné los km / horas: el próximo service también se calcula por eso."; render(); return; }
   if(d.accion==="presup" && _mnum(f.presupuesto)==null){ d.err="Poné el monto del presupuesto."; render(); return; }
   if(d.accion==="pedido" && !String(f.proveedor||"").trim()){ d.err="¿A qué proveedor o taller se le pidió?"; render(); return; }
   if(d.accion==="finalizar" && !f.fecha_realizacion){ d.err="Poné la fecha en que se terminó."; render(); return; }
@@ -14357,13 +14508,19 @@ async function confirmarMantAccion(){
     if(d.accion==="finalizar") ch.puede_circular=true;
     ch.estado=ac.a; ch.updated_at=new Date().toISOString();
     ch.fotos=[..._mFotosDe(t), ...nuevas];
-    ch.historial=[..._mHistDe(t), {ts:new Date().toISOString(), quien:_mquien(), de:t.estado, a:ac.a, nota:String(d.af.nota||"").trim()||undefined}];
+    // ¿era un control periódico (VTV, service…)? el equipo queda con el próximo vencimiento
+    let ctlTxt="";
+    if(ctl){ const eq=(_mm().equipos||[]).find(x=>normNotif(x.id)===normNotif(t.equipo_id));
+      if(eq){ const {ch:che, prox, proxKm}=_cambiosControl(eq, ctl.k, ch.fecha_realizacion||_mhoy(), ch.km_realizacion);
+        ctlTxt=`${ctl.l}: vuelve a vencer ${prox?_mfd(prox):"—"}${proxKm!=null?` o a los ${Math.round(proxKm).toLocaleString("es-AR")} ${eq.unidad_uso==="horas"?"h":"km"}`:""}`;
+        await _guardarCambiosEquipo(eq, che); } }
+    ch.historial=[..._mHistDe(t), {ts:new Date().toISOString(), quien:_mquien(), de:t.estado, a:ac.a, nota:[String(d.af.nota||"").trim(), ctlTxt].filter(Boolean).join(" · ")||undefined}];
     const r=await updVerificado("mant_trabajos", ch, q=>q.eq("id",t.id));
     if(!r.ok) throw (r.error||new Error(MSG_NO_QUEDO));
     Object.assign(t, ch); d.f={...t}; d.nuevas=[]; d.accion=null; d.af={}; d.loading=false;
     _mantGuardarProveedorSiNuevo(ch.proveedor);
     if(ch.km_realizacion) _mantActualizarKm(t.equipo_id, ch.km_realizacion, ch.fecha_realizacion);
-    toast(`${_mEst(ac.a).ic} N° ${t.id}: ${ac.a}`); render();
+    toast(`${_mEst(ac.a).ic} N° ${t.id}: ${ac.a}${ctlTxt?` · ${ctlTxt}`:""}`); render();
   }catch(e){ d.loading=false; d.err=String(e.message||e); render(); }
 }
 
@@ -14382,7 +14539,7 @@ function sugerirIdEquipo(tipo, sector){
   return base+String(max+1).padStart(2,"0");
 }
 const _VTO=[["vto_libreta","Libreta de circulación (vence)","d"],["vto_vtv","VTV (vence)","d"],["vto_desinfeccion","Desinfección (vence)","d"],["vto_seguro","Seguro (vence)","d"],["aseguradora","Aseguradora","t"],["poliza","N° de póliza","t"],
-  ["fecha_bromatologica","Inspección bromatológica (última, vence al año)","d"],["fecha_prueba_frio","Prueba de frío (última, vence al año)","d"]];
+  ["fecha_bromatologica","Inspección bromatológica (cuándo se hizo)","d"],["fecha_prueba_frio","Prueba de frío (cuándo se hizo)","d"]];
 function camposEquipo(tipo){
   const t=MANT_TIPOS_EQ[tipo]||MANT_TIPOS_EQ.Otro;
   const adq=["Adquisición",[["fecha_adquisicion","Fecha de adquisición","d"],["proveedor","Proveedor / dónde se compró","t"],["costo","Costo","n"],["factura","N° de factura","t"],["garantia_hasta","Garantía hasta","d"]]];
@@ -14390,7 +14547,7 @@ function camposEquipo(tipo){
   if(t.veh) return [["Datos",[["nombre","Nombre (ej: SPRINTER)","t"],["marca","Marca","t"],["modelo","Modelo","t"],["anio","Año","n"]]],
     ["Caja y carga",[["alto_cm","Alto de la caja (cm)","n"],["ancho_cm","Ancho (cm)","n"],["largo_cm","Largo (cm)","n"],["capacidad_kg","Capacidad (kg)","n"],["refrigerado","¿Tiene equipo de frío?","b"]]],
     ["Uso",[["km_actual","Km actuales","n"],["proximo_service","Próximo service (fecha)","d"],["proximo_service_km","Próximo service (a los km)","n"]]],
-    ["Vencimientos",_VTO], adq, otros];
+    ["Vencimientos (para corregir a mano; lo normal es «✅ Se hizo» en la ficha)",_VTO], adq, otros];
   if(t.disp) return [["Características",[["marca","Marca","t"],["modelo","Modelo","t"],["serie","IMEI / N° de serie","t"],["d:chip","¿Tiene chip?","db"],
     ["d:linea","Número de línea","dt",{si:"d:chip"}],["d:compania","Compañía","dt",{si:"d:chip", lista:["Personal","Claro","Movistar"]}]]], adq, otros];
   if(t.horas) return [["Características",[["marca","Marca","t"],["modelo","Modelo","t"],["serie","N° de serie","t"],["anio","Año","n"],["capacidad_kg","Capacidad (kg)","n"],
@@ -14464,14 +14621,14 @@ function renderMantEquipoModal(){
     if(k==="km_actual") return dato(te.horas?"Horas":"Km", `${Math.round(v).toLocaleString("es-AR")}${e.km_fecha?` (al ${_mfd(e.km_fecha)})`:""}`);
     if(["alto_cm","ancho_cm","largo_cm"].includes(k)) return "";
     return dato(l, escH(String(v))); };
-  const grupos=camposEquipo(e.tipo).filter(([g])=>g!=="Vencimientos").map(([g,cs])=>{ const h=(g==="Caja y carga"&&e.alto_cm&&e.ancho_cm&&e.largo_cm?dato("Caja",`${e.alto_cm} × ${e.ancho_cm} × ${e.largo_cm} cm${m3?` (${(Math.round(m3*10)/10).toLocaleString("es-AR")} m³)`:""}`):"")+cs.map(fmt).join("")
+  const grupos=camposEquipo(e.tipo).filter(([g])=>!g.startsWith("Vencimientos")).map(([g,cs])=>{ const h=(g==="Caja y carga"&&e.alto_cm&&e.ancho_cm&&e.largo_cm?dato("Caja",`${e.alto_cm} × ${e.ancho_cm} × ${e.largo_cm} cm${m3?` (${(Math.round(m3*10)/10).toLocaleString("es-AR")} m³)`:""}`):"")+cs.map(fmt).join("")
       +(g==="Adquisición"&&e.factura_url?`<div class="mt-dato"><span>Factura</span><strong><a href="${escH(e.factura_url)}" target="_blank" rel="noopener">${_esPdfAdj(e.factura_url)?"📄 ver PDF":"🧾 ver foto"}</a></strong></div>`:"");
     return h?`<div class="mt-sub">${g}</div><div class="mt-datos">${h}</div>`:""; }).join("");
   return `<div class="mt-eqv-cab">${e.foto_url?`<img class="mt-eqv-foto" src="${escH(e.foto_url)}" alt="" onclick="verGaleria(${escH(JSON.stringify([e.foto_url]))},0)"/>`:`<span class="mt-eqv-foto vacio">${te.ic||"⚙️"}</span>`}
       <div><strong>${escH(_nomEq(e))}</strong><span class="mono">${escH(e.id)}</span><span class="mt-ver-sub">${escH(e.tipo||"")}${e.sector?` · ${escH(e.sector)}`:""}${e.asignado_a?` · lo tiene ${escH(e.asignado_a)}`:""}</span><span class="mt-eq-est" style="--c:${est.c}">${est.ic} ${escH(est.t)}</span></div></div>
     <div class="tabs" style="margin:12px 0"><button class="tab ${d.vista!=="historial"?"active":""}" onclick="S.mantE.vista='ficha';render()">📋 Ficha</button><button class="tab ${d.vista==="historial"?"active":""}" onclick="S.mantE.vista='historial';render()">🛠️ Historial <span class="tab-n">${tr.length}</span></button></div>
     ${d.vista==="historial"?`<p class="mt-nota">${tr.length} trabajo${tr.length!==1?"s":""} · pagado por la empresa: <strong>${_mpes(pag)}</strong></p><div class="mt-lista">${tr.map(_mtFila).join("")||`<p class="mt-vacio">Sin trabajos registrados.</p>`}</div>`:`
-    ${ven.length?`<div class="mt-sub">Vencimientos</div><div class="mt-vencs">${ven.map(_vencChip).join("")}</div>`:te.veh?`<p class="mt-nota">Sin vencimientos cargados.</p>`:""}
+    ${controlesAplican(e).length&&e.ficha!==false?controlesHtml(e):ven.length?`<div class="mt-sub">Vencimientos</div><div class="mt-vencs">${ven.map(_vencChip).join("")}</div>`:""}
     ${grupos||`<p class="mt-nota">Sin datos cargados.</p>`}
     ${e.notas?`<div class="mt-sub">Notas</div><div class="mt-detalle chico">${escH(e.notas)}</div>`:""}`}
     <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="S.mantE.editar=true;render()">✏️ ${e.ficha===false?"Completar ficha":"Editar ficha"}</button>
@@ -15447,6 +15604,8 @@ function renderModals(){
   if(S.modal==="mantEquipo")    return wrapModal("m",S.mantE&&S.mantE.editar?(S.mantE.nuevo&&!S.mantE.id?"🚚 Nuevo equipo":"📋 Ficha del equipo"):"🚚 Equipo",renderMantEquipoModal(),720);
   if(S.modal==="mantCompra")    return wrapModal("m",S.mantC&&S.mantC.id!=null?"📦 Compra":"📦 Cargar compra",renderMantCompraModal(),680);
   if(S.modal==="mantProveedor") return wrapModal("m","📇 Proveedor",renderMantProveedorModal(),560);
+  if(S.modal==="mantControl")   return wrapModal("m","✅ Registrar control hecho",renderMantControlModal(),560);
+  if(S.modal==="mantFrecuencias") return wrapModal("m","⚙️ Frecuencias de los controles",renderMantFrecuenciasModal(),640);
   if(S.modal==="mantReporte")   return wrapModal("m","🔧 Problema con el vehículo",renderMantReporteModal(),460);
   if(S.modal==="etiquetaInfo")  return wrapModal("m","📦 Preparala así",renderEtiquetaInfoModal(),460);
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
