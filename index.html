@@ -1261,6 +1261,8 @@ button.mt-kpi{cursor:pointer}button.mt-kpi:hover{border-color:var(--blue)}
 .mt-flujo-f{color:var(--faint);font-size:12px}
 .mt-fil{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .mt-fil .inp{width:auto;flex:1 1 170px;min-width:0}
+.mt-fil select.inp{flex:0 1 220px}
+@media(max-width:560px){ .mt-fil select.inp{flex:1 1 140px} }
 .mt-check{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
 .mt-eqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
 .mt-eq{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:10px;cursor:pointer;font:inherit;color:var(--text)}
@@ -1269,6 +1271,7 @@ button.mt-kpi{cursor:pointer}button.mt-kpi:hover{border-color:var(--blue)}
 .mt-eq-foto img{width:100%;height:100%;object-fit:cover}
 .mt-eq-info{display:flex;flex-direction:column;gap:4px;min-width:0;align-items:flex-start}
 .mt-eq-info .mono{font-size:12px;color:var(--muted)}
+.mt-eq-info .mt-eq-id{font-size:13px;font-weight:700;color:#93c5fd;letter-spacing:.02em}
 .mt-eq-info small{font-size:12px;color:var(--muted)}
 .mt-eq-est{font-size:12px;font-weight:700;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:999px;padding:1px 8px}
 .mt-venc{font-size:11.5px;font-weight:700;border-radius:8px;padding:2px 7px;border:1px solid var(--border);color:#c3cfe2}
@@ -1740,7 +1743,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261210-0716";
+const APP_VERSION = "20261210-0730";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -13870,11 +13873,22 @@ const MANT_ESTADOS=[
 ];
 const _mEst = k => MANT_ESTADOS.find(x=>x.k===k) || MANT_ESTADOS[0];
 const mantAbierto = t => !["Finalizado","Cancelado"].includes(t.estado);
-const MANT_TIPOS_EQUIPO=["Camión","Utilitario","Autoelevador","Apilador","Otro"];
-const MANT_TIPO_IC={"Camión":"🚚","Utilitario":"🚐","Autoelevador":"🏗️","Apilador":"🛗","Otro":"⚙️"};
+// Tipos de equipo: los vehículos llevan patente; el resto, una identificación propia (TEL-DP-01, AP-DP-01…)
+const MANT_TIPOS_EQ={
+  "Camión":{ic:"🚚",veh:true}, "Utilitario":{ic:"🚐",veh:true},
+  "Autoelevador":{ic:"🏗️",pref:"AE",horas:true}, "Apilador":{ic:"🛗",pref:"AP",horas:true}, "Zorra":{ic:"🛒",pref:"ZM"},
+  "Celular":{ic:"📱",pref:"TEL",disp:true}, "Tablet":{ic:"📲",pref:"TAB",disp:true},
+  "Linga / eslinga":{ic:"⛓️",pref:"LG"}, "Herramienta":{ic:"🔧",pref:"HR"}, "Otro":{ic:"⚙️",pref:"EQ"},
+};
+const MANT_TIPOS_EQUIPO=Object.keys(MANT_TIPOS_EQ);
+const MANT_TIPO_IC=Object.fromEntries(Object.entries(MANT_TIPOS_EQ).map(([k,v])=>[k,v.ic]));
+// Nombre para mostrar: el que tenga, o marca y modelo (un celular: "Samsung A15")
+const _nomEq = e => !e ? "" : (e.nombre || [e.marca,e.modelo].filter(Boolean).join(" ") || e.tipo || "Equipo");
 const MANT_CUBIERTO=["Empresa","Garantía","Seguro"];
 const MANT_PRIORIDAD=["Urgente","Normal","Programado"];
-const MANT_CAT_COMPRA=["Celular","Tablet","Linga / eslinga","Herramienta","Zorra / carro","Accesorio de camión","Repuesto","Indumentaria / EPP","Otro"];
+const MANT_CAT_COMPRA=["Insumo","Repuesto","Accesorio de camión","Indumentaria / EPP","Herramienta menor","Otro"];
+// Lo que lleva identificación (celulares, tablets, apiladores, zorras…) se carga como equipo, con su ficha
+const _esCompraDeEquipo = c => { const k=normNotif(c||""); return ["celular","telefono","tablet","apilador","zorra","autoelevador"].some(x=>k.includes(x)); };
 const MANT_EST_COMPRA=["En uso","Guardado","En reparación","Dado de baja","Perdido"];
 const MANT_RUBROS=["Mecánica","Gomería","Electricidad","Carrocería","Frío","Baterías","Repuestos","Autoelevadores","Otro"];
 // Vencimientos de cada equipo ("ultima": se carga cuándo se hizo y vence a los N meses)
@@ -13920,10 +13934,15 @@ function mantEquipos(){
     else por.set(k,{id:c.id, nombre:c.vehiculo||"", tipo:"Camión", anio:c.anio||null, alto_cm:c.altura_cm||null, ancho_cm:c.ancho_cm||null, largo_cm:c.largo_cm||null,
       capacidad_kg:c.kg_max||c.capacidad_bruta_kg||null, unidad_uso:"km", estado:"Operativo", ficha:false, deFlota:true}); });
   const ord=t=>{ const i=MANT_TIPOS_EQUIPO.indexOf(t||"Otro"); return i<0?9:i; };
-  return [...por.values()].sort((a,b)=>ord(a.tipo)-ord(b.tipo) || String(a.nombre||a.id).localeCompare(String(b.nombre||b.id)));
+  return [...por.values()].sort((a,b)=>ord(a.tipo)-ord(b.tipo) || String(a.id).localeCompare(String(b.id), "es", {numeric:true}));
 }
 const mantEquipo = id => mantEquipos().find(e=>normNotif(e.id)===normNotif(id)) || null;
-const nombreEquipo = id => { const e=mantEquipo(id); return e ? `${e.nombre||e.tipo||""}${e.nombre?" ":""}(${e.id})`.trim() : String(id||"—"); };
+const nombreEquipo = id => { const e=mantEquipo(id); return e ? `${_nomEq(e)} (${e.id})` : String(id||"—"); };
+// <option> de equipos agrupados por tipo (para elegir uno entre muchos celulares, zorras…)
+function _optsEquipos(sel, conBajas){
+  const l=mantEquipos().filter(e=>conBajas||e.estado!=="Baja"||normNotif(e.id)===normNotif(sel||""));
+  return MANT_TIPOS_EQUIPO.map(t=>{ const xs=l.filter(e=>(e.tipo||"Otro")===t); return xs.length?`<optgroup label="${escH(t)}">${xs.map(e=>`<option value="${escH(e.id)}" ${normNotif(sel||"")===normNotif(e.id)?"selected":""}>${escH(e.id)} · ${escH(_nomEq(e))}${e.asignado_a?` · ${escH(e.asignado_a)}`:""}</option>`).join("")}</optgroup>`:""; }).join("");
+}
 const mantTrabajosDe = id => (_mm().trabajos||[]).filter(t=>normNotif(t.equipo_id)===normNotif(id));
 function estadoEquipo(e, trabajos){
   if(!e) return {k:"ok", t:"Operativo", c:"#34d399", ic:"✓"};
@@ -13965,7 +13984,7 @@ function renderMantenimiento(){
     <button class="btn btn-ghost btn-md" style="margin-top:10px" onclick="cargarMant(true)">↻ Ya lo corrí</button></div>`;
   const tab=S.mantTab||"resumen", m=_mm(), al=mantAlertas();
   const abiertos=(m.trabajos||[]).filter(mantAbierto).length;
-  const tabs=[["resumen","📊 Resumen",al.n],["trabajos","🛠️ Trabajos",abiertos],["equipos","🚚 Equipos",0],["compras","📦 Compras y dispositivos",0],["proveedores","📇 Proveedores",0]];
+  const tabs=[["resumen","📊 Resumen",al.n],["trabajos","🛠️ Trabajos",abiertos],["equipos","🧰 Equipos y dispositivos",0],["compras","📦 Compras",0],["proveedores","📇 Proveedores",0]];
   return `<div class="mt">
     <div class="mt-cab">
       <div class="tabs tabs-scroll" style="margin-bottom:0">${tabs.map(([k,t,n])=>`<button class="tab ${tab===k?"active":""}" onclick="S.mantTab='${k}';render()">${t}${n?`<span class="tab-n">${n}</span>`:""}</button>`).join("")}</div>
@@ -14045,35 +14064,52 @@ function renderMantTrabajos(){
     : String(b.fecha_realizacion||b.fecha_deteccion||b.created_at||"").localeCompare(String(a.fecha_realizacion||a.fecha_deteccion||a.created_at||"")));
   const cnt=k=>(m.trabajos||[]).filter(t=>k==="abiertos"?mantAbierto(t):k?t.estado===k:true).length;
   const totalCosto=l.filter(t=>t.estado==="Finalizado"&&(!t.cubierto_por||t.cubierto_por==="Empresa")).reduce((s,t)=>s+(+t.costo||0),0);
-  return `<div class="mt-flujo">${MANT_ESTADOS.filter(e=>e.k!=="Cancelado").map((e,i)=>`${i?`<span class="mt-flujo-f">→</span>`:""}<button class="mt-flujo-p ${est===e.k?"on":""}" style="--c:${e.c}" onclick="S.mantF={...(S.mantF||{}),estado:'${e.k}'};render()" title="${escH(e.d)}">${e.ic} ${escH(e.k)} <b>${cnt(e.k)}</b></button>`).join("")}</div>
-  <div class="mt-fil">
-    <div class="tes-chips" style="margin:0">${[["abiertos","Abiertos"],["","Todos"],["Cancelado","Cancelados"]].map(([k,t])=>`<button class="tes-chip ${est===k?"on":""}" onclick="S.mantF={...(S.mantF||{}),estado:'${k}'};render()">${t} <b>${cnt(k)}</b></button>`).join("")}</div>
+  const hay=!!(f.equipo||f.tipo||f.q||est!=="abiertos");
+  const pag=paginar("mant-tr",l,[est,f.equipo,f.tipo,f.q].join("|"));
+  return `<div class="mt-fil">
+    <select class="inp" onchange="S.mantF={...(S.mantF||{}),estado:this.value};render()" title="Estado">
+      <option value="abiertos" ${est==="abiertos"?"selected":""}>Abiertos (${cnt("abiertos")})</option>
+      <option value="" ${est===""?"selected":""}>Todos (${cnt("")})</option>
+      <optgroup label="Por paso">${MANT_ESTADOS.map(e=>`<option value="${escH(e.k)}" ${est===e.k?"selected":""}>${e.ic} ${escH(e.k)} (${cnt(e.k)})</option>`).join("")}</optgroup>
+    </select>
+    <select class="inp" onchange="S.mantF={...(S.mantF||{}),equipo:this.value};render()" title="Equipo"><option value="">Todos los equipos</option>${_optsEquipos(f.equipo,true)}</select>
+    <select class="inp" onchange="S.mantF={...(S.mantF||{}),tipo:this.value};render()" title="Tipo"><option value="">Preventivo y correctivo</option>${["Correctivo","Preventivo"].map(t=>`<option ${f.tipo===t?"selected":""}>${t}</option>`).join("")}</select>
     <input class="inp" type="search" placeholder="🔎 Buscar detalle, proveedor, N°…" value="${escH(f.q||"")}" oninput="S.mantF={...(S.mantF||{}),q:this.value};render()"/>
-    <select class="inp" onchange="S.mantF={...(S.mantF||{}),equipo:this.value};render()"><option value="">Todos los equipos</option>${mantEquipos().map(e=>`<option value="${escH(e.id)}" ${normNotif(f.equipo||"")===normNotif(e.id)?"selected":""}>${escH(nombreEquipo(e.id))}</option>`).join("")}</select>
-    <select class="inp" onchange="S.mantF={...(S.mantF||{}),tipo:this.value};render()"><option value="">Preventivo y correctivo</option>${["Correctivo","Preventivo"].map(t=>`<option ${f.tipo===t?"selected":""}>${t}</option>`).join("")}</select>
+    ${hay?`<button class="btn btn-ghost btn-sm" onclick="S.mantF={};render()">✕ Limpiar</button>`:""}
   </div>
-  ${totalCosto?`<p class="mt-nota">Lo que pagó la empresa en estos trabajos: <strong>${_mpes(totalCosto)}</strong></p>`:""}
-  <div class="mt-lista">${l.length?paginar("mant-tr",l,[est,f.equipo,f.tipo,f.q].join("|")).map(_mtFila).join(""):`<p class="mt-vacio">No hay trabajos${est==="abiertos"?" abiertos":""} con ese filtro.</p>`}</div>`;
+  <p class="mt-nota">${l.length} trabajo${l.length!==1?"s":""}${totalCosto?` · pagado por la empresa: <strong>${_mpes(totalCosto)}</strong>`:""}</p>
+  <div class="mt-lista">${l.length?pag.map(_mtFila).join(""):`<p class="mt-vacio">No hay trabajos${est==="abiertos"?" abiertos":""} con ese filtro.</p>`}</div>
+  ${botonVerMas("mant-tr", l.length)}`;
 }
 function renderMantEquipos(){
-  const f=S.mantEqF||{}; let l=mantEquipos();
+  const f=S.mantEqF||{}, todos=mantEquipos();
+  const base=todos.filter(e=>f.bajas||e.estado!=="Baja");
+  let l=base;
   if(f.tipo) l=l.filter(e=>(e.tipo||"Otro")===f.tipo);
-  if(!f.bajas) l=l.filter(e=>e.estado!=="Baja");
-  const tipos=[...new Set(mantEquipos().map(e=>e.tipo||"Otro"))];
+  if(f.sector) l=l.filter(e=>normNotif(e.sector||"")===normNotif(f.sector));
+  if(f.q){ const q=normNotif(f.q); l=l.filter(e=>[e.id,e.nombre,e.marca,e.modelo,e.serie,e.asignado_a,e.sector,_eqDatos(e).linea].some(x=>normNotif(String(x||"")).includes(q))); }
+  const tipos=MANT_TIPOS_EQUIPO.filter(t=>base.some(e=>(e.tipo||"Otro")===t));
+  const sectores=[...new Set(base.map(e=>e.sector).filter(Boolean))];
+  const anio=_mhoy().slice(0,4);
   return `<div class="mt-fil">
-    ${tipos.length>1?`<div class="tes-chips" style="margin:0"><button class="tes-chip ${!f.tipo?"on":""}" onclick="S.mantEqF={...(S.mantEqF||{}),tipo:''};render()">Todos</button>${tipos.map(t=>`<button class="tes-chip ${f.tipo===t?"on":""}" onclick="S.mantEqF={...(S.mantEqF||{}),tipo:'${escH(t)}'};render()">${MANT_TIPO_IC[t]||"⚙️"} ${escH(t)}</button>`).join("")}</div>`:""}
-    <label class="mt-check"><input type="checkbox" ${f.bajas?"checked":""} onchange="S.mantEqF={...(S.mantEqF||{}),bajas:this.checked};render()"/> Ver los dados de baja</label>
+    <select class="inp" onchange="S.mantEqF={...(S.mantEqF||{}),tipo:this.value};render()"><option value="">Todos los tipos (${base.length})</option>${tipos.map(t=>`<option value="${escH(t)}" ${f.tipo===t?"selected":""}>${MANT_TIPO_IC[t]||"⚙️"} ${escH(t)} (${base.filter(e=>(e.tipo||"Otro")===t).length})</option>`).join("")}</select>
+    ${sectores.length?`<select class="inp" onchange="S.mantEqF={...(S.mantEqF||{}),sector:this.value};render()"><option value="">Todos los sectores</option>${sectores.map(s=>`<option ${f.sector===s?"selected":""}>${escH(s)}</option>`).join("")}</select>`:""}
+    <input class="inp" type="search" placeholder="🔎 Identificación, marca, modelo, quién lo tiene…" value="${escH(f.q||"")}" oninput="S.mantEqF={...(S.mantEqF||{}),q:this.value};render()"/>
+    <label class="mt-check"><input type="checkbox" ${f.bajas?"checked":""} onchange="S.mantEqF={...(S.mantEqF||{}),bajas:this.checked};render()"/> Dados de baja</label>
   </div>
-  <div class="mt-eqs">${l.map(e=>{ const est=estadoEquipo(e), ven=vencimientosEquipo(e).filter(v=>v.nivel!=="ok"), tr=mantTrabajosDe(e.id);
-    const anio=_mhoy().slice(0,4), gasto=tr.filter(t=>t.estado==="Finalizado"&&String(t.fecha_realizacion||t.fecha_deteccion||"").startsWith(anio)&&(!t.cubierto_por||t.cubierto_por==="Empresa")).reduce((s,t)=>s+(+t.costo||0),0);
+  <p class="mt-nota">${l.length} equipo${l.length!==1?"s":""}</p>
+  <div class="mt-eqs">${l.map(e=>{ const est=estadoEquipo(e), ven=vencimientosEquipo(e).filter(v=>v.nivel!=="ok"), tr=mantTrabajosDe(e.id), dd=_eqDatos(e);
+    const gasto=tr.filter(t=>t.estado==="Finalizado"&&String(t.fecha_realizacion||t.fecha_deteccion||"").startsWith(anio)&&(!t.cubierto_por||t.cubierto_por==="Empresa")).reduce((s,t)=>s+(+t.costo||0),0);
+    const extra=[e.sector, e.asignado_a&&`lo tiene ${e.asignado_a}`, (MANT_TIPOS_EQ[e.tipo]||{}).disp ? (dd.chip?`📶 ${dd.linea||"con chip"}`:"sin chip") : ""].filter(Boolean).join(" · ");
     return `<button class="mt-eq" onclick="abrirMantEquipo(decodeURIComponent('${encodeURIComponent(e.id)}'))">
       <span class="mt-eq-foto">${e.foto_url?`<img src="${escH(e.foto_url)}" alt="" loading="lazy"/>`:`<span>${MANT_TIPO_IC[e.tipo]||"⚙️"}</span>`}</span>
-      <span class="mt-eq-info"><strong>${escH(e.nombre||e.tipo||"Equipo")}</strong><span class="mono">${escH(e.id)}</span>
+      <span class="mt-eq-info"><span class="mono mt-eq-id">${escH(e.id)}</span><strong>${escH(_nomEq(e))}</strong>
+        ${extra?`<small>${escH(extra)}</small>`:""}
         <span class="mt-eq-est" style="--c:${est.c}">${est.ic} ${escH(est.t)}</span>
         ${!e.ficha?`<span class="mt-chip">falta completar la ficha</span>`:""}
         ${ven.map(_vencChip).join("")}
         <small>${tr.length} trabajo${tr.length!==1?"s":""}${gasto?` · ${_mpes(gasto)} en ${anio}`:""}${e.km_actual?` · ${Math.round(e.km_actual).toLocaleString("es-AR")} ${e.unidad_uso==="horas"?"h":"km"}`:""}</small></span>
-    </button>`; }).join("")||`<p class="mt-vacio">No hay equipos cargados.</p>`}</div>`;
+    </button>`; }).join("")||`<p class="mt-vacio">${todos.length?"No hay equipos con ese filtro.":"No hay equipos cargados."}</p>`}</div>`;
 }
 function renderMantCompras(){
   const f=S.mantCoF||{}, m=_mm(); let l=(m.compras||[]).slice();
@@ -14083,7 +14119,8 @@ function renderMantCompras(){
   l.sort((a,b)=>String(b.fecha||b.created_at||"").localeCompare(String(a.fecha||a.created_at||"")));
   const total=l.reduce((s,c)=>s+(+c.costo_total||0),0);
   const cats=[...new Set([...MANT_CAT_COMPRA, ...(m.compras||[]).map(c=>c.categoria).filter(Boolean)])];
-  return `<div class="mt-fil">
+  return `<p class="mt-nota">Compras sin identificación propia (insumos, repuestos, indumentaria…). Los celulares, tablets, apiladores, zorras y demás equipos se cargan en <a href="#" onclick="S.mantTab='equipos';render();return false">🧰 Equipos y dispositivos</a>, con su ficha.</p>
+  <div class="mt-fil">
     <input class="inp" type="search" placeholder="🔎 Buscar descripción, N° de serie, a quién se dio…" value="${escH(f.q||"")}" oninput="S.mantCoF={...(S.mantCoF||{}),q:this.value};render()"/>
     <select class="inp" onchange="S.mantCoF={...(S.mantCoF||{}),cat:this.value};render()"><option value="">Todas las categorías</option>${cats.map(c=>`<option ${f.cat===c?"selected":""}>${escH(c)}</option>`).join("")}</select>
     <select class="inp" onchange="S.mantCoF={...(S.mantCoF||{}),est:this.value};render()"><option value="">Todos los estados</option>${MANT_EST_COMPRA.map(c=>`<option ${f.est===c?"selected":""}>${escH(c)}</option>`).join("")}</select>
@@ -14164,7 +14201,7 @@ const _mHistDe = t => { try{ const a=Array.isArray(t.historial)?t.historial:JSON
 function _mInput(k, f, extra){
   const val=f[k]??"", on=`oninput="S.mantT.f['${k}']=this.value"`;
   switch(k){
-    case "equipo_id": return `<select class="inp" onchange="S.mantT.f.equipo_id=this.value;render()"><option value="">— Elegí el equipo —</option>${mantEquipos().filter(e=>e.estado!=="Baja"||normNotif(e.id)===normNotif(val)).map(e=>`<option value="${escH(e.id)}" ${normNotif(val)===normNotif(e.id)?"selected":""}>${escH(nombreEquipo(e.id))}</option>`).join("")}</select>`;
+    case "equipo_id": return `<select class="inp" onchange="S.mantT.f.equipo_id=this.value;render()"><option value="">— Elegí el equipo —</option>${_optsEquipos(val)}</select>`;
     case "tipo": return `<div class="mt-seg">${["Correctivo","Preventivo"].map(x=>`<button type="button" class="${val===x?"on":""}" onclick="S.mantT.f.tipo='${x}';render()">${x==="Correctivo"?"🔨 Correctivo (algo se rompió)":"🗓️ Preventivo (control / service)"}</button>`).join("")}</div>`;
     case "prioridad": return `<div class="mt-seg">${MANT_PRIORIDAD.map(x=>`<button type="button" class="${val===x?"on":""}" onclick="S.mantT.f.prioridad='${x}';render()">${x==="Urgente"?"🔴 ":x==="Programado"?"🗓️ ":""}${x}</button>`).join("")}</div>`;
     case "puede_circular": return `<div class="mt-seg">${[[true,"✅ Puede circular"],[false,"⛔ No puede circular"]].map(([v,t])=>`<button type="button" class="${(val!==false)===v?"on":""}" onclick="S.mantT.f.puede_circular=${v};render()">${t}</button>`).join("")}</div>`;
@@ -14331,90 +14368,156 @@ async function confirmarMantAccion(){
 }
 
 // ═══ Equipo: ficha (características y vencimientos) e historial ═══
-const MANT_EQ_CAMPOS=[
-  ["Datos",[["tipo","Tipo"],["nombre","Nombre (ej: SPRINTER)"],["id","Patente / N° de serie"],["marca","Marca"],["modelo","Modelo"],["anio","Año","n"]]],
-  ["Caja y carga",[["alto_cm","Alto de la caja (cm)","n"],["ancho_cm","Ancho (cm)","n"],["largo_cm","Largo (cm)","n"],["capacidad_kg","Capacidad (kg)","n"],["refrigerado","¿Tiene equipo de frío?","b"]]],
-  ["Uso",[["unidad_uso","Se mide en"],["km_actual","Km / horas actuales","n"],["proximo_service","Próximo service (fecha)","d"],["proximo_service_km","Próximo service (a los km / horas)","n"]]],
-  ["Vencimientos",[["vto_libreta","Libreta de circulación (vence)","d"],["vto_vtv","VTV (vence)","d"],["vto_desinfeccion","Desinfección (vence)","d"],["vto_seguro","Seguro (vence)","d"],["aseguradora","Aseguradora"],["poliza","N° de póliza"],
-    ["fecha_bromatologica","Inspección bromatológica (última, vence al año)","d"],["fecha_prueba_frio","Prueba de frío (última, vence al año)","d"]]],
-  ["Otros",[["estado","Estado"],["notas","Notas"]]],
-];
-function abrirMantEquipo(id, nuevo, vista){
+// ═══ Equipo: ficha (identificación, características, adquisición) e historial ═══
+// Cada tipo pide lo suyo. La identificación de lo que no tiene patente sigue el criterio de Logística:
+// TIPO-SECTOR-NN (TEL-DP-01, AP-DP-01, ZM-DP-01…): se propone sola y se puede cambiar.
+const MANT_SECTORES=[["Depósito","DP"],["Fábrica","FB"]];
+const _codSector = s => { const x=MANT_SECTORES.find(([n])=>normNotif(n)===normNotif(s)); if(x) return x[1];
+  const l=normNotif(s||"").replace(/[^a-z]/g,"").toUpperCase(); return l.slice(0,2); };
+function sugerirIdEquipo(tipo, sector){
+  const t=MANT_TIPOS_EQ[tipo]; if(!t || t.veh || !t.pref) return "";
+  const sec=_codSector(sector), base=sec?`${t.pref}-${sec}-`:`${t.pref}-`;
+  const re=new RegExp("^"+base.replace(/-/g,"\\-")+"(\\d+)$","i");
+  const max=Math.max(0,...mantEquipos().map(e=>{ const m=String(e.id).match(re); return m?+m[1]:0; }));
+  return base+String(max+1).padStart(2,"0");
+}
+const _VTO=[["vto_libreta","Libreta de circulación (vence)","d"],["vto_vtv","VTV (vence)","d"],["vto_desinfeccion","Desinfección (vence)","d"],["vto_seguro","Seguro (vence)","d"],["aseguradora","Aseguradora","t"],["poliza","N° de póliza","t"],
+  ["fecha_bromatologica","Inspección bromatológica (última, vence al año)","d"],["fecha_prueba_frio","Prueba de frío (última, vence al año)","d"]];
+function camposEquipo(tipo){
+  const t=MANT_TIPOS_EQ[tipo]||MANT_TIPOS_EQ.Otro;
+  const adq=["Adquisición",[["fecha_adquisicion","Fecha de adquisición","d"],["proveedor","Proveedor / dónde se compró","t"],["costo","Costo","n"],["factura","N° de factura","t"],["garantia_hasta","Garantía hasta","d"]]];
+  const otros=["Uso y estado",[["asignado_a",t.veh?"Chofer o sector habitual":"Quién lo tiene / dónde está","t"],["estado","Estado","estado"],["notas","Notas","nota"]]];
+  if(t.veh) return [["Datos",[["nombre","Nombre (ej: SPRINTER)","t"],["marca","Marca","t"],["modelo","Modelo","t"],["anio","Año","n"]]],
+    ["Caja y carga",[["alto_cm","Alto de la caja (cm)","n"],["ancho_cm","Ancho (cm)","n"],["largo_cm","Largo (cm)","n"],["capacidad_kg","Capacidad (kg)","n"],["refrigerado","¿Tiene equipo de frío?","b"]]],
+    ["Uso",[["km_actual","Km actuales","n"],["proximo_service","Próximo service (fecha)","d"],["proximo_service_km","Próximo service (a los km)","n"]]],
+    ["Vencimientos",_VTO], adq, otros];
+  if(t.disp) return [["Características",[["marca","Marca","t"],["modelo","Modelo","t"],["serie","IMEI / N° de serie","t"],["d:chip","¿Tiene chip?","db"],
+    ["d:linea","Número de línea","dt",{si:"d:chip"}],["d:compania","Compañía","dt",{si:"d:chip", lista:["Personal","Claro","Movistar"]}]]], adq, otros];
+  if(t.horas) return [["Características",[["marca","Marca","t"],["modelo","Modelo","t"],["serie","N° de serie","t"],["anio","Año","n"],["capacidad_kg","Capacidad (kg)","n"],
+      ...(tipo==="Apilador"?[["d:electrico","¿Es eléctrico?","db"]]:[])]],
+    ["Uso",[["km_actual","Horas de uso actuales","n"],["proximo_service","Próximo service (fecha)","d"],["proximo_service_km","Próximo service (a las horas)","n"]]], adq, otros];
+  if(tipo==="Zorra") return [["Características",[["marca","Marca","t"],["modelo","Modelo","t"],["capacidad_kg","Capacidad (kg)","n"],["d:electrico","¿Es eléctrica?","db"]]], adq, otros];
+  if(tipo==="Linga / eslinga") return [["Características",[["marca","Marca","t"],["capacidad_kg","Capacidad (kg)","n"],["d:largo_m","Largo (m)","dt"]]], adq, otros];
+  return [["Características",[["nombre","Qué es","t"],["marca","Marca","t"],["modelo","Modelo","t"],["serie","N° de serie","t"]]], adq, otros];
+}
+const _eqDatos = e => { try{ const d=typeof e.datos==="string"?JSON.parse(e.datos||"{}"):(e.datos||{}); return d&&typeof d==="object"?d:{}; }catch(x){ return {}; } };
+const _eqVal = (f,k) => k.startsWith("d:") ? _eqDatos(f)[k.slice(2)] : f[k];
+function abrirMantEquipo(id, nuevo, vista, preset){
   const e=id!=null?mantEquipo(id):null;
-  S.mantE={id:e?e.id:null, nuevo:!!nuevo||!e||!e.ficha, f:e?{...e}:{tipo:"Camión", unidad_uso:"km", estado:"Operativo"}, editar:!!nuevo||(!!e&&!e.ficha), vista:vista||"ficha", foto:null, err:"", loading:false};
+  const f=e?{...e, datos:{..._eqDatos(e)}}:{tipo:"Celular", sector:"Depósito", estado:"Operativo", fecha_adquisicion:_mhoy(), datos:{}, ...(preset||{})};
+  if(!e && !f.id) f.id=sugerirIdEquipo(f.tipo, f.sector);
+  S.mantE={id:e?e.id:null, nuevo:!!nuevo||!e||!e.ficha, f, editar:!!nuevo||!e||!e.ficha, vista:vista||"ficha", foto:null, fact:null, idAuto:!e, err:"", loading:false};
   S.modal="mantEquipo"; render();
 }
 function mantEqFoto(input){ const f=input.files&&input.files[0]; input.value=""; if(!f||!S.mantE) return; S.mantE.foto={file:f, prev:URL.createObjectURL(f)}; render(); }
+function mantEqFactura(input){ const x=input.files&&input.files[0]; input.value=""; if(!x||!S.mantE||!_mAdjOk(x)) return; const pdf=_esPdfFile(x); S.mantE.fact={file:x, prev:pdf?"":URL.createObjectURL(x), pdf}; render(); }
+function mantEqTipo(v){ const d=S.mantE; if(!d) return; d.f.tipo=v; const t=MANT_TIPOS_EQ[v]||{}; d.f.unidad_uso=t.horas?"horas":"km";
+  if(d.idAuto) d.f.id=sugerirIdEquipo(v, d.f.sector); render(); }
+function mantEqSector(v){ const d=S.mantE; if(!d) return; d.f.sector=v; if(d.idAuto) d.f.id=sugerirIdEquipo(d.f.tipo, v); render(); }
+function mantEqSet(k, v){ const d=S.mantE; if(!d) return; if(k.startsWith("d:")){ d.f.datos={...(d.f.datos||{}), [k.slice(2)]:v}; } else d.f[k]=v; }
 function renderMantEquipoModal(){
-  const d=S.mantE; if(!d) return ""; const f=d.f;
+  const d=S.mantE; if(!d) return ""; const f=d.f, t=MANT_TIPOS_EQ[f.tipo]||MANT_TIPOS_EQ.Otro;
   if(d.editar){
-    const inp=([k,l,tp])=>{ const v=f[k]??"", on=`oninput="S.mantE.f['${k}']=this.value"`;
-      let el;
-      if(k==="tipo") el=`<select class="inp" onchange="S.mantE.f.tipo=this.value;if(['Autoelevador','Apilador'].includes(this.value))S.mantE.f.unidad_uso='horas';render()">${MANT_TIPOS_EQUIPO.map(x=>`<option ${v===x?"selected":""}>${x}</option>`).join("")}</select>`;
-      else if(k==="unidad_uso") el=`<select class="inp" onchange="S.mantE.f.unidad_uso=this.value"><option value="km" ${v!=="horas"?"selected":""}>Kilómetros</option><option value="horas" ${v==="horas"?"selected":""}>Horas de uso</option></select>`;
-      else if(k==="estado") el=`<select class="inp" onchange="S.mantE.f.estado=this.value"><option ${v!=="Baja"?"selected":""}>Operativo</option><option value="Baja" ${v==="Baja"?"selected":""}>Dado de baja</option></select>`;
-      else if(k==="id") el=`<input class="inp mono" placeholder="AG743TV" value="${escH(v)}" ${on} ${!d.nuevo?"disabled title='La patente no se cambia: si cambió, dalo de baja y cargá uno nuevo'":""}/>`;
-      else if(tp==="b") el=`<select class="inp" onchange="S.mantE.f['${k}']=this.value==='si'"><option value="no" ${!v?"selected":""}>No</option><option value="si" ${v?"selected":""}>Sí</option></select>`;
-      else if(tp==="d") el=`<input class="inp" type="date" value="${escH(String(v||"").slice(0,10))}" onchange="S.mantE.f['${k}']=this.value"/>`;
-      else if(k==="notas") el=`<textarea class="inp" rows="2" ${on}>${escH(v)}</textarea>`;
+    const inp=([k,l,tp,op])=>{ op=op||{}; if(op.si && !_eqVal(f,op.si)) return "";
+      const v=_eqVal(f,k)??"", on=`oninput="mantEqSet('${k}',this.value)"`; let el;
+      if(tp==="estado") el=`<select class="inp" onchange="mantEqSet('estado',this.value)"><option ${v!=="Baja"?"selected":""}>Operativo</option><option value="Baja" ${v==="Baja"?"selected":""}>Dado de baja</option></select>`;
+      else if(tp==="b") el=`<select class="inp" onchange="mantEqSet('${k}',this.value==='si')"><option value="no" ${!v?"selected":""}>No</option><option value="si" ${v?"selected":""}>Sí</option></select>`;
+      else if(tp==="db") el=`<div class="mt-seg">${[[true,"Sí"],[false,"No"]].map(([b,tx])=>`<button type="button" class="${!!v===b?"on":""}" onclick="mantEqSet('${k}',${b});render()">${tx}</button>`).join("")}</div>`;
+      else if(tp==="d") el=`<input class="inp" type="date" value="${escH(String(v||"").slice(0,10))}" onchange="mantEqSet('${k}',this.value)"/>`;
+      else if(tp==="nota") el=`<textarea class="inp" rows="2" ${on}>${escH(v)}</textarea>`;
+      else if(op.lista) el=`<input class="inp" list="mt-l-${k.replace(/\W/g,"")}" value="${escH(v)}" ${on}/><datalist id="mt-l-${k.replace(/\W/g,"")}">${op.lista.map(x=>`<option value="${escH(x)}">`).join("")}</datalist>`;
+      else if(k==="proveedor") el=`<input class="inp" list="mt-provs3" value="${escH(v)}" ${on}/><datalist id="mt-provs3">${(_mm().proveedores||[]).map(p=>`<option value="${escH(p.nombre)}">`).join("")}</datalist>`;
+      else if(k==="asignado_a") el=`<input class="inp" list="mt-quien2" value="${escH(v)}" ${on}/><datalist id="mt-quien2">${[...new Set([...(S.usuarios||[]).filter(u=>u.tipo==="REPARTIDOR").map(u=>u.nombre),"Depósito","Fábrica","Logística"].filter(Boolean))].map(q=>`<option value="${escH(q)}">`).join("")}</datalist>`;
       else el=`<input class="inp" ${tp==="n"?'inputmode="decimal"':""} value="${escH(v)}" ${on}/>`;
-      return `<div class="field ${k==="notas"?"mt-full":""}"><label>${l}</label>${el}</div>`; };
-    const m3=(+f.alto_cm&&+f.ancho_cm&&+f.largo_cm)?(f.alto_cm*f.ancho_cm*f.largo_cm/1e6):null;
+      const req=k==="fecha_adquisicion" && d.nuevo && !mantEquipo(d.id)?.deFlota;
+      return `<div class="field ${tp==="nota"?"mt-full":""}"><label>${l}${req?` <span class="req">*</span>`:""}</label>${el}</div>`; };
+    const m3=(t.veh && +f.alto_cm&&+f.ancho_cm&&+f.largo_cm)?(f.alto_cm*f.ancho_cm*f.largo_cm/1e6):null;
+    const sectores=[...new Set([...MANT_SECTORES.map(x=>x[0]), ...mantEquipos().map(e=>e.sector).filter(Boolean)])];
+    const factUrl=f.factura_url;
     return `${!d.nuevo||!mantEquipo(d.id)?.deFlota?"":`<div class="alert-info" style="margin-bottom:10px">Este vehículo está en Flota pero todavía no tiene ficha: completala y guardá.</div>`}
-      ${MANT_EQ_CAMPOS.map(([g,cs])=>`<div class="mt-sub">${g}${g==="Caja y carga"&&m3?` <span class="mt-chip">${(Math.round(m3*10)/10).toLocaleString("es-AR")} m³</span>`:""}</div><div class="mt-form">${cs.map(inp).join("")}</div>`).join("")}
+      <div class="mt-form">
+        <div class="field"><label>Tipo</label><select class="inp" onchange="mantEqTipo(this.value)" ${!d.nuevo?"disabled":""}>${MANT_TIPOS_EQUIPO.map(x=>`<option ${f.tipo===x?"selected":""}>${x}</option>`).join("")}</select></div>
+        <div class="field"><label>Sector</label><input class="inp" list="mt-sect" value="${escH(f.sector||"")}" onchange="mantEqSector(this.value)" placeholder="Depósito, Fábrica…"/><datalist id="mt-sect">${sectores.map(s=>`<option value="${escH(s)}">`).join("")}</datalist></div>
+        <div class="field mt-full"><label>${t.veh?"Patente":"Identificación"} <span class="req">*</span> ${!t.veh?`<span class="cn-lbl-ayuda">${d.nuevo?`se propone sola (${escH(t.pref||"")}-sector-número); la podés cambiar`:"si la cambiás, se actualiza también en sus trabajos"}</span>`:""}</label>
+          <input class="inp mono" placeholder="${t.veh?"AG743TV":"TEL-DP-01"}" value="${escH(f.id||"")}" oninput="S.mantE.f.id=this.value;S.mantE.idAuto=false" ${!d.nuevo&&t.veh?"disabled title='La patente no se cambia: si cambió, dalo de baja y cargá uno nuevo'":""}/></div>
+      </div>
+      ${camposEquipo(f.tipo).map(([g,cs])=>`<div class="mt-sub">${g}${g==="Caja y carga"&&m3?` <span class="mt-chip">${(Math.round(m3*10)/10).toLocaleString("es-AR")} m³</span>`:""}</div><div class="mt-form">${cs.map(inp).join("")}
+        ${g==="Adquisición"?`<div class="field mt-full"><label>Factura (foto o PDF)</label><div class="mt-fotos">${d.fact?_mAdjNuevoHtml(d.fact,"S.mantE.fact=null;render()"):factUrl?_mAdjHtml({url:factUrl, ...(_esPdfAdj(factUrl)?{pdf:true}:{})},[factUrl]):""}
+          <label class="mt-foto-add">📎 ${d.fact||factUrl?"Cambiar":"Foto o PDF"}<input type="file" accept="${MANT_ACCEPT}" style="display:none" onchange="mantEqFactura(this)"/></label></div></div>`:""}</div>`).join("")}
       <div class="mt-sub">Foto</div><div class="mt-fotos">${d.foto?`<span class="mt-foto"><img src="${escH(d.foto.prev)}" alt=""/><button class="foto-x" onclick="S.mantE.foto=null;render()">✕</button></span>`:f.foto_url?`<span class="mt-foto"><img src="${escH(f.foto_url)}" alt=""/></span>`:""}
         <label class="mt-foto-add">📷 ${f.foto_url||d.foto?"Cambiar":"Agregar"} foto<input type="file" accept="image/*" style="display:none" onchange="mantEqFoto(this)"/></label></div>
       ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
       <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="${d.nuevo&&!d.id?"closeModal()":"S.mantE.editar=false;S.mantE.err='';render()"}">Cancelar</button>
-        <button class="btn btn-success btn-md" onclick="guardarMantEquipo()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"💾 Guardar ficha"}</button></div>`;
+        <button class="btn btn-success btn-md" onclick="guardarMantEquipo()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> ${escH(d.paso||"Guardando…")}`:"💾 Guardar ficha"}</button></div>`;
   }
-  const e=mantEquipo(d.id)||f, est=estadoEquipo(e), tr=mantTrabajosDe(e.id).sort((a,b)=>String(b.fecha_realizacion||b.fecha_deteccion||b.created_at||"").localeCompare(String(a.fecha_realizacion||a.fecha_deteccion||a.created_at||"")));
+  const e=mantEquipo(d.id)||f, est=estadoEquipo(e), te=MANT_TIPOS_EQ[e.tipo]||MANT_TIPOS_EQ.Otro;
+  const tr=mantTrabajosDe(e.id).sort((a,b)=>String(b.fecha_realizacion||b.fecha_deteccion||b.created_at||"").localeCompare(String(a.fecha_realizacion||a.fecha_deteccion||a.created_at||"")));
   const ven=vencimientosEquipo(e), m3=(+e.alto_cm&&+e.ancho_cm&&+e.largo_cm)?(e.alto_cm*e.ancho_cm*e.largo_cm/1e6):null;
   const pag=tr.filter(t=>t.estado==="Finalizado"&&(!t.cubierto_por||t.cubierto_por==="Empresa")).reduce((s,t)=>s+(+t.costo||0),0);
   const dato=(l,v)=>v!==null&&v!==undefined&&v!==""?`<div class="mt-dato"><span>${l}</span><strong>${v}</strong></div>`:"";
-  return `<div class="mt-eqv-cab">${e.foto_url?`<img class="mt-eqv-foto" src="${escH(e.foto_url)}" alt="" onclick="verGaleria(${escH(JSON.stringify([e.foto_url]))},0)"/>`:`<span class="mt-eqv-foto vacio">${MANT_TIPO_IC[e.tipo]||"⚙️"}</span>`}
-      <div><strong>${escH(e.nombre||e.tipo||"")}</strong><span class="mono">${escH(e.id)}</span><span class="mt-eq-est" style="--c:${est.c}">${est.ic} ${escH(est.t)}</span></div></div>
+  const fmt=([k,l,tp])=>{ const v=_eqVal(e,k); if(v===null||v===undefined||v==="") return "";
+    if(["estado","nota"].includes(tp) || k==="nombre" || k.startsWith("vto_") || k.startsWith("fecha_bromat") || k.startsWith("fecha_prueba")) return "";
+    if(tp==="db"||tp==="b") return dato(l.replace(/^¿|\?$/g,""), v?"Sí":"No");
+    if(tp==="d") return dato(l, _mfd(v));
+    if(k==="costo") return dato(l, _mpes(v));
+    if(k==="capacidad_kg") return dato(l.replace(" (kg)",""), `${Math.round(v).toLocaleString("es-AR")} kg`);
+    if(k==="km_actual") return dato(te.horas?"Horas":"Km", `${Math.round(v).toLocaleString("es-AR")}${e.km_fecha?` (al ${_mfd(e.km_fecha)})`:""}`);
+    if(["alto_cm","ancho_cm","largo_cm"].includes(k)) return "";
+    return dato(l, escH(String(v))); };
+  const grupos=camposEquipo(e.tipo).filter(([g])=>g!=="Vencimientos").map(([g,cs])=>{ const h=(g==="Caja y carga"&&e.alto_cm&&e.ancho_cm&&e.largo_cm?dato("Caja",`${e.alto_cm} × ${e.ancho_cm} × ${e.largo_cm} cm${m3?` (${(Math.round(m3*10)/10).toLocaleString("es-AR")} m³)`:""}`):"")+cs.map(fmt).join("")
+      +(g==="Adquisición"&&e.factura_url?`<div class="mt-dato"><span>Factura</span><strong><a href="${escH(e.factura_url)}" target="_blank" rel="noopener">${_esPdfAdj(e.factura_url)?"📄 ver PDF":"🧾 ver foto"}</a></strong></div>`:"");
+    return h?`<div class="mt-sub">${g}</div><div class="mt-datos">${h}</div>`:""; }).join("");
+  return `<div class="mt-eqv-cab">${e.foto_url?`<img class="mt-eqv-foto" src="${escH(e.foto_url)}" alt="" onclick="verGaleria(${escH(JSON.stringify([e.foto_url]))},0)"/>`:`<span class="mt-eqv-foto vacio">${te.ic||"⚙️"}</span>`}
+      <div><strong>${escH(_nomEq(e))}</strong><span class="mono">${escH(e.id)}</span><span class="mt-ver-sub">${escH(e.tipo||"")}${e.sector?` · ${escH(e.sector)}`:""}${e.asignado_a?` · lo tiene ${escH(e.asignado_a)}`:""}</span><span class="mt-eq-est" style="--c:${est.c}">${est.ic} ${escH(est.t)}</span></div></div>
     <div class="tabs" style="margin:12px 0"><button class="tab ${d.vista!=="historial"?"active":""}" onclick="S.mantE.vista='ficha';render()">📋 Ficha</button><button class="tab ${d.vista==="historial"?"active":""}" onclick="S.mantE.vista='historial';render()">🛠️ Historial <span class="tab-n">${tr.length}</span></button></div>
     ${d.vista==="historial"?`<p class="mt-nota">${tr.length} trabajo${tr.length!==1?"s":""} · pagado por la empresa: <strong>${_mpes(pag)}</strong></p><div class="mt-lista">${tr.map(_mtFila).join("")||`<p class="mt-vacio">Sin trabajos registrados.</p>`}</div>`:`
-    ${ven.length?`<div class="mt-sub">Vencimientos</div><div class="mt-vencs">${ven.map(_vencChip).join("")}</div>`:`<p class="mt-nota">Sin vencimientos cargados.</p>`}
-    <div class="mt-sub">Características</div>
-    <div class="mt-datos">${dato("Tipo",escH(e.tipo||""))}${dato("Marca / modelo",escH([e.marca,e.modelo].filter(Boolean).join(" ")))}${dato("Año",e.anio||"")}
-      ${dato("Caja",e.alto_cm&&e.ancho_cm&&e.largo_cm?`${e.alto_cm} × ${e.ancho_cm} × ${e.largo_cm} cm${m3?` (${(Math.round(m3*10)/10).toLocaleString("es-AR")} m³)`:""}`:"")}
-      ${dato("Capacidad",e.capacidad_kg?`${Math.round(e.capacidad_kg).toLocaleString("es-AR")} kg`:"")}${dato("Frío",e.refrigerado?"Sí":"")}
-      ${dato(e.unidad_uso==="horas"?"Horas":"Km",e.km_actual?`${Math.round(e.km_actual).toLocaleString("es-AR")}${e.km_fecha?` (al ${_mfd(e.km_fecha)})`:""}`:"")}
-      ${dato("Seguro",escH([e.aseguradora,e.poliza&&`póliza ${e.poliza}`].filter(Boolean).join(" · ")))}</div>
-    ${e.notas?`<div class="mt-detalle chico">${escH(e.notas)}</div>`:""}`}
+    ${ven.length?`<div class="mt-sub">Vencimientos</div><div class="mt-vencs">${ven.map(_vencChip).join("")}</div>`:te.veh?`<p class="mt-nota">Sin vencimientos cargados.</p>`:""}
+    ${grupos||`<p class="mt-nota">Sin datos cargados.</p>`}
+    ${e.notas?`<div class="mt-sub">Notas</div><div class="mt-detalle chico">${escH(e.notas)}</div>`:""}`}
     <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="S.mantE.editar=true;render()">✏️ ${e.ficha===false?"Completar ficha":"Editar ficha"}</button>
       <button class="btn btn-success btn-md" onclick="abrirMantTrabajo(null,{equipo_id:decodeURIComponent('${encodeURIComponent(e.id)}')})">+ Nueva solicitud para este equipo</button></div>`;
 }
+// columnas que agrega mantenimiento_03_equipos.sql (si todavía no se corrió, se guarda lo demás y se avisa)
+const MANT_EQ_COLS_03=["sector","fecha_adquisicion","serie","proveedor","costo","factura","factura_url","garantia_hasta","asignado_a","datos"];
 async function guardarMantEquipo(){
-  const d=S.mantE; if(!d||d.loading) return; const f=d.f;
-  const id=String(f.id||"").trim().toUpperCase().replace(/\s+/g,"");
-  if(!id){ d.err="Poné la patente o el N° de serie."; render(); return; }
-  if(d.nuevo && !mantEquipo(id)?.deFlota && (_mm().equipos||[]).some(x=>normNotif(x.id)===normNotif(id))){ d.err="Ya hay un equipo con esa patente."; render(); return; }
+  const d=S.mantE; if(!d||d.loading) return; const f=d.f, t=MANT_TIPOS_EQ[f.tipo]||MANT_TIPOS_EQ.Otro;
+  const id=String(f.id||"").trim().toUpperCase().replace(/\s+/g,t.veh?"":"-");
+  if(!id){ d.err=t.veh?"Poné la patente.":"Poné la identificación (ej: TEL-DP-01)."; render(); return; }
+  const previo=(_mm().equipos||[]).find(x=>normNotif(x.id)===normNotif(d.id||id));
+  if((_mm().equipos||[]).some(x=>x!==previo && normNotif(x.id)===normNotif(id))){ d.err="Ya hay un equipo con esa identificación."; render(); return; }
+  const cambiaId=!!previo && normNotif(previo.id)!==normNotif(id), idViejo=previo?previo.id:null;
+  if(!previo && !mantEquipo(id)?.deFlota && !f.fecha_adquisicion){ d.err="Poné la fecha de adquisición."; render(); return; }
   d.loading=true; d.err=""; renderNow();
   try{
-    const ch={tipo:f.tipo||"Otro", nombre:String(f.nombre||"").trim()||null, marca:String(f.marca||"").trim()||null, modelo:String(f.modelo||"").trim()||null,
-      unidad_uso:f.unidad_uso==="horas"?"horas":"km", refrigerado:!!f.refrigerado, estado:f.estado==="Baja"?"Baja":"Operativo",
-      aseguradora:String(f.aseguradora||"").trim()||null, poliza:String(f.poliza||"").trim()||null, notas:String(f.notas||"").trim()||null, updated_at:new Date().toISOString()};
-    ["anio","alto_cm","ancho_cm","largo_cm","capacidad_kg","km_actual","proximo_service_km"].forEach(k=>{ const n=_mnum(f[k]); ch[k]=k==="anio"&&n!=null?Math.round(n):n; });
-    ["vto_libreta","vto_vtv","vto_desinfeccion","vto_seguro","fecha_bromatologica","fecha_prueba_frio","proximo_service"].forEach(k=>{ ch[k]=f[k]?String(f[k]).slice(0,10):null; });
-    const previo=(_mm().equipos||[]).find(x=>normNotif(x.id)===normNotif(d.id||id));
+    const ch={tipo:f.tipo||"Otro", unidad_uso:t.horas?"horas":"km", estado:f.estado==="Baja"?"Baja":"Operativo", updated_at:new Date().toISOString(), datos:{...(f.datos||{})}};
+    if(cambiaId) ch.id=id;
+    const txt=k=>{ ch[k]=String(f[k]??"").trim()||null; };
+    ["nombre","marca","modelo","serie","sector","proveedor","factura","asignado_a","aseguradora","poliza","notas"].forEach(txt);
+    ch.refrigerado=!!f.refrigerado;
+    ["anio","alto_cm","ancho_cm","largo_cm","capacidad_kg","km_actual","proximo_service_km","costo"].forEach(k=>{ const n=_mnum(f[k]); ch[k]=k==="anio"&&n!=null?Math.round(n):n; });
+    ["vto_libreta","vto_vtv","vto_desinfeccion","vto_seguro","fecha_bromatologica","fecha_prueba_frio","proximo_service","fecha_adquisicion","garantia_hasta"].forEach(k=>{ ch[k]=f[k]?String(f[k]).slice(0,10):null; });
+    if(!ch.datos.chip){ delete ch.datos.linea; delete ch.datos.compania; }
     if(ch.km_actual!=null && (!previo || +previo.km_actual!==ch.km_actual)) ch.km_fecha=_mhoy();
-    if(d.foto){ let url=null; for(let k=0;k<3&&!url;k++){ url=await subirArchivo(d.foto.file,"mantenimiento"); if(!url) await asegurarSesionCuenta().catch(()=>{}); }
-      if(!url) throw new Error("No se pudo subir la foto. Revisá la señal y probá de nuevo."); ch.foto_url=url; }
-    if(previo){
-      const r=await updVerificado("mant_equipos", ch, q=>q.eq("id",previo.id)); if(!r.ok) throw (r.error||new Error(MSG_NO_QUEDO));
-      Object.assign(previo, ch);
-    } else {
-      const { data, error } = await sb.from("mant_equipos").insert({id, ...ch, creado_por:_mquien()}).select().single();
-      if(error||!data) throw (error||new Error(MSG_NO_QUEDO));
-      S.mant.equipos=[...(S.mant.equipos||[]), data];
+    const subir=async(x,que)=>{ d.paso=`Subiendo ${que}…`; renderNow(); let url=null; for(let k=0;k<3&&!url;k++){ url=await subirArchivo(x.file,"mantenimiento"); if(!url) await asegurarSesionCuenta().catch(()=>{}); }
+      if(!url) throw new Error(`No se pudo subir ${que}. Revisá la señal y probá de nuevo.`); return url; };
+    if(d.foto) ch.foto_url=await subir(d.foto,"la foto");
+    if(d.fact) ch.factura_url=await subir(d.fact, d.fact.pdf?"el PDF de la factura":"la foto de la factura");
+    d.paso="Guardando…"; renderNow();
+    const guardar=async c=>{ if(previo){ const r=await updVerificado("mant_equipos", c, q=>q.eq("id",previo.id)); return r.ok?{data:{...previo,...c}}:{error:r.error||new Error(MSG_NO_QUEDO)}; }
+      const { data, error } = await sb.from("mant_equipos").insert({id, ...c, creado_por:_mquien()}).select().single(); return error||!data?{error:error||new Error(MSG_NO_QUEDO)}:{data}; };
+    let r=await guardar(ch), sinCols=false;
+    if(r.error && MANT_EQ_COLS_03.some(c=>String(r.error.message||"").includes(c))){ const c2={...ch}; MANT_EQ_COLS_03.forEach(k=>delete c2[k]); r=await guardar(c2); sinCols=!r.error; }
+    if(r.error) throw r.error;
+    if(previo) Object.assign(previo, r.data); else S.mant.equipos=[...(S.mant.equipos||[]), r.data];
+    if(cambiaId){   // sus trabajos pasan a la identificación nueva
+      try{ await sb.from("mant_trabajos").update({equipo_id:id}).eq("equipo_id",idViejo); }catch(x){}
+      (S.mant.trabajos||[]).forEach(tr=>{ if(tr.equipo_id===idViejo) tr.equipo_id=id; });
     }
-    d.loading=false; d.editar=false; d.nuevo=false; d.id=previo?previo.id:id; d.f={...mantEquipo(d.id)}; d.foto=null;
+    _mantGuardarProveedorSiNuevo(ch.proveedor);
+    d.loading=false; d.paso=""; d.editar=false; d.nuevo=false; d.id=id; d.f={...mantEquipo(d.id)}; d.foto=null; d.fact=null;
     S.camiones=undefined; camionesLista();   // la lista para asignar a los recorridos, al día
-    toast("💾 Ficha guardada"); render();
-  }catch(e){ d.loading=false; d.err=/duplicate|unique/i.test(String(e.message||""))?"Ya hay un equipo con esa patente.":String(e.message||e); render(); }
+    toast(sinCols?"⚠️ Se guardó, pero para guardar sector, fecha de adquisición y características falta correr mantenimiento_03_equipos.sql":"💾 Ficha guardada", sinCols?"warn":undefined); render();
+  }catch(e){ d.loading=false; d.paso=""; d.err=/duplicate|unique/i.test(String(e.message||""))?"Ya hay un equipo con esa identificación.":String(e.message||e); render(); }
 }
 
 // ═══ Compras y dispositivos ═══
@@ -14434,7 +14537,8 @@ function renderMantCompraModal(){
   return `<div class="mt-form">
     <div class="field"><label>Fecha de compra</label><input class="inp" type="date" value="${escH(String(f.fecha||"").slice(0,10))}" onchange="S.mantC.f.fecha=this.value"/></div>
     <div class="field"><label>Categoría</label><input class="inp" list="mt-cats" placeholder="Celular, tablet, linga…" value="${escH(f.categoria||"")}" ${on("categoria")}/><datalist id="mt-cats">${cats.map(c=>`<option value="${escH(c)}">`).join("")}</datalist></div>
-    <div class="field mt-full"><label>Qué es</label><input class="inp" placeholder="Ej: Celular para el repartidor del NORTE" value="${escH(f.descripcion||"")}" ${on("descripcion")}/></div>
+    ${_esCompraDeEquipo(f.categoria)||_esCompraDeEquipo(f.descripcion)?`<div class="alert-info mt-full" style="margin-bottom:10px">📱 Esto lleva identificación (ej: TEL-DP-01): mejor cargalo como equipo, con su ficha. <button class="btn btn-teal btn-sm" onclick="compraAEquipo()">Cargarlo como equipo</button></div>`:""}
+    <div class="field mt-full"><label>Qué es</label><input class="inp" placeholder="Ej: Cinta para embalar" value="${escH(f.descripcion||"")}" ${on("descripcion")}/></div>
     <div class="field"><label>Marca</label><input class="inp" value="${escH(f.marca||"")}" ${on("marca")}/></div>
     <div class="field"><label>Modelo</label><input class="inp" value="${escH(f.modelo||"")}" ${on("modelo")}/></div>
     <div class="field"><label>N° de serie / IMEI</label><input class="inp mono" value="${escH(f.serie||"")}" ${on("serie")}/></div>
@@ -14456,6 +14560,14 @@ function mantCompraFoto(input, k){ const x=input.files&&input.files[0]; input.va
   if(k==="foto" && _esPdfFile(x)){ toast("Acá va una foto: el PDF subilo en «Factura»","warn"); return; }
   const pdf=_esPdfFile(x); S.mantC[k]={file:x, prev:pdf?"":URL.createObjectURL(x), pdf}; render(); }
 function mantReporteFoto(input){ const x=input.files&&input.files[0]; input.value=""; if(!x||!S.mantR) return; S.mantR.nuevas.push({file:x, prev:URL.createObjectURL(x), tipo:"problema"}); render(); }
+// De Compras a Equipos: abre la ficha del equipo con lo que ya se escribió
+function compraAEquipo(){
+  const c=(S.mantC&&S.mantC.f)||{}, k=normNotif((c.categoria||"")+" "+(c.descripcion||""));
+  const tipo=k.includes("tablet")?"Tablet":k.includes("apilador")?"Apilador":k.includes("zorra")?"Zorra":k.includes("autoelevador")?"Autoelevador":"Celular";
+  S.modal=null; S.mantC=null; S.mantTab="equipos";
+  abrirMantEquipo(null, true, null, {tipo, marca:c.marca||"", modelo:c.modelo||"", serie:c.serie||"", proveedor:c.proveedor||"", costo:c.costo_total??"", factura:c.factura||"",
+    fecha_adquisicion:c.fecha||_mhoy(), garantia_hasta:c.garantia_hasta||"", asignado_a:c.asignado_a||"", notas:c.notas||""});
+}
 async function guardarMantCompra(){
   const d=S.mantC; if(!d||d.loading) return; const f=d.f;
   if(!String(f.descripcion||"").trim() && !String(f.categoria||"").trim()){ d.err="Poné qué es (o al menos la categoría)."; render(); return; }
