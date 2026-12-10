@@ -1227,6 +1227,107 @@ tr[onclick]:active td{background:var(--s3)}
 
 
 .dir-g-wrap{margin-top:12px}
+/* ═══ Mantenimiento ═══ */
+.mt-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.mt-acc{display:flex;gap:8px;align-items:center}
+.mt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.mt-kpi{display:flex;flex-direction:column;gap:3px;text-align:left;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font:inherit;color:var(--text)}
+button.mt-kpi{cursor:pointer}button.mt-kpi:hover{border-color:var(--blue)}
+.mt-kpi>span{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.mt-kpi>strong{font-size:24px;font-weight:800}.mt-kpi>strong small{font-size:13px;font-weight:600;color:var(--muted)}
+.mt-kpi>small{font-size:12.5px;color:var(--muted);line-height:1.35}
+.mt-kpi.mal{border-color:#f8717180}.mt-kpi.mal>strong{color:#f87171}.mt-kpi.ojo>strong{color:#fbbf24}
+.mt-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.mt-card h3{font-size:15px;margin-bottom:8px}
+.mt-sub{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:14px 0 6px}
+.mt-vacio{color:var(--muted);font-size:14px;padding:14px;text-align:center}
+.mt-nota{font-size:13px;color:var(--muted);margin:4px 0 10px}
+.mt-chip{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--s2);border:1px solid var(--border);color:#c3cfe2;white-space:nowrap}
+.mt-chip.urg{color:#fca5a5;border-color:#f8717166;background:#f871711a}
+.mt-lista{display:flex;flex-direction:column;gap:8px}
+.mt-tr{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:11px 13px;cursor:pointer;font:inherit;color:var(--text);margin-bottom:8px}
+.mt-lista .mt-tr{margin-bottom:0}
+.mt-tr:hover{border-color:var(--blue)}
+.mt-tr-est{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.mt-tr-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.mt-tr-l1{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
+.mt-tr-det{font-size:13.5px;color:#d5deeb;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mt-tr-l3{font-size:12px;color:var(--muted)}
+.mt-tr-der{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px}
+.mt-tr-der small{color:var(--muted);font-size:11px}
+.mt-flujo{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.mt-flujo-p{font:inherit;font-size:12.5px;font-weight:700;color:#d5deeb;background:var(--s1);border:1px solid color-mix(in srgb,var(--c) 40%,var(--border));border-radius:10px;padding:6px 10px;cursor:pointer}
+.mt-flujo-p b{margin-left:4px;color:var(--c)}.mt-flujo-p.on{background:color-mix(in srgb,var(--c) 18%,transparent);border-color:var(--c)}
+.mt-flujo-f{color:var(--faint);font-size:12px}
+.mt-fil{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.mt-fil .inp{width:auto;flex:1 1 170px;min-width:0}
+.mt-check{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+.mt-eqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.mt-eq{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:10px;cursor:pointer;font:inherit;color:var(--text)}
+.mt-eq:hover{border-color:var(--blue)}
+.mt-eq-foto{flex:none;width:76px;height:76px;border-radius:10px;overflow:hidden;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:30px}
+.mt-eq-foto img{width:100%;height:100%;object-fit:cover}
+.mt-eq-info{display:flex;flex-direction:column;gap:4px;min-width:0;align-items:flex-start}
+.mt-eq-info .mono{font-size:12px;color:var(--muted)}
+.mt-eq-info small{font-size:12px;color:var(--muted)}
+.mt-eq-est{font-size:12px;font-weight:700;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);border-radius:999px;padding:1px 8px}
+.mt-venc{font-size:11.5px;font-weight:700;border-radius:8px;padding:2px 7px;border:1px solid var(--border);color:#c3cfe2}
+.mt-venc.vencido{color:#fca5a5;border-color:#f8717166;background:#f871711a}.mt-venc.pronto{color:#fcd34d;border-color:#fbbf2466;background:#fbbf241a}.mt-venc.ok{color:#86efac}
+.mt-vencs{display:flex;gap:6px;flex-wrap:wrap}
+.mt-venc-lista{display:flex;flex-direction:column;gap:6px}
+.mt-venc-f{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;font:inherit;font-size:13px;color:var(--text);background:var(--s2);border:1px solid var(--border);border-left:3px solid #fbbf24;border-radius:8px;padding:7px 10px;cursor:pointer}
+.mt-venc-f.vencido{border-left-color:#f87171}.mt-venc-f span{color:var(--muted);grid-column:1}.mt-venc-f em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-weight:700}
+.mt-venc-f.vencido em{color:#fca5a5}.mt-venc-f.pronto em{color:#fcd34d}
+.mt-barra{display:grid;grid-template-columns:minmax(110px,40%) 1fr auto;gap:8px;align-items:center;width:100%;font:inherit;font-size:13px;color:var(--text);background:none;border:0;padding:4px 0;cursor:pointer;text-align:left}
+.mt-barra-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-barra-b{height:10px;background:var(--s2);border-radius:5px;overflow:hidden}
+.mt-barra-b i{display:block;height:100%;background:#fb923c;border-radius:5px}.mt-barra-v{font-weight:700;font-size:12.5px}
+.mt-nchips{display:flex;gap:6px;flex-wrap:wrap}
+.mt-tabla-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+.mt-tabla{width:100%;border-collapse:collapse;font-size:13px}
+.mt-tabla th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.mt-tabla td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+.mt-tabla td small{display:block;color:var(--muted);font-size:11.5px}
+.mt-tabla tbody tr{cursor:pointer}.mt-tabla tbody tr:hover{background:var(--s2)}
+.mt-provs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.mt-prov{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+.mt-prov-cab{display:flex;gap:8px;align-items:center}.mt-prov-cab button{margin-left:auto}
+.mt-prov a{color:var(--blue)}.mt-prov small{color:var(--muted);font-size:12px}.mt-prov-notas{font-size:12.5px;color:var(--muted)}
+.mt-form{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.mt-form .field{margin-bottom:10px}.mt-full{grid-column:1/-1}
+@media(max-width:560px){ .mt-form{grid-template-columns:1fr} }
+.mt-seg{display:flex;gap:6px;flex-wrap:wrap}
+.mt-seg button{font:inherit;font-size:13px;font-weight:600;color:#c3cfe2;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:8px 12px;cursor:pointer;flex:1 1 auto}
+.mt-seg button.on{color:var(--text);border-color:var(--blue);background:#4f9eff1f}
+.mt-fotos{display:flex;gap:8px;flex-wrap:wrap}
+.mt-foto{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--s2);padding:0;cursor:pointer}
+.mt-foto img{width:100%;height:100%;object-fit:cover}.mt-foto small{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:10.5px;text-align:center}
+.mt-foto-add{display:flex;align-items:center;justify-content:center;text-align:center;width:84px;height:84px;border-radius:10px;border:2px dashed var(--border2);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;padding:4px}
+.mt-pie{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.mt-ver-cab{display:flex;gap:12px;align-items:center}.mt-ver-cab strong{display:block;font-size:16px}
+.mt-ver-sub{font-size:12.5px;color:var(--muted)}
+.mt-pasos{display:flex;gap:4px;margin:14px 0 10px;overflow-x:auto}
+.mt-paso{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:16px;opacity:.35;padding:6px 2px;border-radius:8px;border-bottom:3px solid var(--border)}
+.mt-paso small{font-size:10.5px;font-weight:700;text-align:center;color:var(--muted);line-height:1.15}
+.mt-paso.hecho{opacity:.8;border-bottom-color:color-mix(in srgb,var(--c) 70%,transparent)}
+.mt-paso.aca{opacity:1;border-bottom-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}.mt-paso.aca small{color:var(--text)}
+.mt-cancel{margin:12px 0;padding:8px 12px;border-radius:10px;background:#94a3b81f;color:#cbd5e1;font-weight:700}
+.mt-detalle{font-size:14.5px;line-height:1.5;background:var(--s2);border-radius:10px;padding:10px 12px;white-space:pre-wrap;margin:6px 0}
+.mt-detalle.chico{font-size:13px;color:#c3cfe2}
+.mt-datos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;margin:8px 0}
+.mt-dato{background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:6px 10px;display:flex;flex-direction:column}
+.mt-dato span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}.mt-dato strong{font-size:13.5px;font-weight:600}
+.mt-sig{display:flex;gap:6px;flex-wrap:wrap}
+.mt-accion{margin-top:10px;background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:12px}
+.mt-hist{margin-top:14px;font-size:12.5px;color:var(--muted)}.mt-hist summary{cursor:pointer;font-weight:700}
+.mt-hist div{padding:4px 0;border-bottom:1px solid var(--border)}.mt-hist strong{color:var(--text)}
+.mt-eqv-cab{display:flex;gap:14px;align-items:center}.mt-eqv-cab>div{display:flex;flex-direction:column;gap:4px;align-items:flex-start}.mt-eqv-cab strong{font-size:17px}
+.mt-eqv-foto{width:110px;height:110px;border-radius:12px;object-fit:cover;cursor:zoom-in;flex:none}
+.mt-eqv-foto.vacio{display:flex;align-items:center;justify-content:center;font-size:42px;background:var(--s2);cursor:default}
+.rep-mant-btn{display:block;width:100%;margin-top:18px;font:inherit;font-size:14px;font-weight:700;color:#fcd34d;background:var(--s1);border:1px dashed #fbbf2466;border-radius:12px;padding:12px;cursor:pointer}
+.ar-cam-falta{color:#fca5a5;font-weight:700;font-size:12.5px}
+.qr-cam{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:700;margin:4px 0 10px;color:#d5deeb}
+.qr-cam.falta{color:#fca5a5;font-weight:600;font-size:13.5px;line-height:1.4;flex-direction:column;align-items:flex-start}
+
 .ar-avance{display:flex;flex-direction:column;gap:4px;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:8px 0;font-size:13px;color:var(--muted)}
 .ar-avance strong{color:var(--text)}.ar-avance-t{display:inline-block;min-width:92px;font-weight:700;color:var(--muted)}
 .ar-falta{font-size:11px;font-weight:700;color:#fcd34d;border:1px solid #fcd34d55;border-radius:999px;padding:1px 7px;margin-right:6px}
@@ -1636,7 +1737,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261209-0954";
+const APP_VERSION = "20261210-0620";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -8012,10 +8113,11 @@ function renderAdmin(){
         <button class="tab ${S.adminTab==="devmet"?"active":""}" onclick="S.adminTab='devmet';render()">📉 Métricas de devoluciones</button>
         <button class="tab ${S.adminTab==="catalogo"?"active":""}" onclick="S.adminTab='catalogo';render()">📚 Catálogo</button>
         <button class="tab ${S.adminTab==="recorridos"?"active":""}" onclick="S.adminTab='recorridos';S.subTabRec='armar';S.armadosCargados=false;render()">🚛 Recorridos</button>
+        <button class="tab ${S.adminTab==="mant"?"active":""}" onclick="S.adminTab='mant';render()">🔧 Mantenimiento</button>
         <button class="tab ${S.adminTab==="config"?"active":""}" onclick="S.adminTab='config';render()">⚙️ Configuración</button>
       </div>
     </div>
-    <div class="vt-content">${S.adminTab==="solicitudes"?renderAdminSolicitudes():S.adminTab==="usuarios"?renderAdminUsuarios():S.adminTab==="devmet"?renderMetricasDevoluciones():S.adminTab==="catalogo"?renderAdminCatalogo():S.adminTab==="recorridos"?renderRecorridosTab():renderAdminConfig()}</div>
+    <div class="vt-content">${S.adminTab==="solicitudes"?renderAdminSolicitudes():S.adminTab==="usuarios"?renderAdminUsuarios():S.adminTab==="devmet"?renderMetricasDevoluciones():S.adminTab==="catalogo"?renderAdminCatalogo():S.adminTab==="recorridos"?renderRecorridosTab():S.adminTab==="mant"?renderMantenimiento():renderAdminConfig()}</div>
   </div>`;
 }
 
@@ -9115,6 +9217,7 @@ const PERFILES = {
     ["metricas",          "📊 Métricas de transferencias",                         false],
     ["devMetricas",       "📉 Métricas de devoluciones",                           false],
     ["flota",             "🚚 Dashboard y Flota",                                  false],
+    ["mantenimiento",     "🔧 Mantenimiento (flota, equipos y compras)",          false],
   ]},
   lecturaDev: { label:"Devoluciones · solo lectura", tipo:"DEVOLUCIONES_LECTURA", tiposDev:["Fresco","Congelado","Secos"], conCarne:true,
     desc:"Ve las devoluciones de todas las sucursales (lista, detalle, fotos y trazabilidad) sin poder cambiar nada: no confirma, no edita, no carga.",
@@ -9959,7 +10062,7 @@ function renderSucursalArea(opts){
 function renderLogistica(){
   // Pestañas según lo que tenga habilitado el perfil (Logística común: todas)
   const tabs=[["solicitudes","📋 Solicitudes",true],["metricas","📊 Métricas",puede("metricas")],["recorridos","🗺️ Recorridos",puede("recorridos")],
-    ["flotaDash","🚚 Dashboard",puede("flota")],["devMetricas","📉 Métricas de devoluciones",puede("devMetricas")]].filter(t=>t[2]);
+    ["flotaDash","🚚 Dashboard",puede("flota")],["devMetricas","📉 Métricas de devoluciones",puede("devMetricas")],["mantenimiento","🔧 Mantenimiento",puede("mantenimiento")]].filter(t=>t[2]);
   if(!tabs.some(t=>t[0]===S.tabLog)) S.tabLog="solicitudes";
   return `
   <div style="animation:fadeUp .3s ease">
@@ -9970,11 +10073,11 @@ function renderLogistica(){
         ${tabs.map(([k,txt])=>`<button class="tab ${S.tabLog===k?"active":""}" onclick="S.tabLog='${k}';${k==="flotaDash"?"if(!S.flotaDash)cargarDashboardFlota();":""}render()">${txt}</button>`).join("")}
       </div>
       <div class="actions-bar">
-        ${!["recorridos","flotaDash","devMetricas"].includes(S.tabLog) && puede("nuevaTransferencia")?`<button class="btn btn-success btn-md" onclick="openModal('nuevaSol')">+ Nueva transferencia</button>`:""}
+        ${!["recorridos","flotaDash","devMetricas","mantenimiento"].includes(S.tabLog) && puede("nuevaTransferencia")?`<button class="btn btn-success btn-md" onclick="openModal('nuevaSol')">+ Nueva transferencia</button>`:""}
         ${accesosRapidosHtml()}
       </div>
     </div>
-    <div class="vt-content">${S.tabLog==="solicitudes"?renderLogTabla():S.tabLog==="metricas"?renderMetricasConSub():S.tabLog==="recorridos"?renderRecorridosTab():S.tabLog==="devMetricas"?renderMetricasDevoluciones():renderDashboardFlota()}</div>
+    <div class="vt-content">${S.tabLog==="solicitudes"?renderLogTabla():S.tabLog==="metricas"?renderMetricasConSub():S.tabLog==="recorridos"?renderRecorridosTab():S.tabLog==="devMetricas"?renderMetricasDevoluciones():S.tabLog==="mantenimiento"?renderMantenimiento():renderDashboardFlota()}</div>
   </div>`;
 }
 
@@ -12157,6 +12260,10 @@ async function cargarAvanceArmado(id){
 }
 async function crearArmado(){
   const rec=String(S.nuevoArmadoRec||"").trim(); if(!rec){ toast("Elegí el recorrido","warn"); return; }
+  const cam=String(S.nuevoArmadoCam||"").trim();
+  if(camionesLista().length && !cam){ toast("🚚 Elegí el vehículo: es obligatorio (así queda registrado con qué sale)","warn"); return; }
+  const cc=cam && camionesLista().find(c=>String(c.id)===cam);
+  if(cc && cc.taller && !confirm(`${nombreCamion(cam)} figura ${cc.taller} (Mantenimiento). ¿Asignarlo igual?`)) return;
   const d=new Date(), p=n=>String(n).padStart(2,"0");
   const id=`RA-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
   // Código único del día: NOMBRE-DDMMNN (NORTE-111101 = NORTE, 11/11, el 1º del día)
@@ -12164,9 +12271,11 @@ async function crearArmado(){
   let n=(S.armados||[]).filter(x=>normNotif(x.recorrido)===normNotif(rec) && String(x.fecha||"")===fechaISO()).length+1, codigo;
   do{ codigo=`${rec.toUpperCase()}-${p(d.getDate())}${p(d.getMonth()+1)}${p(n)}`; n++; }while(usados.has(codigo));
   const fila={id, fecha:fechaISO(), recorrido:rec, estado:"PREPARADO", creado_por:quienFirmaSesion?.()||S.user?.nombre||"", codigo, paradas:[], inicio:"Fábrica", fin:"Fábrica"};
-  const { error } = await sb.from("recorridos_armados").insert(fila);
+  if(cam) fila.camion_id=cam;
+  let { error } = await sb.from("recorridos_armados").insert(fila);
+  if(error && /camion_id/.test(error.message||"")){ delete fila.camion_id; ({ error } = await sb.from("recorridos_armados").insert(fila)); if(!error) toast("⚠️ Falta correr mantenimiento_01_modulo.sql para guardar el vehículo","warn"); }
   if(error){ console.warn(error); toast(/codigo|paradas|inicio/.test(error.message||"")?"⚠️ Falta correr recorridos_04_unicos_por_dia.sql en Supabase":/recorridos_armados/.test(error.message||"")?"⚠️ Falta correr recorridos_01_armados.sql en Supabase":"⚠️ No se pudo crear","warn"); return; }
-  S.armados=[toCamelRow(fila),...(S.armados||[])]; S.armadoSel=id; S.nuevoArmadoRec="";
+  S.armados=[toCamelRow(fila),...(S.armados||[])]; S.armadoSel=id; S.nuevoArmadoRec=""; S.nuevoArmadoCam="";
   toast(`✅ ${codigo} armado — sumale paradas y transferencias`); render();
   setTimeout(()=>asignarPendientesEnFabrica().catch(()=>{}),0);
 }
@@ -12882,7 +12991,7 @@ function renderRepartidorSinRecorrido(){
     <div style="width:100%;max-width:320px;margin:4px 0">${botonEscanear()}</div>
     <span>Para arrancar, escaneá el <strong>QR de Fábrica</strong> y elegí tu recorrido. Si ya saliste, escaneá el QR de la sucursal donde estás y elegí en qué recorrido vas.</span>
     ${encima?`<span style="color:#fbbf24">Tenés ${encima} cosa${encima!==1?"s":""} encima sin recorrido: escaneá un QR y elegí tu recorrido.</span>`:""}
-  </div>${aTuNombreHtml(false)}</div>`;
+  </div>${aTuNombreHtml(false)}<button class="rep-mant-btn" onclick="abrirReporteVehiculo()">🔧 Reportar un problema del vehículo</button></div>`;
 }
 // ═══ Etiqueta del paquete en todos lados (misma trazabilidad) ═══
 function verEtiqueta(id){ S.etiquetaInfo={id, ver:true}; S.modal="etiquetaInfo"; render(); }
@@ -13624,9 +13733,10 @@ function _renderArmarDelDia(){
     </div>
     <div class="card ar-col ar-drop" ondragover="if(${editable?"true":"false"}){event.preventDefault();this.classList.add('sobre')}" ondragleave="this.classList.remove('sobre')" ondrop="event.preventDefault();this.classList.remove('sobre');asignarAArmado(event.dataTransfer.getData('text/plain'))">
       <div class="ar-chips">
-        ${visibles.map(x=>`<button class="ar-chip ${x.id===S.armadoSel?"on":""}" onclick="S.armadoSel='${escH(x.id)}';cargarAvanceArmado('${escH(x.id)}');render()">${escH(codigoArmado(x))} <small>${est[x.estado][0]}${x.nombreRep?` · ${escH(x.nombreRep)}`:""}</small></button>`).join("")}
+        ${visibles.map(x=>`<button class="ar-chip ${x.id===S.armadoSel?"on":""}" onclick="S.armadoSel='${escH(x.id)}';cargarAvanceArmado('${escH(x.id)}');render()">${escH(codigoArmado(x))} <small>${est[x.estado][0]}${x.nombreRep?` · ${escH(x.nombreRep)}`:""}${x.estado==="PREPARADO"&&camionesLista().length&&!camionDeArmado(x)?` · <span class="ar-cam-falta">⚠️ sin vehículo</span>`:""}</small></button>`).join("")}
         ${admin?`<label class="ar-cerr"><input type="checkbox" ${S.verCerradosRec?"checked":""} onchange="S.verCerradosRec=this.checked;render()"/> ver cerrados</label>`:""}
         <span class="ar-nuevo"><select class="inp" onchange="if(this.value==='__nuevo'){nuevoNombreRecorrido()}else{S.nuevoArmadoRec=this.value}"><option value="">+ Nuevo recorrido…</option>${(()=>{ const vistos=new Set(), lista=[]; [...(S.recorridos||[]),...(_recorridosQR||[]),...(_hojasRuta||[]).map(h=>h.recorrido)].forEach(r=>{ const k=normNotif(r||""); if(r && !vistos.has(k)){ vistos.add(k); lista.push(r); } }); return lista; })().map(r=>`<option ${S.nuevoArmadoRec===r?"selected":""}>${escH(r)}</option>`).join("")}${S.nuevoArmadoRec&&![...(S.recorridos||[]),...(_hojasRuta||[]).map(h=>h.recorrido)].some(x=>normNotif(x)===normNotif(S.nuevoArmadoRec))?`<option selected>${escH(S.nuevoArmadoRec)}</option>`:""}<option value="__nuevo">✏️ Recorrido nuevo…</option></select>
+          ${camionesLista().length?`<select class="inp" title="Vehículo (obligatorio)" onchange="S.nuevoArmadoCam=this.value"><option value="">🚚 Vehículo…</option>${camionesLista().map(cm=>`<option value="${escH(cm.id)}" ${String(S.nuevoArmadoCam||"")===String(cm.id)?"selected":""}>${escH(cm.vehiculo?`${cm.vehiculo} (${cm.id})`:cm.id)}${cm.taller?` · 🔧 ${escH(cm.taller)}`:""}</option>`).join("")}</select>`:""}
           <button class="btn btn-success btn-sm" onclick="crearArmado()">Crear</button></span>
       </div>
       ${!a?`<div class="pk-vacio" style="margin-top:14px">No hay recorridos armados abiertos. Creá uno para empezar.</div>`:`
@@ -13641,7 +13751,8 @@ function _renderArmarDelDia(){
         return `<div class="ar-ruta-ed">
           <label>🚩 Sale de <select onchange="setExtremo('${escH(a.id)}','inicio',this.value)">${BASES_RECORRIDO.map(b=>`<option ${normNotif(ex.inicio)===normNotif(b)?"selected":""}>${b}</option>`).join("")}</select></label>
           <label>🏁 Vuelve a <select onchange="setExtremo('${escH(a.id)}','fin',this.value)">${BASES_RECORRIDO.map(b=>`<option ${normNotif(ex.fin)===normNotif(b)?"selected":""}>${b}</option>`).join("")}</select></label>
-          ${camionesLista().length?`<label>🚚 Vehículo <select onchange="asignarCamionArmado('${escH(a.id)}',this.value)"><option value="">— Lo elige al salir —</option>${camionesLista().map(cm=>`<option value="${escH(cm.id)}" ${String(camionDeArmado(a))===String(cm.id)?"selected":""}>${escH(cm.vehiculo?`${cm.vehiculo} (${cm.id})`:cm.id)}</option>`).join("")}</select></label>`:""}
+          ${camionesLista().length?`<label>🚚 Vehículo <select onchange="asignarCamionArmado('${escH(a.id)}',this.value)"><option value="">— Elegí el vehículo —</option>${(()=>{ const l=camionesLista().slice(), cur=camionDeArmado(a); if(cur && !l.some(c=>String(c.id)===String(cur))) l.push({id:cur}); return l; })().map(cm=>`<option value="${escH(cm.id)}" ${String(camionDeArmado(a))===String(cm.id)?"selected":""}>${escH(cm.vehiculo?`${cm.vehiculo} (${cm.id})`:cm.id)}${cm.taller?` · 🔧 ${escH(cm.taller)}`:""}</option>`).join("")}</select></label>
+          ${!camionDeArmado(a)?`<span class="ar-cam-falta">⚠️ Falta el vehículo: sin eso el repartidor no puede salir</span>`:""}`:""}
           <span class="ar-add"><select id="ar-add-parada"><option value="">+ Agregar parada…</option>${puntos.map(x=>`<option>${escH(x)}</option>`).join("")}<option value="__dir">📍 Otra dirección (buscarla)…</option></select>
             <button class="btn btn-teal btn-sm" onclick="onAgregarParadaArmado('${escH(a.id)}')">Agregar</button></span>
           ${prev?`<button class="btn btn-ghost btn-sm" onclick="copiarParadasUltimo('${escH(a.id)}')">📋 Copiar paradas de ${escH(codigoArmado(prev))}</button>`:plantilla?`<button class="btn btn-ghost btn-sm" onclick="copiarParadasUltimo('${escH(a.id)}')">📋 Usar las paradas habituales de ${escH(a.recorrido)}</button>`:""}
@@ -13737,14 +13848,710 @@ async function confirmarBorrarArmado(){
 }
 
 // ── QR: tomar un recorrido armado en Fábrica ──
+// ══════════════════════════════════════════════════════════
+//  🔧 MANTENIMIENTO (Logística) — equipos con su ficha y vencimientos,
+//  trabajos de mantenimiento de la solicitud a la finalización,
+//  compras del área (celulares, tablets, lingas…) y proveedores.
+//  Tablas: mant_equipos, mant_trabajos, mant_compras, mant_proveedores
+//  (mantenimiento_01_modulo.sql). Las filas se usan tal cual (snake_case).
+// ══════════════════════════════════════════════════════════
+const MANT_ESTADOS=[
+  {k:"Reportado",           ic:"🆕", c:"#60a5fa", d:"Se detectó el problema"},
+  {k:"Pedido al proveedor", ic:"📞", c:"#a78bfa", d:"Se le pidió al proveedor: espera presupuesto o turno"},
+  {k:"Presupuestado",       ic:"💲", c:"#fbbf24", d:"Hay presupuesto: falta aprobarlo"},
+  {k:"Aprobado",            ic:"👍", c:"#2dd4bf", d:"Aprobado: con turno o por llevar"},
+  {k:"En proceso",          ic:"🔧", c:"#fb923c", d:"En el taller / se está haciendo"},
+  {k:"Finalizado",          ic:"✅", c:"#34d399", d:"Terminado"},
+  {k:"Cancelado",           ic:"✖️", c:"#94a3b8", d:"No se hace"},
+];
+const _mEst = k => MANT_ESTADOS.find(x=>x.k===k) || MANT_ESTADOS[0];
+const mantAbierto = t => !["Finalizado","Cancelado"].includes(t.estado);
+const MANT_TIPOS_EQUIPO=["Camión","Utilitario","Autoelevador","Apilador","Otro"];
+const MANT_TIPO_IC={"Camión":"🚚","Utilitario":"🚐","Autoelevador":"🏗️","Apilador":"🛗","Otro":"⚙️"};
+const MANT_CUBIERTO=["Empresa","Garantía","Seguro"];
+const MANT_PRIORIDAD=["Urgente","Normal","Programado"];
+const MANT_CAT_COMPRA=["Celular","Tablet","Linga / eslinga","Herramienta","Zorra / carro","Accesorio de camión","Repuesto","Indumentaria / EPP","Otro"];
+const MANT_EST_COMPRA=["En uso","Guardado","En reparación","Dado de baja","Perdido"];
+const MANT_RUBROS=["Mecánica","Gomería","Electricidad","Carrocería","Frío","Baterías","Repuestos","Autoelevadores","Otro"];
+// Vencimientos de cada equipo ("ultima": se carga cuándo se hizo y vence a los N meses)
+const MANT_DOCS=[
+  {k:"vto_libreta", l:"Libreta de circulación"}, {k:"vto_vtv", l:"VTV"}, {k:"vto_desinfeccion", l:"Desinfección"}, {k:"vto_seguro", l:"Seguro"},
+  {k:"fecha_bromatologica", l:"Inspección bromatológica", ultima:12}, {k:"fecha_prueba_frio", l:"Prueba de frío", ultima:12},
+  {k:"proximo_service", l:"Próximo service"},
+];
+const _mfd = s => { if(!s) return "—"; const p=String(s).slice(0,10).split("-"); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:String(s); };
+const _mpes = n => (n===null||n===undefined||n===""||isNaN(+n)) ? "—" : "$ "+Math.round(+n).toLocaleString("es-AR");
+const _mnum = v => { if(v===null||v===undefined) return null; const s=String(v).trim().replace(/\$/g,"").replace(/\s/g,""); if(!s) return null;
+  const n=+(/,\d{1,2}$/.test(s) ? s.replace(/\./g,"").replace(",",".") : s.replace(/[.,](?=\d{3}(\D|$))/g,"")); return isFinite(n)?n:null; };
+const _mhoy = () => fechaHoyArg();
+const _mdias = (a,b) => { if(!a||!b) return null; const d=(new Date(String(b).slice(0,10)+"T12:00:00")-new Date(String(a).slice(0,10)+"T12:00:00"))/86400000; return isFinite(d)?Math.round(d):null; };
+const _mquien = () => (typeof quienFirmaSesion==="function" && quienFirmaSesion()) || S.user?.nombre || "";
+const _mwa = tel => { const d=String(tel||"").replace(/\D/g,""); if(d.length<8) return ""; const n=d.startsWith("54")?d:("549"+d.replace(/^0/,"").replace(/^9?/,"")); return "https://wa.me/"+n; };
+
+async function cargarMant(force){
+  if(S._mantCargando) return; if(S.mant && !force) return;
+  S._mantCargando=true; if(!S.mant) S.mant=null;
+  try{
+    const [eq,tr,co,pr]=await Promise.all([
+      sb.from("mant_equipos").select("*"),
+      sb.from("mant_trabajos").select("*").order("created_at",{ascending:false}),
+      sb.from("mant_compras").select("*").order("created_at",{ascending:false}),
+      sb.from("mant_proveedores").select("*").order("nombre",{ascending:true}),
+    ]);
+    const err=[eq,tr,co,pr].map(x=>x.error).find(Boolean);
+    S.mant={equipos:eq.data||[], trabajos:tr.data||[], compras:co.data||[], proveedores:pr.data||[],
+      falta: !!(err && /mant_|relation|does not exist|schema cache|not find/i.test(err.message||"")), err: err?(err.message||"error"):""};
+  }catch(e){ S.mant={equipos:[],trabajos:[],compras:[],proveedores:[],falta:false,err:String(e.message||e)}; }
+  S._mantCargando=false;
+  if(S.camiones===undefined || S.camiones===null) cargarCamiones().then(()=>render());
+  render();
+}
+const _mm = () => S.mant || {equipos:[],trabajos:[],compras:[],proveedores:[]};
+// Equipos: los de la ficha de Mantenimiento + los vehículos de Flota que todavía no tienen ficha
+function mantEquipos(){
+  const por=new Map();
+  (_mm().equipos||[]).forEach(e=>por.set(normNotif(e.id), {...e, ficha:true}));
+  (S.camionesFlota||S.camiones||[]).forEach(c=>{ const k=normNotif(c.id);
+    if(por.has(k)) por.get(k).deFlota=true;
+    else por.set(k,{id:c.id, nombre:c.vehiculo||"", tipo:"Camión", anio:c.anio||null, alto_cm:c.altura_cm||null, ancho_cm:c.ancho_cm||null, largo_cm:c.largo_cm||null,
+      capacidad_kg:c.kg_max||c.capacidad_bruta_kg||null, unidad_uso:"km", estado:"Operativo", ficha:false, deFlota:true}); });
+  const ord=t=>{ const i=MANT_TIPOS_EQUIPO.indexOf(t||"Otro"); return i<0?9:i; };
+  return [...por.values()].sort((a,b)=>ord(a.tipo)-ord(b.tipo) || String(a.nombre||a.id).localeCompare(String(b.nombre||b.id)));
+}
+const mantEquipo = id => mantEquipos().find(e=>normNotif(e.id)===normNotif(id)) || null;
+const nombreEquipo = id => { const e=mantEquipo(id); return e ? `${e.nombre||e.tipo||""}${e.nombre?" ":""}(${e.id})`.trim() : String(id||"—"); };
+const mantTrabajosDe = id => (_mm().trabajos||[]).filter(t=>normNotif(t.equipo_id)===normNotif(id));
+function estadoEquipo(e, trabajos){
+  if(!e) return {k:"ok", t:"Operativo", c:"#34d399", ic:"✓"};
+  if(e.estado==="Baja") return {k:"baja", t:"Dado de baja", c:"#94a3b8", ic:"⛔"};
+  const ab=(trabajos||mantTrabajosDe(e.id)).filter(mantAbierto);
+  if(ab.some(t=>t.estado==="En proceso" && t.puede_circular===false)) return {k:"taller", t:"En el taller", c:"#fb923c", ic:"🔧"};
+  if(ab.some(t=>t.puede_circular===false)) return {k:"nocircula", t:"No circula", c:"#f87171", ic:"⛔"};
+  if(ab.length) return {k:"pend", t:`${ab.length} trabajo${ab.length!==1?"s":""} pendiente${ab.length!==1?"s":""}`, c:"#fbbf24", ic:"🛠️"};
+  return {k:"ok", t:"Operativo", c:"#34d399", ic:"✓"};
+}
+function vencimientosEquipo(e){
+  const hoy=new Date(_mhoy()+"T12:00:00"), res=[];
+  MANT_DOCS.forEach(d=>{ const v=e&&e[d.k]; if(!v) return; let f=new Date(String(v).slice(0,10)+"T12:00:00"); if(isNaN(f)) return;
+    if(d.ultima){ f=new Date(f); f.setMonth(f.getMonth()+d.ultima); }
+    const dias=Math.round((f-hoy)/86400000), iso=f.toISOString().slice(0,10);
+    res.push({k:d.k, l:d.l, fecha:iso, dias, nivel: dias<0?"vencido":dias<=30?"pronto":"ok", estimado:!!d.ultima, hecho:d.ultima?String(v).slice(0,10):null}); });
+  if(e && e.proximo_service_km && e.km_actual){ const falta=Math.round(e.proximo_service_km-e.km_actual);
+    res.push({k:"service_km", l:`Service a los ${Math.round(e.proximo_service_km).toLocaleString("es-AR")} ${e.unidad_uso==="horas"?"h":"km"}`, km:falta, nivel: falta<=0?"vencido":falta<=1000?"pronto":"ok"}); }
+  return res;
+}
+const _vencTxt = v => v.km!=null ? (v.km<=0?`pasado por ${Math.abs(v.km).toLocaleString("es-AR")}`:`faltan ${v.km.toLocaleString("es-AR")}`)
+  : v.dias<0 ? `venció hace ${Math.abs(v.dias)} día${Math.abs(v.dias)!==1?"s":""}` : v.dias===0 ? "vence hoy" : v.dias<=30 ? `vence en ${v.dias} día${v.dias!==1?"s":""}` : `vence ${_mfd(v.fecha)}`;
+const _vencChip = v => `<span class="mt-venc ${v.nivel}" title="${escH(v.l)}${v.estimado?` · se hizo el ${_mfd(v.hecho)}, vence al año`:""}">${escH(v.l)}: ${escH(_vencTxt(v))}</span>`;
+// Lo que hay que mirar: vencimientos, equipos parados, trabajos urgentes o sin tratar
+function mantAlertas(){
+  const eqs=mantEquipos().filter(e=>e.estado!=="Baja");
+  const venc=eqs.flatMap(e=>vencimientosEquipo(e).filter(v=>v.nivel!=="ok").map(v=>({...v, eq:e})));
+  const ab=(_mm().trabajos||[]).filter(mantAbierto);
+  const urg=ab.filter(t=>t.prioridad==="Urgente" || t.puede_circular===false);
+  const sinTratar=ab.filter(t=>t.estado==="Reportado" && (_mdias(t.fecha_deteccion||String(t.created_at||"").slice(0,10), _mhoy())||0)>=2);
+  return {venc, urg, sinTratar, n: venc.filter(v=>v.nivel==="vencido").length + urg.length};
+}
+
+// ═══ Pantalla ═══
+function renderMantenimiento(){
+  if(!S.mant){ if(!S._mantCargando) setTimeout(()=>cargarMant(),0); return `<div class="card" style="padding:24px"><span class="spinner"></span> Cargando mantenimiento…</div>`; }
+  if(S.mant.falta) return `<div class="card" style="padding:22px;border-left:3px solid var(--amber)"><h3 style="margin-bottom:6px">🔧 Mantenimiento</h3>
+    <p style="color:var(--muted);font-size:14px;line-height:1.5">Para empezar falta crear las tablas en Supabase: corré una vez <strong>mantenimiento_01_modulo.sql</strong> (y, si querés las fotos de los equipos, <strong>mantenimiento_02_fotos.sql</strong>). Trae lo que ya estaba en la planilla.</p>
+    <button class="btn btn-ghost btn-md" style="margin-top:10px" onclick="cargarMant(true)">↻ Ya lo corrí</button></div>`;
+  const tab=S.mantTab||"resumen", m=_mm(), al=mantAlertas();
+  const abiertos=(m.trabajos||[]).filter(mantAbierto).length;
+  const tabs=[["resumen","📊 Resumen",al.n],["trabajos","🛠️ Trabajos",abiertos],["equipos","🚚 Equipos",0],["compras","📦 Compras y dispositivos",0],["proveedores","📇 Proveedores",0]];
+  return `<div class="mt">
+    <div class="mt-cab">
+      <div class="tabs tabs-scroll" style="margin-bottom:0">${tabs.map(([k,t,n])=>`<button class="tab ${tab===k?"active":""}" onclick="S.mantTab='${k}';render()">${t}${n?`<span class="tab-n">${n}</span>`:""}</button>`).join("")}</div>
+      <div class="mt-acc">
+        <button class="btn btn-ghost btn-sm" onclick="cargarMant(true)" title="Traer lo último">↻</button>
+        ${tab==="compras"?`<button class="btn btn-success btn-md" onclick="abrirMantCompra()">+ Cargar compra</button>`
+          :tab==="proveedores"?`<button class="btn btn-success btn-md" onclick="abrirMantProveedor()">+ Agregar proveedor</button>`
+          :tab==="equipos"?`<button class="btn btn-success btn-md" onclick="abrirMantEquipo(null,true)">+ Agregar equipo</button>`
+          :`<button class="btn btn-success btn-md" onclick="abrirMantTrabajo()">+ Nueva solicitud</button>`}
+      </div>
+    </div>
+    ${m.err && !m.falta?`<div class="alert-info" style="border-left-color:var(--amber);margin-bottom:12px">⚠️ No se pudo leer todo: ${escH(m.err)}</div>`:""}
+    ${tab==="trabajos"?renderMantTrabajos():tab==="equipos"?renderMantEquipos():tab==="compras"?renderMantCompras():tab==="proveedores"?renderMantProveedores():renderMantResumen(al)}
+  </div>`;
+}
+function _mtFila(t){
+  const e=_mEst(t.estado), dias=mantAbierto(t)?_mdias(t.fecha_deteccion||String(t.created_at||"").slice(0,10), _mhoy()):_mdias(t.fecha_deteccion, t.fecha_realizacion);
+  return `<button class="mt-tr" onclick="abrirMantTrabajo(${+t.id})">
+    <span class="mt-tr-est" style="--c:${e.c}">${e.ic}</span>
+    <span class="mt-tr-main"><span class="mt-tr-l1"><strong>${escH(nombreEquipo(t.equipo_id))}</strong>
+      ${t.tipo?`<span class="mt-chip">${escH(t.tipo)}</span>`:""}${t.prioridad==="Urgente"?`<span class="mt-chip urg">Urgente</span>`:""}${t.puede_circular===false&&mantAbierto(t)?`<span class="mt-chip urg">No circula</span>`:""}
+      ${t.origen==="repartidor"?`<span class="mt-chip">📱 lo reportó ${escH(t.responsable||t.reportado_por||"el repartidor")}</span>`:""}</span>
+      <span class="mt-tr-det">${escH(t.detalle||"(sin detalle)")}</span>
+      <span class="mt-tr-l3">${escH(e.k)}${t.proveedor?` · ${escH(t.proveedor)}`:""}${t.fecha_acordada&&mantAbierto(t)?` · turno ${_mfd(t.fecha_acordada)}`:""}
+        · ${mantAbierto(t)?`detectado ${_mfd(t.fecha_deteccion)}${dias!=null?` (hace ${dias} día${dias!==1?"s":""})`:""}`:`${t.estado==="Finalizado"?"terminado":"cerrado"} ${_mfd(t.fecha_realizacion||String(t.updated_at||"").slice(0,10))}${dias!=null&&dias>=0?` · tardó ${dias} día${dias!==1?"s":""}`:""}`}</span></span>
+    <span class="mt-tr-der">${t.costo!=null?`<strong>${_mpes(t.costo)}</strong>`:t.presupuesto!=null?`<span title="Presupuesto">${_mpes(t.presupuesto)}</span>`:""}${t.cubierto_por&&t.cubierto_por!=="Empresa"?`<small>${escH(t.cubierto_por)}</small>`:""}</span>
+  </button>`;
+}
+function renderMantResumen(al){
+  const m=_mm(), anio=_mhoy().slice(0,4), tr=m.trabajos||[];
+  const ab=tr.filter(mantAbierto), eqs=mantEquipos().filter(e=>e.estado!=="Baja");
+  const parados=eqs.filter(e=>["taller","nocircula"].includes(estadoEquipo(e).k));
+  const fin=tr.filter(t=>t.estado==="Finalizado");
+  const gastoAnio=fin.filter(t=>String(t.fecha_realizacion||t.fecha_deteccion||"").startsWith(anio) && (!t.cubierto_por||t.cubierto_por==="Empresa")).reduce((s,t)=>s+(+t.costo||0),0);
+  const comprasAnio=(m.compras||[]).filter(c=>String(c.fecha||"").startsWith(anio)).reduce((s,c)=>s+(+c.costo_total||0),0);
+  const tiempos=fin.map(t=>_mdias(t.fecha_deteccion,t.fecha_realizacion)).filter(x=>x!=null&&x>=0);
+  const prom=tiempos.length?Math.round(tiempos.reduce((a,b)=>a+b,0)/tiempos.length):null;
+  const porEst=MANT_ESTADOS.filter(e=>mantAbierto({estado:e.k})).map(e=>[e, ab.filter(t=>t.estado===e.k).length]).filter(x=>x[1]);
+  // gasto por equipo y por mes (lo que pagó la empresa)
+  const gEq={}; fin.filter(t=>String(t.fecha_realizacion||t.fecha_deteccion||"").startsWith(anio)&&(!t.cubierto_por||t.cubierto_por==="Empresa")).forEach(t=>{ gEq[t.equipo_id]=(gEq[t.equipo_id]||0)+(+t.costo||0); });
+  const filasEq=Object.entries(gEq).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]); const maxEq=Math.max(1,...filasEq.map(x=>x[1]));
+  const nEq={}; tr.forEach(t=>{ nEq[t.equipo_id]=(nEq[t.equipo_id]||0)+1; });
+  const venc=al.venc.sort((a,b)=>(a.dias??-9999)-(b.dias??-9999));
+  return `
+  <div class="mt-kpis">
+    <button class="mt-kpi" onclick="S.mantTab='trabajos';S.mantF={...(S.mantF||{}),estado:''};render()"><span>Trabajos abiertos</span><strong>${ab.length}</strong><small>${porEst.map(([e,n])=>`${e.ic} ${n}`).join(" · ")||"ninguno"}</small></button>
+    <button class="mt-kpi ${parados.length?"mal":""}" onclick="S.mantTab='equipos';render()"><span>Equipos parados</span><strong>${parados.length}</strong><small>${parados.map(e=>escH(e.nombre||e.id)).join(", ")||"todos andando"}</small></button>
+    <div class="mt-kpi ${venc.some(v=>v.nivel==="vencido")?"mal":venc.length?"ojo":""}"><span>Vencimientos</span><strong>${venc.filter(v=>v.nivel==="vencido").length} <small>vencidos</small></strong><small>${venc.filter(v=>v.nivel==="pronto").length} vencen en 30 días</small></div>
+    <div class="mt-kpi"><span>Gastado en ${anio}</span><strong>${_mpes(gastoAnio)}</strong><small>en trabajos (sin garantía ni seguro)${comprasAnio?` · compras ${_mpes(comprasAnio)}`:""}</small></div>
+    <div class="mt-kpi"><span>Tiempo de resolución</span><strong>${prom!=null?`${prom} día${prom!==1?"s":""}`:"—"}</strong><small>promedio, de que se detecta a que se termina</small></div>
+  </div>
+  <div class="mt-grid2">
+    <div class="card mt-card"><h3>⚠️ Para atender</h3>
+      ${!al.urg.length && !venc.length && !al.sinTratar.length?`<p class="mt-vacio">Nada urgente. ✅</p>`:""}
+      ${al.urg.length?`<div class="mt-sub">Urgentes o que no pueden circular</div>${al.urg.map(_mtFila).join("")}`:""}
+      ${al.sinTratar.length?`<div class="mt-sub">Reportados hace 2 días o más, sin avanzar</div>${al.sinTratar.filter(t=>!al.urg.includes(t)).map(_mtFila).join("")}`:""}
+      ${venc.length?`<div class="mt-sub">Vencimientos</div><div class="mt-venc-lista">${venc.map(v=>`<button class="mt-venc-f ${v.nivel}" onclick="abrirMantEquipo(decodeURIComponent('${encodeURIComponent(v.eq.id)}'))"><strong>${escH(v.eq.nombre||v.eq.id)} <span class="mono">${escH(v.eq.id)}</span></strong><span>${escH(v.l)}</span><em>${escH(_vencTxt(v))}</em></button>`).join("")}</div>`:""}
+    </div>
+    <div class="card mt-card"><h3>💸 Gasto por equipo en ${anio}</h3>
+      ${filasEq.length?filasEq.map(([id,g])=>`<button class="mt-barra" onclick="abrirMantEquipo(decodeURIComponent('${encodeURIComponent(id)}'),false,'historial')"><span class="mt-barra-n">${escH(nombreEquipo(id))}</span><span class="mt-barra-b"><i style="width:${Math.max(3,Math.round(100*g/maxEq))}%"></i></span><span class="mt-barra-v">${_mpes(g)}</span></button>`).join("")
+        :`<p class="mt-vacio">Todavía no hay trabajos con costo este año.</p>`}
+      <div class="mt-sub" style="margin-top:14px">Trabajos por equipo (todos)</div>
+      <div class="mt-nchips">${Object.entries(nEq).sort((a,b)=>b[1]-a[1]).map(([id,n])=>`<span class="mt-chip">${escH(nombreEquipo(id))}: <b>${n}</b></span>`).join("")||"—"}</div>
+    </div>
+  </div>`;
+}
+function renderMantTrabajos(){
+  const f=S.mantF||{}, m=_mm();
+  let l=(m.trabajos||[]).slice();
+  const est=f.estado??"abiertos";
+  if(est==="abiertos") l=l.filter(mantAbierto); else if(est) l=l.filter(t=>t.estado===est);
+  if(f.equipo) l=l.filter(t=>normNotif(t.equipo_id)===normNotif(f.equipo));
+  if(f.tipo) l=l.filter(t=>t.tipo===f.tipo);
+  if(f.q){ const q=normNotif(f.q); l=l.filter(t=>[t.detalle,t.proveedor,t.solucion,t.responsable,t.reportado_por,t.notas,nombreEquipo(t.equipo_id),String(t.id)].some(x=>normNotif(x||"").includes(q))); }
+  const orden=k=>MANT_ESTADOS.findIndex(e=>e.k===k);
+  l.sort((a,b)=> (est==="abiertos"||!est) ? ((b.prioridad==="Urgente")-(a.prioridad==="Urgente") || orden(a.estado)-orden(b.estado) || String(b.fecha_deteccion||b.created_at||"").localeCompare(String(a.fecha_deteccion||a.created_at||"")))
+    : String(b.fecha_realizacion||b.fecha_deteccion||b.created_at||"").localeCompare(String(a.fecha_realizacion||a.fecha_deteccion||a.created_at||"")));
+  const cnt=k=>(m.trabajos||[]).filter(t=>k==="abiertos"?mantAbierto(t):k?t.estado===k:true).length;
+  const totalCosto=l.filter(t=>t.estado==="Finalizado"&&(!t.cubierto_por||t.cubierto_por==="Empresa")).reduce((s,t)=>s+(+t.costo||0),0);
+  return `<div class="mt-flujo">${MANT_ESTADOS.filter(e=>e.k!=="Cancelado").map((e,i)=>`${i?`<span class="mt-flujo-f">→</span>`:""}<button class="mt-flujo-p ${est===e.k?"on":""}" style="--c:${e.c}" onclick="S.mantF={...(S.mantF||{}),estado:'${e.k}'};render()" title="${escH(e.d)}">${e.ic} ${escH(e.k)} <b>${cnt(e.k)}</b></button>`).join("")}</div>
+  <div class="mt-fil">
+    <div class="tes-chips" style="margin:0">${[["abiertos","Abiertos"],["","Todos"],["Cancelado","Cancelados"]].map(([k,t])=>`<button class="tes-chip ${est===k?"on":""}" onclick="S.mantF={...(S.mantF||{}),estado:'${k}'};render()">${t} <b>${cnt(k)}</b></button>`).join("")}</div>
+    <input class="inp" type="search" placeholder="🔎 Buscar detalle, proveedor, N°…" value="${escH(f.q||"")}" oninput="S.mantF={...(S.mantF||{}),q:this.value};render()"/>
+    <select class="inp" onchange="S.mantF={...(S.mantF||{}),equipo:this.value};render()"><option value="">Todos los equipos</option>${mantEquipos().map(e=>`<option value="${escH(e.id)}" ${normNotif(f.equipo||"")===normNotif(e.id)?"selected":""}>${escH(nombreEquipo(e.id))}</option>`).join("")}</select>
+    <select class="inp" onchange="S.mantF={...(S.mantF||{}),tipo:this.value};render()"><option value="">Preventivo y correctivo</option>${["Correctivo","Preventivo"].map(t=>`<option ${f.tipo===t?"selected":""}>${t}</option>`).join("")}</select>
+  </div>
+  ${totalCosto?`<p class="mt-nota">Lo que pagó la empresa en estos trabajos: <strong>${_mpes(totalCosto)}</strong></p>`:""}
+  <div class="mt-lista">${l.length?paginar("mant-tr",l,[est,f.equipo,f.tipo,f.q].join("|")).map(_mtFila).join(""):`<p class="mt-vacio">No hay trabajos${est==="abiertos"?" abiertos":""} con ese filtro.</p>`}</div>`;
+}
+function renderMantEquipos(){
+  const f=S.mantEqF||{}; let l=mantEquipos();
+  if(f.tipo) l=l.filter(e=>(e.tipo||"Otro")===f.tipo);
+  if(!f.bajas) l=l.filter(e=>e.estado!=="Baja");
+  const tipos=[...new Set(mantEquipos().map(e=>e.tipo||"Otro"))];
+  return `<div class="mt-fil">
+    ${tipos.length>1?`<div class="tes-chips" style="margin:0"><button class="tes-chip ${!f.tipo?"on":""}" onclick="S.mantEqF={...(S.mantEqF||{}),tipo:''};render()">Todos</button>${tipos.map(t=>`<button class="tes-chip ${f.tipo===t?"on":""}" onclick="S.mantEqF={...(S.mantEqF||{}),tipo:'${escH(t)}'};render()">${MANT_TIPO_IC[t]||"⚙️"} ${escH(t)}</button>`).join("")}</div>`:""}
+    <label class="mt-check"><input type="checkbox" ${f.bajas?"checked":""} onchange="S.mantEqF={...(S.mantEqF||{}),bajas:this.checked};render()"/> Ver los dados de baja</label>
+  </div>
+  <div class="mt-eqs">${l.map(e=>{ const est=estadoEquipo(e), ven=vencimientosEquipo(e).filter(v=>v.nivel!=="ok"), tr=mantTrabajosDe(e.id);
+    const anio=_mhoy().slice(0,4), gasto=tr.filter(t=>t.estado==="Finalizado"&&String(t.fecha_realizacion||t.fecha_deteccion||"").startsWith(anio)&&(!t.cubierto_por||t.cubierto_por==="Empresa")).reduce((s,t)=>s+(+t.costo||0),0);
+    return `<button class="mt-eq" onclick="abrirMantEquipo(decodeURIComponent('${encodeURIComponent(e.id)}'))">
+      <span class="mt-eq-foto">${e.foto_url?`<img src="${escH(e.foto_url)}" alt="" loading="lazy"/>`:`<span>${MANT_TIPO_IC[e.tipo]||"⚙️"}</span>`}</span>
+      <span class="mt-eq-info"><strong>${escH(e.nombre||e.tipo||"Equipo")}</strong><span class="mono">${escH(e.id)}</span>
+        <span class="mt-eq-est" style="--c:${est.c}">${est.ic} ${escH(est.t)}</span>
+        ${!e.ficha?`<span class="mt-chip">falta completar la ficha</span>`:""}
+        ${ven.map(_vencChip).join("")}
+        <small>${tr.length} trabajo${tr.length!==1?"s":""}${gasto?` · ${_mpes(gasto)} en ${anio}`:""}${e.km_actual?` · ${Math.round(e.km_actual).toLocaleString("es-AR")} ${e.unidad_uso==="horas"?"h":"km"}`:""}</small></span>
+    </button>`; }).join("")||`<p class="mt-vacio">No hay equipos cargados.</p>`}</div>`;
+}
+function renderMantCompras(){
+  const f=S.mantCoF||{}, m=_mm(); let l=(m.compras||[]).slice();
+  if(f.cat) l=l.filter(c=>c.categoria===f.cat);
+  if(f.est) l=l.filter(c=>c.estado===f.est);
+  if(f.q){ const q=normNotif(f.q); l=l.filter(c=>[c.descripcion,c.marca,c.modelo,c.serie,c.asignado_a,c.proveedor,c.notas,c.factura].some(x=>normNotif(x||"").includes(q))); }
+  l.sort((a,b)=>String(b.fecha||b.created_at||"").localeCompare(String(a.fecha||a.created_at||"")));
+  const total=l.reduce((s,c)=>s+(+c.costo_total||0),0);
+  const cats=[...new Set([...MANT_CAT_COMPRA, ...(m.compras||[]).map(c=>c.categoria).filter(Boolean)])];
+  return `<div class="mt-fil">
+    <input class="inp" type="search" placeholder="🔎 Buscar descripción, N° de serie, a quién se dio…" value="${escH(f.q||"")}" oninput="S.mantCoF={...(S.mantCoF||{}),q:this.value};render()"/>
+    <select class="inp" onchange="S.mantCoF={...(S.mantCoF||{}),cat:this.value};render()"><option value="">Todas las categorías</option>${cats.map(c=>`<option ${f.cat===c?"selected":""}>${escH(c)}</option>`).join("")}</select>
+    <select class="inp" onchange="S.mantCoF={...(S.mantCoF||{}),est:this.value};render()"><option value="">Todos los estados</option>${MANT_EST_COMPRA.map(c=>`<option ${f.est===c?"selected":""}>${escH(c)}</option>`).join("")}</select>
+  </div>
+  <p class="mt-nota">${l.length} registro${l.length!==1?"s":""}${total?` · total <strong>${_mpes(total)}</strong>`:""}</p>
+  ${l.length?`<div class="mt-tabla-wrap"><table class="mt-tabla"><thead><tr><th>Fecha</th><th>Qué</th><th>Marca / modelo</th><th>N° de serie</th><th>Cant.</th><th>Costo</th><th>Quién lo tiene</th><th>Estado</th></tr></thead><tbody>
+    ${l.map(c=>`<tr onclick="abrirMantCompra(${+c.id})"><td class="mono">${_mfd(c.fecha)}</td><td><strong>${escH(c.descripcion||c.categoria||"")}</strong><small>${escH(c.categoria||"")}${c.proveedor?` · ${escH(c.proveedor)}`:""}</small></td>
+      <td>${escH([c.marca,c.modelo].filter(Boolean).join(" ")||"—")}</td><td class="mono">${escH(c.serie||"—")}</td><td>${c.cantidad!=null?fmtNum(+c.cantidad):"—"}</td><td>${_mpes(c.costo_total)}</td>
+      <td>${escH(c.asignado_a||"—")}</td><td><span class="mt-chip ${["Dado de baja","Perdido"].includes(c.estado)?"urg":""}">${escH(c.estado||"—")}</span></td></tr>`).join("")}
+  </tbody></table></div>`:`<p class="mt-vacio">${(m.compras||[]).length?"No hay compras con ese filtro.":"Todavía no cargaste compras. Tocá «+ Cargar compra» para registrar un celular, una tablet, lingas…"}</p>`}`;
+}
+function renderMantProveedores(){
+  const m=_mm(), tr=m.trabajos||[];
+  const l=(m.proveedores||[]).slice().sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre)));
+  return `<div class="mt-provs">${l.map(p=>{ const ts=tr.filter(t=>normNotif(t.proveedor||"")===normNotif(p.nombre)), g=ts.filter(t=>t.estado==="Finalizado"&&(!t.cubierto_por||t.cubierto_por==="Empresa")).reduce((s,t)=>s+(+t.costo||0),0), wa=_mwa(p.telefono);
+    return `<div class="mt-prov"><div class="mt-prov-cab"><strong>${escH(p.nombre)}</strong>${p.rubro?`<span class="mt-chip">${escH(p.rubro)}</span>`:""}<button class="btn btn-ghost btn-sm" onclick="abrirMantProveedor(${+p.id})">✏️</button></div>
+      ${p.contacto?`<div>👤 ${escH(p.contacto)}</div>`:""}
+      ${p.telefono?`<div>📞 <a href="tel:${escH(String(p.telefono).replace(/[^\d+]/g,""))}">${escH(p.telefono)}</a>${wa?` · <a href="${escH(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:""}</div>`:""}
+      ${p.email?`<div>✉️ ${escH(p.email)}</div>`:""}${p.direccion?`<div>📍 ${escH(p.direccion)}</div>`:""}
+      ${p.notas?`<div class="mt-prov-notas">${escH(p.notas)}</div>`:""}
+      <small>${ts.length} trabajo${ts.length!==1?"s":""}${g?` · ${_mpes(g)} pagados`:""}</small></div>`; }).join("")||`<p class="mt-vacio">No hay proveedores cargados.</p>`}</div>`;
+}
+
+// ═══ Trabajo: de la solicitud a la finalización ═══
+// Qué se puede hacer en cada paso (y qué datos pide)
+const MANT_ACCIONES={
+  pedido:   {a:"Pedido al proveedor", t:"📞 Pedir al proveedor",  campos:["proveedor","fecha_acordada"]},
+  presup:   {a:"Presupuestado",       t:"💲 Cargar presupuesto",  campos:["proveedor","presupuesto","foto:presupuesto"]},
+  aprobar:  {a:"Aprobado",            t:"👍 Aprobar",              campos:["fecha_acordada"]},
+  proceso:  {a:"En proceso",          t:"🔧 Pasa al taller / se está haciendo", campos:["fecha_ingreso","puede_circular"]},
+  finalizar:{a:"Finalizado",          t:"✅ Finalizar",            campos:["fecha_realizacion","km_realizacion","solucion","costo","cubierto_por","factura","foto:factura"]},
+  cancelar: {a:"Cancelado",           t:"✖️ Cancelar",             campos:[]},
+};
+const MANT_SIGUIENTES={"Reportado":["pedido","proceso","finalizar","cancelar"],"Pedido al proveedor":["presup","proceso","finalizar","cancelar"],
+  "Presupuestado":["aprobar","cancelar"],"Aprobado":["proceso","finalizar","cancelar"],"En proceso":["finalizar","cancelar"],"Finalizado":[],"Cancelado":[]};
+function abrirMantTrabajo(id, preset){
+  const t=id!=null?(_mm().trabajos||[]).find(x=>+x.id===+id):null;
+  const base=t?{...t}:{equipo_id:"", tipo:"Correctivo", prioridad:"Normal", puede_circular:true, detalle:"", fecha_deteccion:_mhoy(), responsable:"", km_deteccion:"", ...(preset||{})};
+  S.mantT={id:t?t.id:null, f:base, editar:!t, accion:null, af:{}, nuevas:[], err:"", loading:false};
+  S.modal="mantTrabajo"; render();
+}
+function mantFotoAdd(input, tipo){
+  const f=input.files&&input.files[0]; input.value=""; if(!f||!S.mantT) return;
+  S.mantT.nuevas.push({file:f, prev:URL.createObjectURL(f), tipo:tipo||"problema"}); render();
+}
+function mantFotoQuitar(i){ const x=S.mantT&&S.mantT.nuevas[i]; if(!x) return; try{ URL.revokeObjectURL(x.prev); }catch(e){} S.mantT.nuevas.splice(i,1); render(); }
+async function _mantSubirNuevas(d){
+  const out=[];
+  for(let i=0;i<d.nuevas.length;i++){ const x=d.nuevas[i];
+    d.paso=`Subiendo foto ${i+1} de ${d.nuevas.length}…`; renderNow();
+    let url=null; for(let k=0;k<3&&!url;k++){ url=await subirArchivo(x.file,"mantenimiento"); if(!url) await asegurarSesionCuenta().catch(()=>{}); }
+    if(!url) throw new Error("No se pudo subir una foto. Revisá la señal y probá de nuevo.");
+    out.push({url, tipo:x.tipo, ts:new Date().toISOString()}); }
+  return out;
+}
+const _mFotosDe = t => { try{ const a=Array.isArray(t.fotos)?t.fotos:JSON.parse(t.fotos||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
+const _mHistDe = t => { try{ const a=Array.isArray(t.historial)?t.historial:JSON.parse(t.historial||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
+function _mInput(k, f, extra){
+  const val=f[k]??"", on=`oninput="S.mantT.f['${k}']=this.value"`;
+  switch(k){
+    case "equipo_id": return `<select class="inp" onchange="S.mantT.f.equipo_id=this.value;render()"><option value="">— Elegí el equipo —</option>${mantEquipos().filter(e=>e.estado!=="Baja"||normNotif(e.id)===normNotif(val)).map(e=>`<option value="${escH(e.id)}" ${normNotif(val)===normNotif(e.id)?"selected":""}>${escH(nombreEquipo(e.id))}</option>`).join("")}</select>`;
+    case "tipo": return `<div class="mt-seg">${["Correctivo","Preventivo"].map(x=>`<button type="button" class="${val===x?"on":""}" onclick="S.mantT.f.tipo='${x}';render()">${x==="Correctivo"?"🔨 Correctivo (algo se rompió)":"🗓️ Preventivo (control / service)"}</button>`).join("")}</div>`;
+    case "prioridad": return `<div class="mt-seg">${MANT_PRIORIDAD.map(x=>`<button type="button" class="${val===x?"on":""}" onclick="S.mantT.f.prioridad='${x}';render()">${x==="Urgente"?"🔴 ":x==="Programado"?"🗓️ ":""}${x}</button>`).join("")}</div>`;
+    case "puede_circular": return `<div class="mt-seg">${[[true,"✅ Puede circular"],[false,"⛔ No puede circular"]].map(([v,t])=>`<button type="button" class="${(val!==false)===v?"on":""}" onclick="S.mantT.f.puede_circular=${v};render()">${t}</button>`).join("")}</div>`;
+    case "cubierto_por": return `<div class="mt-seg">${MANT_CUBIERTO.map(x=>`<button type="button" class="${(val||"Empresa")===x?"on":""}" onclick="S.mantT.f.cubierto_por='${x}';render()">${x==="Empresa"?"🏢 Lo paga la empresa":x==="Garantía"?"🛡️ Garantía":"📄 Seguro"}</button>`).join("")}</div>`;
+    case "proveedor": return `<input class="inp" list="mt-provs" placeholder="Taller / proveedor" value="${escH(val)}" ${on}/><datalist id="mt-provs">${(_mm().proveedores||[]).map(p=>`<option value="${escH(p.nombre)}">${escH([p.rubro,p.telefono].filter(Boolean).join(" · "))}</option>`).join("")}</datalist>`;
+    case "detalle": case "solucion": case "notas": return `<textarea class="inp" rows="${k==="detalle"?3:2}" placeholder="${k==="detalle"?"¿Qué pasa? (ej: no andan las luces traseras)":k==="solucion"?"Qué se hizo":"Algo para aclarar"}" ${on}>${escH(val)}</textarea>`;
+    case "responsable": return `<input class="inp" placeholder="Quién lo detectó (ej: el chofer)" value="${escH(val)}" ${on}/>`;
+    case "factura": return `<input class="inp" placeholder="N° de factura o comprobante" value="${escH(val)}" ${on}/>`;
+    case "presupuesto": case "costo": return `<input class="inp" inputmode="decimal" placeholder="$" value="${escH(val)}" ${on}/>`;
+    case "km_deteccion": case "km_realizacion": { const u=mantEquipo(f.equipo_id)?.unidad_uso==="horas"?"Horas":"Km"; return `<input class="inp" inputmode="numeric" placeholder="${u} en ese momento" value="${escH(val)}" ${on}/>`; }
+    default: return `<input class="inp" type="date" value="${escH(String(val||"").slice(0,10))}" onchange="S.mantT.f['${k}']=this.value"/>`;
+  }
+}
+const MANT_LBL={equipo_id:"Equipo",tipo:"Tipo",prioridad:"Prioridad",puede_circular:"¿Puede circular?",detalle:"Detalle",responsable:"Lo detectó",fecha_deteccion:"Fecha en que se detectó",
+  km_deteccion:"Km / horas al detectarlo",proveedor:"Proveedor / taller",fecha_acordada:"Fecha acordada (turno)",presupuesto:"Presupuesto",fecha_ingreso:"Entró al taller",
+  fecha_realizacion:"Fecha en que se terminó",km_realizacion:"Km / horas",solucion:"Qué se hizo",costo:"Costo final",cubierto_por:"¿Quién lo paga?",factura:"Factura / comprobante",notas:"Notas"};
+function _mFotosNuevasHtml(tipo){
+  const d=S.mantT, xs=d.nuevas.map((x,i)=>[x,i]).filter(([x])=>!tipo||x.tipo===tipo);
+  return `<div class="mt-fotos">${xs.map(([x,i])=>`<span class="mt-foto"><img src="${escH(x.prev)}" alt=""/><button class="foto-x" onclick="mantFotoQuitar(${i})">✕</button></span>`).join("")}
+    <label class="mt-foto-add">📷 Agregar foto<input type="file" accept="image/*" style="display:none" onchange="mantFotoAdd(this,'${tipo||"problema"}')"/></label></div>`;
+}
+function renderMantTrabajoModal(){
+  const d=S.mantT; if(!d) return "";
+  const f=d.f, t=d.id!=null?(_mm().trabajos||[]).find(x=>+x.id===+d.id):null;
+  const campo=(k,full)=>`<div class="field ${full?"mt-full":""}"><label>${MANT_LBL[k]||k}</label>${_mInput(k,f)}</div>`;
+  if(d.editar){   // alta o edición de datos
+    const nuevo=!t;
+    return `<div class="mt-form">
+      ${campo("equipo_id")}${campo("fecha_deteccion")}
+      ${campo("tipo",true)}${campo("detalle",true)}
+      ${campo("prioridad",true)}${campo("puede_circular",true)}
+      ${campo("responsable")}${campo("km_deteccion")}
+      ${!nuevo?`${campo("proveedor")}${campo("fecha_acordada")}${campo("presupuesto")}${campo("fecha_ingreso")}${campo("fecha_realizacion")}${campo("km_realizacion")}${campo("costo")}${campo("factura")}${campo("cubierto_por",true)}${campo("solucion",true)}`:""}
+      ${campo("notas",true)}
+      <div class="field mt-full"><label>Fotos ${nuevo?"(del problema)":"nuevas"}</label>${_mFotosNuevasHtml("")}</div>
+    </div>
+    ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
+    <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="${nuevo?"closeModal()":"S.mantT.editar=false;S.mantT.err='';render()"}">${nuevo?"Cancelar":"← Volver"}</button>
+      <button class="btn btn-success btn-md" onclick="guardarMantTrabajo()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> ${escH(d.paso||"Guardando…")}`:nuevo?"📨 Cargar la solicitud":"💾 Guardar cambios"}</button></div>`;
+  }
+  // ver un trabajo: pasos, datos, fotos, historial y lo que sigue
+  const e=_mEst(t.estado), sig=MANT_SIGUIENTES[t.estado]||[], idx=MANT_ESTADOS.findIndex(x=>x.k===t.estado), fotos=_mFotosDe(t), hist=_mHistDe(t);
+  const pasos=MANT_ESTADOS.filter(x=>x.k!=="Cancelado");
+  const dato=(l,v)=>v!==null&&v!==undefined&&v!==""&&v!=="—"?`<div class="mt-dato"><span>${l}</span><strong>${v}</strong></div>`:"";
+  const ac=d.accion?MANT_ACCIONES[d.accion]:null;
+  return `<div class="mt-ver">
+    <div class="mt-ver-cab"><span class="mt-tr-est" style="--c:${e.c}">${e.ic}</span><div><strong>${escH(nombreEquipo(t.equipo_id))}</strong>
+      <span class="mt-ver-sub">N° ${+t.id} · ${escH(t.tipo||"")}${t.prioridad&&t.prioridad!=="Normal"?` · ${escH(t.prioridad)}`:""}${t.puede_circular===false?" · ⛔ no circula":""}</span></div>
+      <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="S.mantT.editar=true;render()">✏️ Editar</button></div>
+    ${t.estado==="Cancelado"?`<div class="mt-cancel">✖️ Cancelado</div>`:`<div class="mt-pasos">${pasos.map((x,i)=>`<span class="mt-paso ${i<idx?"hecho":i===idx?"aca":""}" style="--c:${x.c}">${x.ic}<small>${escH(x.k)}</small></span>`).join("")}</div>`}
+    <div class="mt-detalle">${escH(t.detalle||"(sin detalle)")}</div>
+    <div class="mt-datos">
+      ${dato("Detectado",`${_mfd(t.fecha_deteccion)}${t.responsable?` · ${escH(t.responsable)}`:""}${t.km_deteccion?` · ${Math.round(t.km_deteccion).toLocaleString("es-AR")}`:""}`)}
+      ${dato("Cargó",escH(t.reportado_por||""))}
+      ${dato("Proveedor",t.proveedor?`${escH(t.proveedor)}${t.proveedor_contacto?` · ${escH(t.proveedor_contacto)}`:""}`:"")}
+      ${dato("Turno",t.fecha_acordada?_mfd(t.fecha_acordada):"")}
+      ${dato("Presupuesto",t.presupuesto!=null?_mpes(t.presupuesto):"")}
+      ${dato("Entró al taller",t.fecha_ingreso?_mfd(t.fecha_ingreso):"")}
+      ${dato("Terminado",t.fecha_realizacion?`${_mfd(t.fecha_realizacion)}${t.km_realizacion?` · ${Math.round(t.km_realizacion).toLocaleString("es-AR")}`:""}`:"")}
+      ${dato("Costo",t.costo!=null?_mpes(t.costo):"")}
+      ${dato("Lo paga",escH(t.cubierto_por||""))}
+      ${dato("Factura",escH(t.factura||""))}
+      ${dato("Tardó",(()=>{ const n=_mdias(t.fecha_deteccion, t.fecha_realizacion); return n!=null&&n>=0?`${n} día${n!==1?"s":""}`:""; })())}
+    </div>
+    ${t.solucion?`<div class="mt-sub">Qué se hizo</div><div class="mt-detalle">${escH(t.solucion)}</div>`:""}
+    ${t.notas?`<div class="mt-sub">Notas</div><div class="mt-detalle chico">${escH(t.notas)}</div>`:""}
+    ${fotos.length?`<div class="mt-sub">Fotos</div><div class="mt-fotos">${fotos.map((x,i)=>`<button class="mt-foto" onclick="verGaleria(${escH(JSON.stringify(fotos.map(y=>y.url)))},${i})"><img src="${escH(x.url)}" alt="" loading="lazy"/><small>${escH(x.tipo||"")}</small></button>`).join("")}</div>`:""}
+    ${sig.length?`<div class="mt-sub">¿Qué sigue?</div>
+      <div class="mt-sig">${sig.map(k=>`<button class="btn ${d.accion===k?"btn-teal":k==="cancelar"?"btn-ghost":"btn-ghost"} btn-sm" onclick="mantAccion('${k}')">${MANT_ACCIONES[k].t}</button>`).join("")}</div>`:""}
+    ${ac?`<div class="mt-accion"><div class="mt-form">
+        ${ac.campos.filter(c=>!c.startsWith("foto:")).map(c=>`<div class="field ${["solucion","cubierto_por","puede_circular"].includes(c)?"mt-full":""}"><label>${MANT_LBL[c]}</label>${_mInput(c,f)}</div>`).join("")}
+        ${ac.campos.filter(c=>c.startsWith("foto:")).map(c=>`<div class="field mt-full"><label>Foto ${c.slice(5)==="factura"?"de la factura":"del presupuesto"} (opcional)</label>${_mFotosNuevasHtml(c.slice(5))}</div>`).join("")}
+        <div class="field mt-full"><label>Comentario (opcional)</label><input class="inp" placeholder="${d.accion==="cancelar"?"¿Por qué no se hace?":"Algo para que quede anotado"}" value="${escH(d.af.nota||"")}" oninput="S.mantT.af.nota=this.value"/></div>
+      </div>
+      ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
+      <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="S.mantT.accion=null;S.mantT.err='';render()">Cancelar</button>
+        <button class="btn btn-success btn-md" onclick="confirmarMantAccion()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> ${escH(d.paso||"Guardando…")}`:`Confirmar: ${escH(ac.a)}`}</button></div></div>`:""}
+    ${hist.length?`<details class="mt-hist"><summary>🕒 Historial (${hist.length})</summary>${hist.slice().reverse().map(h=>`<div><span class="mono">${(()=>{ try{ const x=new Date(h.ts); return x.toLocaleDateString("es-AR")+" "+_hhmm2(x); }catch(e){ return ""; } })()}</span> ${escH(h.quien||"")}: ${h.de?`${escH(h.de)} → `:""}<strong>${escH(h.a||"")}</strong>${h.nota?` — ${escH(h.nota)}`:""}</div>`).join("")}</details>`:""}
+  </div>`;
+}
+function mantAccion(k){
+  const d=S.mantT; if(!d) return;
+  d.accion=d.accion===k?null:k; d.err=""; d.af={};
+  const t=(_mm().trabajos||[]).find(x=>+x.id===+d.id)||{};
+  if(k==="finalizar"){ d.f.fecha_realizacion=d.f.fecha_realizacion||_mhoy(); d.f.cubierto_por=d.f.cubierto_por||"Empresa"; if(d.f.costo==null||d.f.costo==="") d.f.costo=t.presupuesto??""; }
+  if(k==="proceso"){ d.f.fecha_ingreso=d.f.fecha_ingreso||_mhoy(); }
+  render();
+}
+const _mLimpiar = (f, campos) => { const o={};
+  campos.forEach(k=>{ let v=f[k];
+    if(["presupuesto","costo","km_deteccion","km_realizacion"].includes(k)) v=_mnum(v);
+    else if(["fecha_deteccion","fecha_acordada","fecha_ingreso","fecha_realizacion"].includes(k)) v=v?String(v).slice(0,10):null;
+    else if(k==="puede_circular") v=v!==false;
+    else if(typeof v==="string") v=v.trim()||null;
+    o[k]=v===undefined?null:v; });
+  return o; };
+async function _mantGuardarProveedorSiNuevo(nombre){
+  if(!nombre) return; if((_mm().proveedores||[]).some(p=>normNotif(p.nombre)===normNotif(nombre))) return;
+  try{ const { data } = await sb.from("mant_proveedores").insert({nombre}).select().single(); if(data) S.mant.proveedores=[...(S.mant.proveedores||[]), data]; }catch(e){}
+}
+// Al registrar km/horas, la ficha del equipo queda con el último dato
+async function _mantActualizarKm(equipo_id, km, fecha){
+  const n=_mnum(km), e=(_mm().equipos||[]).find(x=>normNotif(x.id)===normNotif(equipo_id)); if(!n||!e) return;
+  if(e.km_actual && +e.km_actual>=n) return;
+  try{ await sb.from("mant_equipos").update({km_actual:n, km_fecha:fecha||_mhoy()}).eq("id",e.id); e.km_actual=n; e.km_fecha=fecha||_mhoy(); }catch(x){}
+}
+async function guardarMantTrabajo(){
+  const d=S.mantT; if(!d||d.loading) return;
+  const f=d.f, nuevo=d.id==null;
+  if(!f.equipo_id){ d.err="Elegí el equipo."; render(); return; }
+  if(!String(f.detalle||"").trim()){ d.err="Contá qué pasa (o qué hay que hacer)."; render(); return; }
+  d.loading=true; d.err=""; renderNow();
+  try{
+    const nuevas=await _mantSubirNuevas(d);
+    const campos=["equipo_id","tipo","prioridad","puede_circular","detalle","responsable","fecha_deteccion","km_deteccion","notas",
+      ...(nuevo?[]:["proveedor","fecha_acordada","presupuesto","fecha_ingreso","fecha_realizacion","km_realizacion","costo","cubierto_por","factura","solucion"])];
+    const ch=_mLimpiar(f, campos);
+    const t=nuevo?null:(_mm().trabajos||[]).find(x=>+x.id===+d.id);
+    ch.fotos=[...(t?_mFotosDe(t):[]), ...nuevas];
+    ch.updated_at=new Date().toISOString();
+    if(nuevo){
+      Object.assign(ch,{estado:"Reportado", origen:"logistica", reportado_por:_mquien(), historial:[{ts:new Date().toISOString(), quien:_mquien(), a:"Reportado", nota:"Solicitud cargada"}]});
+      const { data, error } = await sb.from("mant_trabajos").insert(ch).select().single();
+      if(error || !data) throw (error||new Error(MSG_NO_QUEDO));
+      S.mant.trabajos=[data, ...(S.mant.trabajos||[])];
+      d.nuevas=[]; d.loading=false; d.id=data.id; d.f={...data}; d.editar=false;
+      toast(`🛠️ Solicitud N° ${data.id} cargada`);
+    } else {
+      ch.historial=[..._mHistDe(t), {ts:new Date().toISOString(), quien:_mquien(), a:t.estado, nota:"Datos corregidos"}];
+      const r=await updVerificado("mant_trabajos", ch, q=>q.eq("id",d.id));
+      if(!r.ok) throw (r.error||new Error(MSG_NO_QUEDO));
+      Object.assign(t, ch); d.nuevas=[]; d.loading=false; d.f={...t}; d.editar=false; toast("💾 Guardado");
+    }
+    _mantGuardarProveedorSiNuevo(ch.proveedor);
+    _mantActualizarKm(ch.equipo_id, ch.km_realizacion||ch.km_deteccion, ch.fecha_realizacion||ch.fecha_deteccion);
+    render();
+  }catch(e){ d.loading=false; d.err=String(e.message||e); render(); }
+}
+async function confirmarMantAccion(){
+  const d=S.mantT; if(!d||d.loading||!d.accion) return;
+  const ac=MANT_ACCIONES[d.accion], t=(_mm().trabajos||[]).find(x=>+x.id===+d.id); if(!t) return;
+  const f=d.f, campos=ac.campos.filter(c=>!c.startsWith("foto:"));
+  if(d.accion==="presup" && _mnum(f.presupuesto)==null){ d.err="Poné el monto del presupuesto."; render(); return; }
+  if(d.accion==="pedido" && !String(f.proveedor||"").trim()){ d.err="¿A qué proveedor o taller se le pidió?"; render(); return; }
+  if(d.accion==="finalizar" && !f.fecha_realizacion){ d.err="Poné la fecha en que se terminó."; render(); return; }
+  if(d.accion==="cancelar" && !String(d.af.nota||"").trim()){ d.err="Contá por qué no se hace."; render(); return; }
+  d.loading=true; d.err=""; renderNow();
+  try{
+    const nuevas=await _mantSubirNuevas(d);
+    const ch=_mLimpiar(f, campos);
+    if(d.accion==="finalizar" && !ch.cubierto_por) ch.cubierto_por="Empresa";
+    if(d.accion==="proceso" && f.puede_circular===undefined) ch.puede_circular=t.puede_circular!==false;
+    if(d.accion==="finalizar") ch.puede_circular=true;
+    ch.estado=ac.a; ch.updated_at=new Date().toISOString();
+    ch.fotos=[..._mFotosDe(t), ...nuevas];
+    ch.historial=[..._mHistDe(t), {ts:new Date().toISOString(), quien:_mquien(), de:t.estado, a:ac.a, nota:String(d.af.nota||"").trim()||undefined}];
+    const r=await updVerificado("mant_trabajos", ch, q=>q.eq("id",t.id));
+    if(!r.ok) throw (r.error||new Error(MSG_NO_QUEDO));
+    Object.assign(t, ch); d.f={...t}; d.nuevas=[]; d.accion=null; d.af={}; d.loading=false;
+    _mantGuardarProveedorSiNuevo(ch.proveedor);
+    if(ch.km_realizacion) _mantActualizarKm(t.equipo_id, ch.km_realizacion, ch.fecha_realizacion);
+    toast(`${_mEst(ac.a).ic} N° ${t.id}: ${ac.a}`); render();
+  }catch(e){ d.loading=false; d.err=String(e.message||e); render(); }
+}
+
+// ═══ Equipo: ficha (características y vencimientos) e historial ═══
+const MANT_EQ_CAMPOS=[
+  ["Datos",[["tipo","Tipo"],["nombre","Nombre (ej: SPRINTER)"],["id","Patente / N° de serie"],["marca","Marca"],["modelo","Modelo"],["anio","Año","n"]]],
+  ["Caja y carga",[["alto_cm","Alto de la caja (cm)","n"],["ancho_cm","Ancho (cm)","n"],["largo_cm","Largo (cm)","n"],["capacidad_kg","Capacidad (kg)","n"],["refrigerado","¿Tiene equipo de frío?","b"]]],
+  ["Uso",[["unidad_uso","Se mide en"],["km_actual","Km / horas actuales","n"],["proximo_service","Próximo service (fecha)","d"],["proximo_service_km","Próximo service (a los km / horas)","n"]]],
+  ["Vencimientos",[["vto_libreta","Libreta de circulación (vence)","d"],["vto_vtv","VTV (vence)","d"],["vto_desinfeccion","Desinfección (vence)","d"],["vto_seguro","Seguro (vence)","d"],["aseguradora","Aseguradora"],["poliza","N° de póliza"],
+    ["fecha_bromatologica","Inspección bromatológica (última, vence al año)","d"],["fecha_prueba_frio","Prueba de frío (última, vence al año)","d"]]],
+  ["Otros",[["estado","Estado"],["notas","Notas"]]],
+];
+function abrirMantEquipo(id, nuevo, vista){
+  const e=id!=null?mantEquipo(id):null;
+  S.mantE={id:e?e.id:null, nuevo:!!nuevo||!e||!e.ficha, f:e?{...e}:{tipo:"Camión", unidad_uso:"km", estado:"Operativo"}, editar:!!nuevo||(!!e&&!e.ficha), vista:vista||"ficha", foto:null, err:"", loading:false};
+  S.modal="mantEquipo"; render();
+}
+function mantEqFoto(input){ const f=input.files&&input.files[0]; input.value=""; if(!f||!S.mantE) return; S.mantE.foto={file:f, prev:URL.createObjectURL(f)}; render(); }
+function renderMantEquipoModal(){
+  const d=S.mantE; if(!d) return ""; const f=d.f;
+  if(d.editar){
+    const inp=([k,l,tp])=>{ const v=f[k]??"", on=`oninput="S.mantE.f['${k}']=this.value"`;
+      let el;
+      if(k==="tipo") el=`<select class="inp" onchange="S.mantE.f.tipo=this.value;if(['Autoelevador','Apilador'].includes(this.value))S.mantE.f.unidad_uso='horas';render()">${MANT_TIPOS_EQUIPO.map(x=>`<option ${v===x?"selected":""}>${x}</option>`).join("")}</select>`;
+      else if(k==="unidad_uso") el=`<select class="inp" onchange="S.mantE.f.unidad_uso=this.value"><option value="km" ${v!=="horas"?"selected":""}>Kilómetros</option><option value="horas" ${v==="horas"?"selected":""}>Horas de uso</option></select>`;
+      else if(k==="estado") el=`<select class="inp" onchange="S.mantE.f.estado=this.value"><option ${v!=="Baja"?"selected":""}>Operativo</option><option value="Baja" ${v==="Baja"?"selected":""}>Dado de baja</option></select>`;
+      else if(k==="id") el=`<input class="inp mono" placeholder="AG743TV" value="${escH(v)}" ${on} ${!d.nuevo?"disabled title='La patente no se cambia: si cambió, dalo de baja y cargá uno nuevo'":""}/>`;
+      else if(tp==="b") el=`<select class="inp" onchange="S.mantE.f['${k}']=this.value==='si'"><option value="no" ${!v?"selected":""}>No</option><option value="si" ${v?"selected":""}>Sí</option></select>`;
+      else if(tp==="d") el=`<input class="inp" type="date" value="${escH(String(v||"").slice(0,10))}" onchange="S.mantE.f['${k}']=this.value"/>`;
+      else if(k==="notas") el=`<textarea class="inp" rows="2" ${on}>${escH(v)}</textarea>`;
+      else el=`<input class="inp" ${tp==="n"?'inputmode="decimal"':""} value="${escH(v)}" ${on}/>`;
+      return `<div class="field ${k==="notas"?"mt-full":""}"><label>${l}</label>${el}</div>`; };
+    const m3=(+f.alto_cm&&+f.ancho_cm&&+f.largo_cm)?(f.alto_cm*f.ancho_cm*f.largo_cm/1e6):null;
+    return `${!d.nuevo||!mantEquipo(d.id)?.deFlota?"":`<div class="alert-info" style="margin-bottom:10px">Este vehículo está en Flota pero todavía no tiene ficha: completala y guardá.</div>`}
+      ${MANT_EQ_CAMPOS.map(([g,cs])=>`<div class="mt-sub">${g}${g==="Caja y carga"&&m3?` <span class="mt-chip">${(Math.round(m3*10)/10).toLocaleString("es-AR")} m³</span>`:""}</div><div class="mt-form">${cs.map(inp).join("")}</div>`).join("")}
+      <div class="mt-sub">Foto</div><div class="mt-fotos">${d.foto?`<span class="mt-foto"><img src="${escH(d.foto.prev)}" alt=""/><button class="foto-x" onclick="S.mantE.foto=null;render()">✕</button></span>`:f.foto_url?`<span class="mt-foto"><img src="${escH(f.foto_url)}" alt=""/></span>`:""}
+        <label class="mt-foto-add">📷 ${f.foto_url||d.foto?"Cambiar":"Agregar"} foto<input type="file" accept="image/*" style="display:none" onchange="mantEqFoto(this)"/></label></div>
+      ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
+      <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="${d.nuevo&&!d.id?"closeModal()":"S.mantE.editar=false;S.mantE.err='';render()"}">Cancelar</button>
+        <button class="btn btn-success btn-md" onclick="guardarMantEquipo()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"💾 Guardar ficha"}</button></div>`;
+  }
+  const e=mantEquipo(d.id)||f, est=estadoEquipo(e), tr=mantTrabajosDe(e.id).sort((a,b)=>String(b.fecha_realizacion||b.fecha_deteccion||b.created_at||"").localeCompare(String(a.fecha_realizacion||a.fecha_deteccion||a.created_at||"")));
+  const ven=vencimientosEquipo(e), m3=(+e.alto_cm&&+e.ancho_cm&&+e.largo_cm)?(e.alto_cm*e.ancho_cm*e.largo_cm/1e6):null;
+  const pag=tr.filter(t=>t.estado==="Finalizado"&&(!t.cubierto_por||t.cubierto_por==="Empresa")).reduce((s,t)=>s+(+t.costo||0),0);
+  const dato=(l,v)=>v!==null&&v!==undefined&&v!==""?`<div class="mt-dato"><span>${l}</span><strong>${v}</strong></div>`:"";
+  return `<div class="mt-eqv-cab">${e.foto_url?`<img class="mt-eqv-foto" src="${escH(e.foto_url)}" alt="" onclick="verGaleria(${escH(JSON.stringify([e.foto_url]))},0)"/>`:`<span class="mt-eqv-foto vacio">${MANT_TIPO_IC[e.tipo]||"⚙️"}</span>`}
+      <div><strong>${escH(e.nombre||e.tipo||"")}</strong><span class="mono">${escH(e.id)}</span><span class="mt-eq-est" style="--c:${est.c}">${est.ic} ${escH(est.t)}</span></div></div>
+    <div class="tabs" style="margin:12px 0"><button class="tab ${d.vista!=="historial"?"active":""}" onclick="S.mantE.vista='ficha';render()">📋 Ficha</button><button class="tab ${d.vista==="historial"?"active":""}" onclick="S.mantE.vista='historial';render()">🛠️ Historial <span class="tab-n">${tr.length}</span></button></div>
+    ${d.vista==="historial"?`<p class="mt-nota">${tr.length} trabajo${tr.length!==1?"s":""} · pagado por la empresa: <strong>${_mpes(pag)}</strong></p><div class="mt-lista">${tr.map(_mtFila).join("")||`<p class="mt-vacio">Sin trabajos registrados.</p>`}</div>`:`
+    ${ven.length?`<div class="mt-sub">Vencimientos</div><div class="mt-vencs">${ven.map(_vencChip).join("")}</div>`:`<p class="mt-nota">Sin vencimientos cargados.</p>`}
+    <div class="mt-sub">Características</div>
+    <div class="mt-datos">${dato("Tipo",escH(e.tipo||""))}${dato("Marca / modelo",escH([e.marca,e.modelo].filter(Boolean).join(" ")))}${dato("Año",e.anio||"")}
+      ${dato("Caja",e.alto_cm&&e.ancho_cm&&e.largo_cm?`${e.alto_cm} × ${e.ancho_cm} × ${e.largo_cm} cm${m3?` (${(Math.round(m3*10)/10).toLocaleString("es-AR")} m³)`:""}`:"")}
+      ${dato("Capacidad",e.capacidad_kg?`${Math.round(e.capacidad_kg).toLocaleString("es-AR")} kg`:"")}${dato("Frío",e.refrigerado?"Sí":"")}
+      ${dato(e.unidad_uso==="horas"?"Horas":"Km",e.km_actual?`${Math.round(e.km_actual).toLocaleString("es-AR")}${e.km_fecha?` (al ${_mfd(e.km_fecha)})`:""}`:"")}
+      ${dato("Seguro",escH([e.aseguradora,e.poliza&&`póliza ${e.poliza}`].filter(Boolean).join(" · ")))}</div>
+    ${e.notas?`<div class="mt-detalle chico">${escH(e.notas)}</div>`:""}`}
+    <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="S.mantE.editar=true;render()">✏️ ${e.ficha===false?"Completar ficha":"Editar ficha"}</button>
+      <button class="btn btn-success btn-md" onclick="abrirMantTrabajo(null,{equipo_id:decodeURIComponent('${encodeURIComponent(e.id)}')})">+ Nueva solicitud para este equipo</button></div>`;
+}
+async function guardarMantEquipo(){
+  const d=S.mantE; if(!d||d.loading) return; const f=d.f;
+  const id=String(f.id||"").trim().toUpperCase().replace(/\s+/g,"");
+  if(!id){ d.err="Poné la patente o el N° de serie."; render(); return; }
+  if(d.nuevo && !mantEquipo(id)?.deFlota && (_mm().equipos||[]).some(x=>normNotif(x.id)===normNotif(id))){ d.err="Ya hay un equipo con esa patente."; render(); return; }
+  d.loading=true; d.err=""; renderNow();
+  try{
+    const ch={tipo:f.tipo||"Otro", nombre:String(f.nombre||"").trim()||null, marca:String(f.marca||"").trim()||null, modelo:String(f.modelo||"").trim()||null,
+      unidad_uso:f.unidad_uso==="horas"?"horas":"km", refrigerado:!!f.refrigerado, estado:f.estado==="Baja"?"Baja":"Operativo",
+      aseguradora:String(f.aseguradora||"").trim()||null, poliza:String(f.poliza||"").trim()||null, notas:String(f.notas||"").trim()||null, updated_at:new Date().toISOString()};
+    ["anio","alto_cm","ancho_cm","largo_cm","capacidad_kg","km_actual","proximo_service_km"].forEach(k=>{ const n=_mnum(f[k]); ch[k]=k==="anio"&&n!=null?Math.round(n):n; });
+    ["vto_libreta","vto_vtv","vto_desinfeccion","vto_seguro","fecha_bromatologica","fecha_prueba_frio","proximo_service"].forEach(k=>{ ch[k]=f[k]?String(f[k]).slice(0,10):null; });
+    const previo=(_mm().equipos||[]).find(x=>normNotif(x.id)===normNotif(d.id||id));
+    if(ch.km_actual!=null && (!previo || +previo.km_actual!==ch.km_actual)) ch.km_fecha=_mhoy();
+    if(d.foto){ let url=null; for(let k=0;k<3&&!url;k++){ url=await subirArchivo(d.foto.file,"mantenimiento"); if(!url) await asegurarSesionCuenta().catch(()=>{}); }
+      if(!url) throw new Error("No se pudo subir la foto. Revisá la señal y probá de nuevo."); ch.foto_url=url; }
+    if(previo){
+      const r=await updVerificado("mant_equipos", ch, q=>q.eq("id",previo.id)); if(!r.ok) throw (r.error||new Error(MSG_NO_QUEDO));
+      Object.assign(previo, ch);
+    } else {
+      const { data, error } = await sb.from("mant_equipos").insert({id, ...ch, creado_por:_mquien()}).select().single();
+      if(error||!data) throw (error||new Error(MSG_NO_QUEDO));
+      S.mant.equipos=[...(S.mant.equipos||[]), data];
+    }
+    d.loading=false; d.editar=false; d.nuevo=false; d.id=previo?previo.id:id; d.f={...mantEquipo(d.id)}; d.foto=null;
+    S.camiones=undefined; camionesLista();   // la lista para asignar a los recorridos, al día
+    toast("💾 Ficha guardada"); render();
+  }catch(e){ d.loading=false; d.err=/duplicate|unique/i.test(String(e.message||""))?"Ya hay un equipo con esa patente.":String(e.message||e); render(); }
+}
+
+// ═══ Compras y dispositivos ═══
+function abrirMantCompra(id){
+  const c=id!=null?(_mm().compras||[]).find(x=>+x.id===+id):null;
+  S.mantC={id:c?c.id:null, f:c?{...c}:{fecha:_mhoy(), categoria:"", cantidad:1, estado:"En uso"}, foto:null, fact:null, err:"", loading:false};
+  S.modal="mantCompra"; render();
+}
+function renderMantCompraModal(){
+  const d=S.mantC; if(!d) return ""; const f=d.f;
+  const on=k=>`oninput="S.mantC.f['${k}']=this.value"`;
+  const cats=[...new Set([...MANT_CAT_COMPRA, ...(_mm().compras||[]).map(c=>c.categoria).filter(Boolean)])];
+  const quienes=[...new Set([...(S.usuarios||[]).filter(u=>u.tipo==="REPARTIDOR").map(u=>u.nombre), ...mantEquipos().map(e=>nombreEquipo(e.id)), "Logística","Fábrica","Depósito"].filter(Boolean))];
+  const foto=(k,l)=>`<div class="field"><label>${l}</label><div class="mt-fotos">${d[k]?`<span class="mt-foto"><img src="${escH(d[k].prev)}" alt=""/><button class="foto-x" onclick="S.mantC.${k}=null;render()">✕</button></span>`:f[k==="foto"?"foto_url":"factura_url"]?`<span class="mt-foto"><img src="${escH(f[k==="foto"?"foto_url":"factura_url"])}" alt=""/></span>`:""}
+    <label class="mt-foto-add">📷 ${d[k]||f[k==="foto"?"foto_url":"factura_url"]?"Cambiar":"Agregar"}<input type="file" accept="image/*" style="display:none" onchange="mantCompraFoto(this,'${k}')"/></label></div></div>`;
+  return `<div class="mt-form">
+    <div class="field"><label>Fecha de compra</label><input class="inp" type="date" value="${escH(String(f.fecha||"").slice(0,10))}" onchange="S.mantC.f.fecha=this.value"/></div>
+    <div class="field"><label>Categoría</label><input class="inp" list="mt-cats" placeholder="Celular, tablet, linga…" value="${escH(f.categoria||"")}" ${on("categoria")}/><datalist id="mt-cats">${cats.map(c=>`<option value="${escH(c)}">`).join("")}</datalist></div>
+    <div class="field mt-full"><label>Qué es</label><input class="inp" placeholder="Ej: Celular para el repartidor del NORTE" value="${escH(f.descripcion||"")}" ${on("descripcion")}/></div>
+    <div class="field"><label>Marca</label><input class="inp" value="${escH(f.marca||"")}" ${on("marca")}/></div>
+    <div class="field"><label>Modelo</label><input class="inp" value="${escH(f.modelo||"")}" ${on("modelo")}/></div>
+    <div class="field"><label>N° de serie / IMEI</label><input class="inp mono" value="${escH(f.serie||"")}" ${on("serie")}/></div>
+    <div class="field"><label>Cantidad</label><input class="inp" inputmode="decimal" value="${escH(f.cantidad??"")}" ${on("cantidad")}/></div>
+    <div class="field"><label>Costo total</label><input class="inp" inputmode="decimal" placeholder="$" value="${escH(f.costo_total??"")}" ${on("costo_total")}/></div>
+    <div class="field"><label>Proveedor / dónde se compró</label><input class="inp" list="mt-provs2" value="${escH(f.proveedor||"")}" ${on("proveedor")}/><datalist id="mt-provs2">${(_mm().proveedores||[]).map(p=>`<option value="${escH(p.nombre)}">`).join("")}</datalist></div>
+    <div class="field"><label>N° de factura</label><input class="inp" value="${escH(f.factura||"")}" ${on("factura")}/></div>
+    <div class="field"><label>Garantía hasta</label><input class="inp" type="date" value="${escH(String(f.garantia_hasta||"").slice(0,10))}" onchange="S.mantC.f.garantia_hasta=this.value"/></div>
+    <div class="field"><label>Quién lo tiene / dónde está</label><input class="inp" list="mt-quien" placeholder="Persona, vehículo o sector" value="${escH(f.asignado_a||"")}" ${on("asignado_a")}/><datalist id="mt-quien">${quienes.map(q=>`<option value="${escH(q)}">`).join("")}</datalist></div>
+    <div class="field"><label>Estado</label><select class="inp" onchange="S.mantC.f.estado=this.value">${MANT_EST_COMPRA.map(x=>`<option ${f.estado===x?"selected":""}>${x}</option>`).join("")}</select></div>
+    <div class="field mt-full"><label>Notas</label><textarea class="inp" rows="2" ${on("notas")}>${escH(f.notas||"")}</textarea></div>
+    ${foto("foto","Foto")}${foto("fact","Foto de la factura")}
+  </div>
+  ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
+  <div class="mt-pie">${d.id!=null?`<button class="btn btn-danger btn-md" onclick="borrarMantCompra()" style="margin-right:auto">🗑️ Borrar</button>`:""}<button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-success btn-md" onclick="guardarMantCompra()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"💾 Guardar"}</button></div>`;
+}
+function mantCompraFoto(input, k){ const x=input.files&&input.files[0]; input.value=""; if(!x||!S.mantC) return; S.mantC[k]={file:x, prev:URL.createObjectURL(x)}; render(); }
+function mantReporteFoto(input){ const x=input.files&&input.files[0]; input.value=""; if(!x||!S.mantR) return; S.mantR.nuevas.push({file:x, prev:URL.createObjectURL(x), tipo:"problema"}); render(); }
+async function guardarMantCompra(){
+  const d=S.mantC; if(!d||d.loading) return; const f=d.f;
+  if(!String(f.descripcion||"").trim() && !String(f.categoria||"").trim()){ d.err="Poné qué es (o al menos la categoría)."; render(); return; }
+  d.loading=true; d.err=""; renderNow();
+  try{
+    const ch={fecha:f.fecha?String(f.fecha).slice(0,10):null, garantia_hasta:f.garantia_hasta?String(f.garantia_hasta).slice(0,10):null, cantidad:_mnum(f.cantidad), costo_total:_mnum(f.costo_total),
+      estado:f.estado||"En uso", updated_at:new Date().toISOString()};
+    ["categoria","descripcion","marca","modelo","serie","proveedor","factura","asignado_a","notas"].forEach(k=>{ ch[k]=String(f[k]||"").trim()||null; });
+    for(const [k,col] of [["foto","foto_url"],["fact","factura_url"]]){ if(!d[k]) continue;
+      let url=null; for(let i=0;i<3&&!url;i++){ url=await subirArchivo(d[k].file,"mantenimiento"); if(!url) await asegurarSesionCuenta().catch(()=>{}); }
+      if(!url) throw new Error("No se pudo subir la foto. Revisá la señal y probá de nuevo."); ch[col]=url; }
+    if(d.id!=null){
+      const r=await updVerificado("mant_compras", ch, q=>q.eq("id",d.id)); if(!r.ok) throw (r.error||new Error(MSG_NO_QUEDO));
+      const c=(S.mant.compras||[]).find(x=>+x.id===+d.id); if(c) Object.assign(c,ch);
+    } else {
+      const { data, error } = await sb.from("mant_compras").insert({...ch, creado_por:_mquien()}).select().single();
+      if(error||!data) throw (error||new Error(MSG_NO_QUEDO));
+      S.mant.compras=[data, ...(S.mant.compras||[])];
+    }
+    _mantGuardarProveedorSiNuevo(ch.proveedor);
+    S.modal=null; S.mantC=null; toast("📦 Compra guardada"); render();
+  }catch(e){ d.loading=false; d.err=String(e.message||e); render(); }
+}
+async function borrarMantCompra(){
+  const d=S.mantC; if(!d||d.id==null) return;
+  if(!confirm("¿Borrar este registro? (si se rompió o se perdió, mejor cambiale el estado)")) return;
+  const { error } = await sb.from("mant_compras").delete().eq("id",d.id);
+  if(error){ d.err="No se pudo borrar: "+error.message; render(); return; }
+  S.mant.compras=(S.mant.compras||[]).filter(x=>+x.id!==+d.id); S.modal=null; S.mantC=null; toast("🗑️ Borrado"); render();
+}
+
+// ═══ Proveedores ═══
+function abrirMantProveedor(id){
+  const p=id!=null?(_mm().proveedores||[]).find(x=>+x.id===+id):null;
+  S.mantP={id:p?p.id:null, f:p?{...p}:{}, err:"", loading:false}; S.modal="mantProveedor"; render();
+}
+function renderMantProveedorModal(){
+  const d=S.mantP; if(!d) return ""; const f=d.f, on=k=>`oninput="S.mantP.f['${k}']=this.value"`;
+  return `<div class="mt-form">
+    <div class="field mt-full"><label>Nombre / empresa</label><input class="inp" value="${escH(f.nombre||"")}" ${on("nombre")}/></div>
+    <div class="field"><label>Rubro</label><input class="inp" list="mt-rubros" value="${escH(f.rubro||"")}" ${on("rubro")}/><datalist id="mt-rubros">${MANT_RUBROS.map(r=>`<option value="${r}">`).join("")}</datalist></div>
+    <div class="field"><label>Persona de contacto</label><input class="inp" value="${escH(f.contacto||"")}" ${on("contacto")}/></div>
+    <div class="field"><label>Teléfono</label><input class="inp" inputmode="tel" value="${escH(f.telefono||"")}" ${on("telefono")}/></div>
+    <div class="field"><label>Email</label><input class="inp" inputmode="email" value="${escH(f.email||"")}" ${on("email")}/></div>
+    <div class="field mt-full"><label>Dirección</label><input class="inp" value="${escH(f.direccion||"")}" ${on("direccion")}/></div>
+    <div class="field mt-full"><label>Notas</label><textarea class="inp" rows="2" ${on("notas")}>${escH(f.notas||"")}</textarea></div>
+  </div>
+  ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
+  <div class="mt-pie"><button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button><button class="btn btn-success btn-md" onclick="guardarMantProveedor()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"💾 Guardar"}</button></div>`;
+}
+async function guardarMantProveedor(){
+  const d=S.mantP; if(!d||d.loading) return; const f=d.f;
+  const ch={}; ["nombre","rubro","contacto","telefono","email","direccion","notas"].forEach(k=>{ ch[k]=String(f[k]||"").trim()||null; });
+  if(!ch.nombre){ d.err="Poné el nombre."; render(); return; }
+  d.loading=true; d.err=""; renderNow();
+  try{
+    if(d.id!=null){ const r=await updVerificado("mant_proveedores", ch, q=>q.eq("id",d.id)); if(!r.ok) throw (r.error||new Error(MSG_NO_QUEDO));
+      const p=(S.mant.proveedores||[]).find(x=>+x.id===+d.id); if(p) Object.assign(p,ch); }
+    else { const { data, error } = await sb.from("mant_proveedores").insert(ch).select().single(); if(error||!data) throw (error||new Error(MSG_NO_QUEDO)); S.mant.proveedores=[...(S.mant.proveedores||[]), data]; }
+    S.modal=null; S.mantP=null; toast("📇 Proveedor guardado"); render();
+  }catch(e){ d.loading=false; d.err=/duplicate|unique/i.test(String(e.message||""))?"Ya hay un proveedor con ese nombre.":String(e.message||e); render(); }
+}
+
+// ═══ El repartidor reporta un problema del vehículo (queda como solicitud en Mantenimiento) ═══
+function abrirReporteVehiculo(){
+  const a=(S.armados||[]).find(x=>x.estado==="EN_CURSO" && _dniLimpio(x.dniRep)===_dniLimpio(S.miIdentidadRep?.dni));
+  let cam=a?camionDeArmado(a):""; if(!cam){ try{ cam=localStorage.getItem("tl_ult_camion_"+_dniLimpio(S.miIdentidadRep?.dni))||""; }catch(e){} }
+  S.mantR={equipo_id:cam||"", detalle:"", puede_circular:true, km:"", nuevas:[], err:"", loading:false, ok:false};
+  S.modal="mantReporte"; render();
+}
+function renderMantReporteModal(){
+  const d=S.mantR; if(!d) return "";
+  if(d.ok) return `<div style="text-align:center;padding:10px 4px"><div style="font-size:44px">✅</div><h3 style="margin:6px 0">Listo, quedó reportado</h3>
+    <p style="color:var(--muted);font-size:14px">Logística ya tiene el aviso${d.puede_circular?"":". Como el vehículo no puede circular, esperá que te digan qué hacer"}.</p>
+    <button class="btn btn-success btn-md btn-full" style="margin-top:12px" onclick="closeModal()">Entendido</button></div>`;
+  const cams=camionesLista();
+  return `<div class="field"><label>Vehículo</label><select class="inp" onchange="S.mantR.equipo_id=this.value"><option value="">— Elegí el vehículo —</option>${cams.map(c=>`<option value="${escH(c.id)}" ${String(d.equipo_id)===String(c.id)?"selected":""}>${escH(c.vehiculo||c.id)} (${escH(c.id)})</option>`).join("")}</select></div>
+    <div class="field"><label>¿Qué pasa?</label><textarea class="inp" rows="3" placeholder="Ej: no anda la luz de giro derecha, hace ruido el frío…" oninput="S.mantR.detalle=this.value">${escH(d.detalle)}</textarea></div>
+    <div class="field"><label>¿Puede seguir circulando?</label><div class="mt-seg">${[[true,"✅ Sí, puedo seguir"],[false,"⛔ No, no puede circular"]].map(([v,t])=>`<button type="button" class="${d.puede_circular===v?"on":""}" onclick="S.mantR.puede_circular=${v};render()">${t}</button>`).join("")}</div></div>
+    <div class="field"><label>Km del tablero (si lo ves)</label><input class="inp" inputmode="numeric" value="${escH(d.km)}" oninput="S.mantR.km=this.value"/></div>
+    <div class="field"><label>Foto (opcional)</label><div class="mt-fotos">${d.nuevas.map((x,i)=>`<span class="mt-foto"><img src="${escH(x.prev)}" alt=""/><button class="foto-x" onclick="S.mantR.nuevas.splice(${i},1);render()">✕</button></span>`).join("")}
+      <label class="mt-foto-add">📷 Sacar foto<input type="file" accept="image/*" style="display:none" onchange="mantReporteFoto(this)"/></label></div></div>
+    ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
+    <button class="btn btn-success btn-md btn-full" onclick="enviarReporteVehiculo()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> ${escH(d.paso||"Enviando…")}`:"📨 Avisar a Logística"}</button>`;
+}
+async function enviarReporteVehiculo(){
+  const d=S.mantR; if(!d||d.loading) return;
+  if(!d.equipo_id){ d.err="Elegí el vehículo."; render(); return; }
+  if(!String(d.detalle||"").trim()){ d.err="Contá qué pasa."; render(); return; }
+  d.loading=true; d.err=""; renderNow();
+  try{
+    const fotos=await _mantSubirNuevas(d);
+    const yo=S.miIdentidadRep?.nombre||S.user?.nombre||"Repartidor", ahora=new Date().toISOString();
+    const fila={equipo_id:d.equipo_id, tipo:"Correctivo", prioridad:d.puede_circular?"Normal":"Urgente", puede_circular:!!d.puede_circular, detalle:String(d.detalle).trim(),
+      estado:"Reportado", origen:"repartidor", reportado_por:yo, responsable:yo, fecha_deteccion:_mhoy(), km_deteccion:_mnum(d.km), fotos,
+      historial:[{ts:ahora, quien:yo, a:"Reportado", nota:"Lo reportó desde la app"}]};
+    const { data, error } = await sb.from("mant_trabajos").insert(fila).select("id").single();
+    if(error||!data) throw (error||new Error(MSG_NO_QUEDO));
+    crearNotificacion("LOGISTICA", `🔧 ${yo} reportó un problema en ${nombreCamion(d.equipo_id)||d.equipo_id}${d.puede_circular?"":" — ⛔ NO PUEDE CIRCULAR"}: ${String(d.detalle).trim().slice(0,140)}`, null);
+    if(S.mant) cargarMant(true);
+    d.loading=false; d.ok=true; render();
+  }catch(e){ d.loading=false; d.err=/mant_|relation|does not exist|schema/i.test(String(e.message||""))?"Todavía no está habilitado. Avisale a Logística por teléfono.":String(e.message||e); render(); }
+}
+
 // ═══ Vehículo con el que sale cada recorrido (lista de flota_camiones) ═══
 async function cargarCamiones(){
   if(S._camCargando) return; S._camCargando=true;
-  try{ const { data } = await sb.from("flota_camiones").select("*"); S.camiones=(data||[]).filter(c=>c && c.id && c.disponible!==false); }catch(e){ S.camiones=S.camiones||[]; }
-  S._camCargando=false;
+  let flota=null, eqs=[], abiertos=[];
+  try{ const { data, error } = await sb.from("flota_camiones").select("*"); if(!error) flota=(data||[]).filter(c=>c && c.id); }catch(e){}
+  try{ const { data, error } = await sb.from("mant_equipos").select("id,nombre,tipo,estado,anio"); if(!error) eqs=data||[]; }catch(e){}
+  try{ const { data, error } = await sb.from("mant_trabajos").select("equipo_id,estado,puede_circular"); if(!error) abiertos=(data||[]).filter(mantAbierto); }catch(e){}
+  if(flota===null && !eqs.length){ S.camiones=S.camiones||[]; S._camCargando=false; return; }
+  flota=flota||[]; S.camionesFlota=flota;
+  const baja=new Set(eqs.filter(e=>e.estado==="Baja").map(e=>normNotif(e.id)));
+  const lista=flota.filter(c=>c.disponible!==false && !baja.has(normNotif(c.id))).map(c=>({...c}));
+  eqs.filter(e=>["Camión","Utilitario"].includes(e.tipo||"Camión") && e.estado!=="Baja" && !flota.some(c=>normNotif(c.id)===normNotif(e.id)))
+    .forEach(e=>lista.push({id:e.id, vehiculo:e.nombre||"", anio:e.anio||null, deMant:true}));
+  lista.forEach(c=>{ const ts=abiertos.filter(t=>normNotif(t.equipo_id)===normNotif(c.id) && t.puede_circular===false);
+    c.taller = !ts.length ? "" : ts.some(t=>t.estado==="En proceso") ? "en el taller" : "no puede circular"; });
+  S.camiones=lista; S._camCargando=false;
 }
 const camionesLista = () => { if(S.camiones===undefined){ S.camiones=null; cargarCamiones().then(()=>render()); } return S.camiones||[]; };
-const nombreCamion = id => { if(!id) return ""; const c=(S.camiones||[]).find(x=>String(x.id)===String(id)); return c ? (c.vehiculo ? `${c.vehiculo} (${c.id})` : String(c.id)) : String(id); };
+const nombreCamion = id => { if(!id) return ""; const c=(S.camiones||[]).find(x=>String(x.id)===String(id)) || (S.camionesFlota||[]).find(x=>String(x.id)===String(id)); return c ? (c.vehiculo ? `${c.vehiculo} (${c.id})` : String(c.id)) : String(id); };
 const camionDeArmado = a => a ? (a.camionId || a.camion_id || "") : "";
 const camionDeViaje = v => v ? (v.camionId || v.camion_id || "") : "";
 // El viaje de un recorrido en el histórico (S.hist.viajes puede ser lista, Map o índice por id)
@@ -13753,15 +14560,32 @@ function _viajeHist(id){ const vs=S.hist&&S.hist.viajes; if(!vs||!id) return nul
 // Logística lo asigna (o lo corrige) en el armado; si ya salió, también en el viaje
 async function asignarCamionArmado(id, cam){
   const a=armadoDe(id); if(!a) return;
+  const cc=cam && camionesLista().find(c=>String(c.id)===String(cam));
+  if(cc && cc.taller && !confirm(`${nombreCamion(cam)} figura ${cc.taller} (Mantenimiento). ¿Asignarlo igual?`)){ render(); return; }
+  if(!cam && a.estado==="PREPARADO" && camionesLista().length && !confirm("Sin vehículo el repartidor no va a poder salir con este recorrido. ¿Sacarlo igual?")){ render(); return; }
   const ok=await guardarArmadoCampos(id,{camion_id:cam||null});
   if(ok){ a.camionId=cam||null; if(a.idViaje) await sb.from("flota_viajes").update({camion_id:cam||null}).eq("id",a.idViaje); toast(cam?`🚚 ${codigoArmado(a)}: ${nombreCamion(cam)}`:"🚚 Sin vehículo asignado"); }
 }
+// El vehículo lo asigna Logística al armar el recorrido (obligatorio): el repartidor sale con ese
+const _faltaCam = a => !!a && !camionDeArmado(a) && camionesLista().length>0;
+function _qrCamHtml(a){
+  const cam=camionDeArmado(a);
+  if(cam) return `<div class="qr-cam">🚚 Salís con ${escH(nombreCamion(cam))}</div>`;
+  if(!camionesLista().length) return "";
+  return `<div class="qr-cam falta">⚠️ Logística todavía no le asignó el vehículo a este recorrido: sin eso no se puede salir.
+    <button class="btn btn-ghost btn-sm" onclick="avisarFaltaVehiculo('${escH(a.id)}')">📲 Avisar a Logística</button></div>`;
+}
+async function avisarFaltaVehiculo(id){
+  const a=armadoDe(id); if(!a) return; S._avisoCam=S._avisoCam||{};
+  if(S._avisoCam[id] && Date.now()-S._avisoCam[id]<120000){ toast("Ya les avisamos: esperá un momento y volvé a escanear"); return; }
+  S._avisoCam[id]=Date.now();
+  crearNotificacion("LOGISTICA", `🚚 ${S.miIdentidadRep?.nombre||"Un repartidor"} quiere salir con ${codigoArmado(a)} y no tiene vehículo asignado: asignáselo en Armar recorridos`, null);
+  toast("📲 Le avisamos a Logística. Cuando lo asignen, volvé a escanear el QR");
+}
 async function qrTomarArmado(id){
-  // el vehículo: el que eligió, o el que le asignó Logística; si hay vehículos cargados, es obligatorio
-  { const ee=S.estoyEn, aa=armadoDe(arguments[0]), cams=(S.camiones||[]);
-    if(ee && !ee.camionId && aa && camionDeArmado(aa)) ee.camionId=camionDeArmado(aa);
-    if(ee && cams.length && !ee.camionId){ ee.err="Elegí en qué vehículo salís."; render(); return; } }
-  const cam=(S.estoyEn&&S.estoyEn.camionId)||"";
+  { const ee=S.estoyEn, aa=armadoDe(arguments[0]);
+    if(aa && _faltaCam(aa)){ if(ee){ ee.err="Este recorrido no tiene vehículo asignado. Avisale a Logística."; render(); } return; } }
+  const cam=camionDeArmado(armadoDe(id))||"";
   const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||e.loading||!yo) return;
   const a=armadoDe(id); if(!a) return;
   e.loading=true; e.err=""; renderNow();
@@ -13804,6 +14628,7 @@ async function guardarFotoDelDia(id, salida){
 async function qrTomarArmadoEnCamino(id){
   const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||e.loading||!yo) return;
   const a=armadoDe(id); if(!a) return;
+  if(_faltaCam(a)){ e.err="Este recorrido no tiene vehículo asignado. Avisale a Logística."; render(); return; }
   const lugar=e.oficial||e.sucursal, dni=_dniLimpio(yo.dni);
   e.loading=true; e.err=""; renderNow();
   try{
@@ -13816,6 +14641,7 @@ async function qrTomarArmadoEnCamino(id){
     if(e2){ await sb.from("recorridos_armados").update({estado:"PREPARADO",dni_rep:null,nombre_rep:null,tomado_at:null}).eq("id",id); throw e2; }
     await sb.from("flota_registros_qr").insert({ts:ahora, id_viaje:vid, sucursal:String(lugar).toUpperCase(), evento:"SALIDA SIN QR FABRICA", gps_obs:`No escaneó Fábrica: tomó el recorrido en ${lugar}`, recorrido:a.recorrido});
     await sb.from("recorridos_armados").update({id_viaje:vid}).eq("id",id);
+    if(camionDeArmado(a)){ try{ await sb.from("flota_viajes").update({camion_id:camionDeArmado(a)}).eq("id",vid); fila.camion_id=camionDeArmado(a); }catch(x){} }   // el vehículo que asignó Logística
     // lo que ya tenía encima sin recorrido, pasa a este recorrido (así no queda colgado)
     const sueltas=S.requests.filter(r=>r.estado==="En tránsito" && !r.armadoId && (portadorSolicitud(r)||{}).dni===dni);
     for(const r of sueltas){ const ch={armadoId:id, recorrido:a.recorrido, updatedAt:now()}; const { error } = await sb.from("solicitudes").update(toSnakeRow(ch)).eq("id",r.id); if(!error) S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x); }
@@ -13861,8 +14687,9 @@ function renderElegirRecorridoEnCamino(e, pagina){
       <div class="qr-iniciar-tit">🚛 ¿En qué recorrido estás?</div>
       ${prep.length?prep.map(x=>{ const par=paradasDeArmado(x); return `<div class="qr-armado">
           <div class="qr-armado-tit">${escH(codigoArmado(x))}</div>
+          ${_qrCamHtml(x)}
           ${par.length?`<div class="qr-paradas">${par.map((p,i)=>`<span><b>${i+1}.</b> ${escH(p)}</span>`).join("")}</div>`:""}
-          <button class="btn btn-success btn-md btn-full" onclick="qrTomarArmadoEnCamino('${escH(x.id)}')" ${e.loading?"disabled":""}>${e.loading?`<span class="spinner"></span> Registrando…`:`✅ Estoy en ${escH(codigoArmado(x))}`}</button></div>`; }).join("")
+          <button class="btn btn-success btn-md btn-full" onclick="qrTomarArmadoEnCamino('${escH(x.id)}')" ${e.loading||_faltaCam(x)?"disabled":""}>${e.loading?`<span class="spinner"></span> Registrando…`:`✅ Estoy en ${escH(codigoArmado(x))}`}</button></div>`; }).join("")
         :`<p style="color:var(--muted);font-size:14px">No hay recorridos preparados sin tomar.</p>`}
       ${curso.length?`<div class="qr-iniciar-tit" style="margin-top:14px;font-size:15px">👥 ¿Vas con alguien que ya salió?</div>
         ${curso.map(x=>`<button class="btn btn-ghost btn-md btn-full" style="margin-bottom:6px" onclick="qrUnirmeArmado('${escH(x.id)}')" ${e.loading?"disabled":""}>Voy con ${escH(x.nombreRep||"")} · ${escH(codigoArmado(x))}</button>`).join("")}`:""}
@@ -13984,12 +14811,6 @@ function renderEstoyEn(){
       ${e.conCompa?`<input id="qr-acomp" class="inp" style="margin-top:10px" type="password" inputmode="numeric" autocomplete="off" placeholder="DNI o código de tu compañero" value="${escH(e.dni2||"")}" oninput="S.estoyEn.dni2=this.value"/>
         <div class="ar-sub" style="margin-top:4px">Así lo que le entreguen a cualquiera de los dos queda en el mismo recorrido.</div>`:""}
     </div>
-    ${(()=>{ const cams=camionesLista(); if(!cams.length) return "";
-      if(e.camionId===undefined){ try{ e.camionId=localStorage.getItem("tl_ult_camion_"+_dniLimpio(S.miIdentidadRep?.dni))||""; }catch(x){ e.camionId=""; } if(e.camionId && !cams.some(c=>String(c.id)===e.camionId)) e.camionId=""; }
-      return `<div class="card qr-acomp-card">
-        <div class="qr-iniciar-tit" style="font-size:16px">🚚 ¿En qué vehículo salís?</div>
-        <div class="qr-acomp-btns">${cams.map(cm=>`<button class="btn btn-md ${String(e.camionId)===String(cm.id)?"btn-teal":"btn-ghost"}" onclick="S.estoyEn.camionId=decodeURIComponent('${encodeURIComponent(cm.id)}');render()">${escH(cm.vehiculo||cm.id)}${cm.vehiculo?`<small style="opacity:.7;margin-left:4px">${escH(cm.id)}</small>`:""}</button>`).join("")}</div>
-      </div>`; })()}
     <div class="card qr-iniciar">
       <div class="qr-iniciar-tit">🚛 Elegí tu recorrido</div>
       ${!prep.length?`<p style="color:#fbbf24;font-size:15px;line-height:1.5">No hay recorridos preparados todavía. Pedile a Logística que arme el tuyo y volvé a escanear.</p>
@@ -13997,8 +14818,9 @@ function renderEstoyEn(){
       prep.map(x=>{ const its=S.requests.filter(r=>r.armadoId===x.id); const par=paradasDeArmado(x);
         return `<div class="qr-armado">
           <div class="qr-armado-tit">${escH(codigoArmado(x))} <span>${its.length} transferencia${its.length!==1?"s":""}</span></div>
+          ${_qrCamHtml(x)}
           ${par.length?`<div class="qr-paradas">${par.map((p,i)=>`<span><b>${i+1}.</b> ${escH(p)}</span>`).join("")}</div>`:""}
-          <button class="btn btn-success btn-md btn-full qr-salir" onclick="qrTomarArmado('${escH(x.id)}')" ${e.loading?"disabled":""}>${e.loading?`<span class="spinner"></span> Registrando…`:`✅ Salir con ${escH(codigoArmado(x))}`}</button>
+          <button class="btn btn-success btn-md btn-full qr-salir" onclick="qrTomarArmado('${escH(x.id)}')" ${e.loading||_faltaCam(x)?"disabled":""}>${e.loading?`<span class="spinner"></span> Registrando…`:`✅ Salir con ${escH(codigoArmado(x))}`}</button>
         </div>`; }).join("")}
 
       ${e.err?`<div class="err-msg" style="display:block;margin:10px 0">${escH(e.err)}</div>`:""}
@@ -14445,6 +15267,7 @@ const list = S.tabRep==="tomadas" ? tomadasGeneral
         <p class="rep-ajenas-nota">Solo quien la tomó la puede entregar. Si hay que pasársela a otro, avisale a Logística.</p>
       </div>`;
     })()}
+    <button class="rep-mant-btn" onclick="abrirReporteVehiculo()">🔧 Reportar un problema del vehículo</button>
   </div>`;
 }
 
@@ -14481,6 +15304,11 @@ function renderModals(){
   if(S.modal==="mapaVivo")      return wrapModal("m","🚚 Recorrido en vivo",renderMapaVivoModal(),860);
   if(S.modal==="carneOk")       return wrapModal("m","✅ Desperdicio registrado",renderCarneOkModal(),460);
   if(S.modal==="dirDestino")    return wrapModal("m","📍 Va a otra dirección",renderDirDestinoModal(),480);
+  if(S.modal==="mantTrabajo")   return wrapModal("m",S.mantT&&S.mantT.id==null?"🛠️ Nueva solicitud de mantenimiento":`🛠️ Trabajo N° ${S.mantT?.id||""}`,renderMantTrabajoModal(),720);
+  if(S.modal==="mantEquipo")    return wrapModal("m",S.mantE&&S.mantE.editar?(S.mantE.nuevo&&!S.mantE.id?"🚚 Nuevo equipo":"📋 Ficha del equipo"):"🚚 Equipo",renderMantEquipoModal(),720);
+  if(S.modal==="mantCompra")    return wrapModal("m",S.mantC&&S.mantC.id!=null?"📦 Compra":"📦 Cargar compra",renderMantCompraModal(),680);
+  if(S.modal==="mantProveedor") return wrapModal("m","📇 Proveedor",renderMantProveedorModal(),560);
+  if(S.modal==="mantReporte")   return wrapModal("m","🔧 Problema con el vehículo",renderMantReporteModal(),460);
   if(S.modal==="etiquetaInfo")  return wrapModal("m","📦 Preparala así",renderEtiquetaInfoModal(),460);
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
   if(S.modal==="productoCatalogo")  return wrapModal("m",S.catModal?.id?"✏️ Editar producto":"+ Nuevo producto",renderProductoCatalogoModal(),520);
