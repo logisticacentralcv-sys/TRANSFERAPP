@@ -829,6 +829,19 @@ tr[onclick]:active td{background:var(--s3)}
 
 /* ── Fresco: revisión de Producción ── */
 .rp-ayuda{font-size:14px;color:var(--muted);margin:0 0 14px}
+.dif-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;cursor:pointer}
+.dif-card.plegada .ar-sub{margin-bottom:0}
+.evo-ver{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.evo-ver>span{font-size:12px;font-weight:700;color:#a9b8d0;text-transform:uppercase;letter-spacing:.07em;margin-right:2px}
+.evo-ver .evo-mot{width:auto;min-width:170px;padding:6px 10px;font-size:13px}
+.ap-ley{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ap-ley-it{font:inherit;font-size:13px;display:inline-flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--border);border-radius:999px;padding:5px 11px;color:var(--text);cursor:pointer}
+.ap-ley-it:disabled{cursor:default}.ap-ley-it:not(:disabled):hover{border-color:var(--blue)}
+.ap-ley-it i{width:11px;height:11px;border-radius:3px;display:inline-block}.ap-ley-it b{font-family:var(--mono);font-weight:700}
+.ap-col:hover>rect:first-child{fill:#ffffff0d}
+.ri-orden{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.ri-orden>span{font-size:13px;color:#a9b8d0;margin-right:4px}
+.rp-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:560px){.pk-page .pk-foot:has(.rp-btns){flex-direction:column;align-items:stretch}.pk-foot .rp-btns{display:grid;grid-template-columns:auto 1fr}.pk-foot .rp-btns .btn{min-width:0;white-space:normal;line-height:1.2}.pk-foot:has(.rp-btns) .cl-tot{justify-content:center}}
+.rp-todo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;font-size:13px;color:var(--muted)}
 .rp-parte{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-size:14px}
 .rp-parte input{width:96px;height:44px;padding:6px 10px;background:var(--s3);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:17px;text-align:center}
 .rp-otras{margin-top:16px;padding:12px 14px;background:var(--s2);border-radius:10px;font-size:13px;color:var(--muted);line-height:1.5}
@@ -1775,7 +1788,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261210-0945";
+const APP_VERSION = "20261211-0619";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2209,7 +2222,7 @@ let S = {
   devolucionFiltroFecha: "",
   devolucionFiltroProducto: "",
   devolucionFiltroTipo: "", estoyEn: null, viajesCache: {}, pickeoDni: null, reclamoVista: "pendientes", reclamoProveedor: "", reclamoQuery: "", reclamoAbierto: {}, reclamoPend: null, provPorProducto: {}, provFalta: false, provCargando: false, pickeo: null, evalSecos: {},
-  tabCalidad: "metricas", calidadDesde: "", calidadHasta: "", calidadProducto: "", calidadMetrica: "devs", calidadProdAbierto: false, calidadMotivoSel: "", calidadDiaSel: "", calidadSucursal: "", devMetCategoria: "",
+  tabCalidad: "metricas", calidadDesde: "", calidadHasta: "", calidadProducto: "", calidadMetrica: "kg", calidadProdAbierto: false, calidadMotivoSel: "", calidadDiaSel: "", calidadSucursal: "", devMetCategoria: "",
   tabDevGestor: "activas",
   devolucionAccionId: "", // id de la devolución que se está confirmando/rechazando
   devolucionAccionTipo: "", // "confirmar" | "noConfirmar"
@@ -4097,8 +4110,10 @@ function trazaDevolucion(d){
   // Fresco: revisión de Producción de lo reutilizable
   const reut=lineasReutilizables(d);
   if(reut.length){
-    const hechas=reut.filter(x=>x.produccion);
-    if(hechas.length){
+    const hechas=reut.filter(x=>x.produccion && !x.produccion.sinControl), sinC=reut.filter(esSinControl);
+    if(sinC.length && !hechas.length){
+      pasos.push({dot:col.warn, t:"⏭️ Producción no la controló", m:unir(hora(sinC[0].produccion.at), sinC[0].produccion.por?`lo marcó ${sinC[0].produccion.por}`:"", "no cuenta en sus estadísticas")});
+    } else if(hechas.length){
       const ult=hechas.map(x=>x.produccion.at).filter(Boolean).sort().pop();
       const fr=(arr,k)=>{ const kg=arr.filter(x=>normNotif(x.unidad)==="kg").reduce((s,x)=>s+(+x.produccion[k]||0),0); const un=arr.filter(x=>normNotif(x.unidad)!=="kg").reduce((s,x)=>s+(+x.produccion[k]||0),0); return [kg?`${fmtNum(Math.round(kg*10)/10)} kg`:"",un?`${fmtNum(un)} un.`:""].filter(Boolean).join(" + ")||"0"; };
       pasos.push({dot:col.ok, t:"🏭 Revisada por Producción", m:unir(hora(ult), hechas[0].produccion.por?`por ${hechas[0].produccion.por}`:"", `reingresan ${fr(hechas,"reingresa")}`, `descarte ${fr(hechas,"descarte")}`, hechas.length<reut.length?`faltan ${reut.length-hechas.length}`:"")});
@@ -5490,7 +5505,11 @@ function lineasReutilizables(d){
 const LLEGO_A_FABRICA=["En fábrica","Confirmada"];
 function pideRevisionProduccion(d){ return LLEGO_A_FABRICA.includes(d.estado) && lineasReutilizables(d).some(x=>!x.produccion); }
 function revisadaPorProduccion(d){ const l=lineasReutilizables(d); return l.length>0 && l.every(x=>x.produccion); }
+// «No se controló»: Producción no la revisó (queda fuera de sus estadísticas: reingreso y diferencias)
+const esSinControl = x => !!(x && x.produccion && x.produccion.sinControl);
+const devSinControlProduccion = d => { const l=lineasReutilizables(d); return l.length>0 && l.every(esSinControl); };
 function chipProduccion(p){
+  if(esSinControl(p)) return `<span class="sk-chip" title="Producción no la controló: no cuenta en sus estadísticas">⏭️ no se controló</span>`;
   if(p.produccion){
     const r=+p.produccion.reingresa||0, ds=+p.produccion.descarte||0, u=escH(p.unidad||"");
     if(r && ds) return `<span class="sk-chip green">↩️ reingresa ${fmtNum(r)} ${u}</span> <span class="sk-chip red">🗑️ ${fmtNum(ds)} ${u}</span>`;
@@ -5507,7 +5526,7 @@ function abrirRevisionProduccion(id){
   const d=S.devoluciones.find(x=>String(x.id)===String(id)); if(!d||!puedeRevisarProduccion()) return;
   const prods=productosDeDevolucion(d).map(x=>({...x}));
   const dec={};
-  prods.forEach((x,i)=>{ const pr=x.produccion; if(!pr) return; const llego=_llegoCant(x);
+  prods.forEach((x,i)=>{ const pr=x.produccion; if(!pr || pr.sinControl) return; const llego=_llegoCant(x);
     dec[i]={decision:(+pr.reingresa||0)>=llego?"si":(+pr.reingresa||0)>0?"parcial":"no", cant:String(pr.reingresa)}; });
   S.revProd={devId:id, sucursal:d.sucursal, prods, dec, err:"", loading:false,
     llegada: d.diferenciaDeclarada===true?"distinto":d.diferenciaDeclarada===false?"igual":"", difNota:d.diferenciaNota||""};
@@ -5518,12 +5537,13 @@ function salirRevisionProduccion(){ S.revProd=null; S.rpEdit=null; S.vista="devo
 function rpLineas(){
   const c=S.revProd; if(!c) return [];
   return c.prods.map((x,i)=>({x,i})).filter(({x})=>esReutilizable(x) && _llegoCant(x)>0).map(({x,i})=>{
-    const dd=c.dec[i]||{decision:"",cant:""};
+    const dd=c.dec[i]||{decision:"no",cant:""};   // por defecto NO reingresa: Producción marca solo lo que vuelve
     return {i, descripcion:x.descripcion, codigoInterno:x.codigoInterno||"", unidad:x.unidad||"", motivo:String(x.motivo||"").split(" — ")[0], llego:_llegoCant(x), decision:dd.decision, cant:dd.cant, corr:x._corr};
   });
 }
 function rpOtras(){ const c=S.revProd; return c ? c.prods.map((x,i)=>({x,i})).filter(({x})=>!(esReutilizable(x) && _llegoCant(x)>0)) : []; }
 function rpDecidir(i,dec){ const c=S.revProd; c.dec[i]={...(c.dec[i]||{cant:""}), decision:dec}; c.err=""; render(); }
+function rpTodo(dec){ const c=S.revProd; if(!c) return; rpLineas().forEach(l=>{ c.dec[l.i]={cant:"", decision:dec}; }); c.err=""; render(); }
 function rpCant(i,v){ const c=S.revProd; c.dec[i]={...(c.dec[i]||{decision:"parcial"}), cant:v}; }
 function rpReingresa(l){ return l.decision==="si"?l.llego:l.decision==="no"?0:Math.max(0,Math.min(l.llego,+String(l.cant).replace(",",".")||0)); }
 function rpResumen(){
@@ -5606,7 +5626,7 @@ function rpGuardarEdicion(){
     c.prods.push({productoId:e.prod.id, descripcion:e.prod.descripcion, codigoInterno:e.prod.codigoInterno, codigoBarras:e.prod.codigoBarras,
       cantidad:cant, cantidadRecibida:cant, unidad:e.unidad, motivo:"Agregado por Producción", _corr:{agregado:true}});
     S.modal=null; S.rpEdit=null;
-    toast(esReutilizable(e.prod)?"➕ Agregado — decidí si reingresa":"➕ Agregado — ese producto no se reutiliza: se descarta");
+    toast(esReutilizable(e.prod)?"➕ Agregado — queda como «no reingresa»: marcalo si vuelve":"➕ Agregado — ese producto no se reutiliza: se descarta");
     render(); return;
   }
   const x=c&&c.prods[e.i]; if(!x) return;
@@ -5621,7 +5641,7 @@ function rpGuardarEdicion(){
   c.prods[e.i]=nuevo;
   if(cambiaProd || cant!==antes) delete c.dec[e.i];                     // hay que volver a decidir
   S.modal=null; S.rpEdit=null;
-  toast(esReutilizable(nuevo)?"✏️ Corregido — decidí si reingresa":"✏️ Corregido — ese producto no se reutiliza: se descarta");
+  toast(esReutilizable(nuevo)?"✏️ Corregido — queda como «no reingresa»: marcalo si vuelve":"✏️ Corregido — ese producto no se reutiliza: se descarta");
   render();
 }
 
@@ -5635,7 +5655,8 @@ function renderRevisionProduccion(){
   <div style="animation:fadeUp .3s ease" class="pk-page">
     ${pageHead("🏭 Revisión de Producción", `${escH(c.sucursal||"")} · <strong style="color:var(--teal)">Fresco</strong> · N° ${escH(c.devId)}`,
       `<button class="btn btn-ghost btn-md" onclick="salirRevisionProduccion()">← Volver</button>`)}
-    <p class="rp-ayuda">Marcá, producto por producto, si lo que llegó <strong>vuelve a producción</strong>. Si la sucursal cargó mal algún producto o la cantidad, tocá <strong>✏️ Corregir</strong>.</p>
+    <p class="rp-ayuda">Todo arranca como <strong style="color:#f87171">🗑️ No reingresa</strong>: marcá solo lo que <strong>vuelve a producción</strong>. Si la sucursal cargó mal algún producto o la cantidad, tocá <strong>✏️ Corregir</strong>.</p>
+    ${lineas.length>1?`<div class="rp-todo"><span>Todos:</span><button class="btn btn-ghost btn-sm" onclick="rpTodo('si')">↩️ Reingresa todo</button><button class="btn btn-ghost btn-sm" onclick="rpTodo('no')">🗑️ Ninguno reingresa</button></div>`:""}
     <div class="pk-orden">
       ${!lineas.length?`<div class="pk-vacio">Ningún producto de esta devolución es reutilizable${otras.length?" (si alguno está mal cargado, corregilo abajo)":""}.</div>`:""}
       ${lineas.map(l=>{
@@ -5682,19 +5703,34 @@ function renderRevisionProduccion(){
     ${c.err?`<div class="err-msg" style="display:block;margin-top:12px">${escH(c.err)}</div>`:""}
     <div class="pk-foot">
       <div class="pk-resumen cl-tot"><span style="color:#2ecc7a">↩️ <strong>${res.re}</strong></span><span style="color:#f05252">🗑️ <strong>${res.de}</strong></span></div>
-      <button class="btn btn-success btn-md" onclick="rpPedirConfirmacion()" ${c.loading||faltan||!c.llegada?"disabled":""}>
-        ${c.loading?`<span class="spinner"></span> Guardando…`:(faltan?`Faltan ${faltan}`:!c.llegada?"Marcá si llegó igual o distinto":"Confirmar")}
-      </button>
+      <div class="rp-btns">
+        ${lineas.length?`<button class="btn btn-ghost btn-md" onclick="rpNoControlada()" ${c.loading?"disabled":""} title="No se revisó: no cuenta en las estadísticas de Producción">⏭️ No se controló</button>`:""}
+        <button class="btn btn-success btn-md" onclick="rpPedirConfirmacion()" ${c.loading||faltan||!c.llegada?"disabled":""}>
+          ${c.loading&&!c.sinControl?`<span class="spinner"></span> Guardando…`:(faltan?`Faltan ${faltan}`:!c.llegada?"Marcá si llegó igual o distinto":"Confirmar")}
+        </button>
+      </div>
     </div>
   </div>`;
 }
-function rpPedirConfirmacion(){
+function rpPedirConfirmacion(sinControl){
   const c=S.revProd; if(!c||c.loading) return;
+  c.sinControl=!!sinControl;
   if(identidadSesion()||S.user?.rol==="admin"||S.user?.rol==="logistica"){ rpGuardar(); return; }
   const res=rpResumen();
-  S.pickeoDni={modo:"produccion",dni:"",err:"",loading:false,titulo:"Confirmar la revisión",boton:"✅ Confirmar",
-    resumen:`↩️ Reingresan <strong>${res.re}</strong> · 🗑️ Descarte <strong>${res.de}</strong>`};
+  S.pickeoDni={modo:"produccion",dni:"",err:"",loading:false,titulo:c.sinControl?"No se controló":"Confirmar la revisión",boton:c.sinControl?"⏭️ Confirmar: no se controló":"✅ Confirmar",
+    resumen:c.sinControl?`La devolución N° ${escH(c.devId)} queda como <strong>no controlada</strong>: no cuenta en las estadísticas de Producción.`:`↩️ Reingresan <strong>${res.re}</strong> · 🗑️ Descarte <strong>${res.de}</strong>`};
   S.modal="pickeoDni"; render(); setTimeout(()=>$("pk-dni")?.focus(),120);
+}
+// «No se controló»: sale de «Para revisar» y no cuenta en las estadísticas de Producción
+function rpNoControlada(){
+  const c=S.revProd; if(!c||c.loading) return;
+  if(!confirm(`¿Marcar la devolución N° ${c.devId} como NO CONTROLADA?\n\nNo va a contar en las estadísticas de Producción (reingreso y diferencias). Lo que marcaste de reingreso no se guarda.`)) return;
+  rpPedirConfirmacion(true);
+}
+function noControladaDesdeLista(id){
+  const d=S.devoluciones.find(x=>String(x.id)===String(id)); if(!d||!puedeRevisarProduccion()) return;
+  if(!confirm(`¿Marcar la devolución N° ${d.id} (${d.sucursal||""}) como NO CONTROLADA?\n\nNo va a contar en las estadísticas de Producción.`)) return;
+  abrirRevisionProduccion(id); rpPedirConfirmacion(true);
 }
 async function rpGuardar(firmaParam){
   const c=S.revProd; if(!c||c.loading) return false;
@@ -5709,12 +5745,13 @@ async function rpGuardar(firmaParam){
     else if(_corr && !y.correccionProduccion) y.correccionProduccion={antes:_corr, por:firma.nombre, at:ahora};
     else if(_corr && y.correccionProduccion) y.correccionProduccion={...y.correccionProduccion, por:firma.nombre, at:ahora};
     const l=lineas.find(z=>z.i===i);
-    if(l){ const r=rpReingresa(l); y.produccion={reingresa:r, descarte:Math.round((l.llego-r)*1000)/1000, por:firma.nombre, at:ahora}; }
+    if(l && c.sinControl) y.produccion={sinControl:true, por:firma.nombre, at:ahora};
+    else if(l){ const r=rpReingresa(l); y.produccion={reingresa:r, descarte:Math.round((l.llego-r)*1000)/1000, por:firma.nombre, at:ahora}; }
     else if(y.produccion) delete y.produccion;               // ya no es reutilizable (lo corrigieron)
     return y;
   });
   const changes={productosJson:JSON.stringify(prods), updatedAt:ahora,
-    diferenciaDeclarada: c.llegada==="distinto", diferenciaNota: c.llegada==="distinto" ? (c.difNota||"").trim() : "", diferenciaPor: firma.nombre, diferenciaAt: ahora};
+    diferenciaDeclarada: c.sinControl ? null : c.llegada==="distinto", diferenciaNota: !c.sinControl && c.llegada==="distinto" ? (c.difNota||"").trim() : "", diferenciaPor: firma.nombre, diferenciaAt: ahora};
   try{
     let { error } = await sb.from("devoluciones").update(toSnakeRow(changes)).eq("id",d.id);
     if(error && /diferencia_/.test(error.message||"")){   // falta devoluciones_06_diferencias.sql: se guarda lo demás
@@ -5727,7 +5764,7 @@ async function rpGuardar(firmaParam){
     const nCorr=prods.filter(x=>x.correccionProduccion && x.correccionProduccion.at===ahora).length;
     S.revProd=null; S.vista="devoluciones"; S.tabDevGestor="produccion";
     window.scrollTo({top:0,behavior:"instant"});
-    toast(`🏭 Revisada · ↩️ ${res.re} · 🗑️ ${res.de}${nCorr?` · ✏️ ${nCorr} corregido${nCorr!==1?"s":""}`:""}`);
+    toast(c.sinControl?`⏭️ N° ${d.id}: no se controló (no cuenta en las estadísticas)`:`🏭 Revisada · ↩️ ${res.re} · 🗑️ ${res.de}${nCorr?` · ✏️ ${nCorr} corregido${nCorr!==1?"s":""}`:""}`);
     render(); return true;
   }catch(e){ console.warn("Revisión producción:",e); c.loading=false; c.err="No se pudo guardar — probá de nuevo."; }
   render(); return false;
@@ -5871,49 +5908,92 @@ function renderConfigReingreso(){
 }
 
 // ── Métricas: reingreso a producción ──
-function metricasReingreso(devs){
-  const t={llegoKg:0,llegoU:0,reKg:0,reU:0,deKg:0,deU:0,pendientes:0,pendKg:0,revisadas:0}, porProd={};
+// Solo lo que Producción controló (lo marcado «⏭️ No se controló» no cuenta). q: filtro de producto (como el resto de las métricas)
+const _coincideProd=(x,q)=>{ const nq=normNotif(q||""); return !nq || normNotif(x.descripcion||"").includes(nq) || normNotif(x.codigoInterno||"").includes(nq); };
+function lineasReingresoMet(devs, q){
+  const out=[];
+  devs.filter(esFresco).forEach(d=>{ const f=(d.createdAt||"").slice(0,10);
+    lineasReutilizables(d).forEach(x=>{ if(!x.produccion || x.produccion.sinControl || !_coincideProd(x,q)) return;
+      out.push({fecha:f, devId:d.id, sucursal:d.sucursal||"—", descripcion:x.descripcion||"—", kg:normNotif(x.unidad)==="kg", unidad:x.unidad||"", re:+x.produccion.reingresa||0, de:+x.produccion.descarte||0}); }); });
+  return out;
+}
+function metricasReingreso(devs, q){
+  const t={llegoKg:0,llegoU:0,reKg:0,reU:0,deKg:0,deU:0,pendientes:0,pendKg:0,revisadas:0,sinControl:0}, porProd={};
   devs.filter(esFresco).forEach(d=>{
-    const ls=lineasReutilizables(d); if(!ls.length) return;
+    const ls=lineasReutilizables(d).filter(x=>_coincideProd(x,q)); if(!ls.length) return;
+    if(ls.every(esSinControl)){ t.sinControl++; return; }   // «no se controló»: no cuenta
     // solo lo que ya llegó a fábrica (o ya revisó Producción); lo que todavía viene en camino no cuenta
     if(!LLEGO_A_FABRICA.includes(d.estado) && !ls.some(x=>x.produccion)) return;
     if(LLEGO_A_FABRICA.includes(d.estado) && ls.some(x=>!x.produccion)) t.pendientes++;
     if(ls.every(x=>x.produccion)) t.revisadas++;
     ls.forEach(x=>{
+      if(esSinControl(x)) return;
       const kg=normNotif(x.unidad)==="kg", llego=_llegoCant(x);
       if(kg) t.llegoKg+=llego; else t.llegoU+=llego;
-      const o=porProd[x.descripcion]=porProd[x.descripcion]||{re:0,de:0,unidad:kg?"kg":(x.unidad||"un.")};
+      const o=porProd[x.descripcion]=porProd[x.descripcion]||{re:0,de:0,unidad:kg?"kg":(x.unidad||"un."),veces:0};
       if(x.produccion){
         const r=+x.produccion.reingresa||0, ds=+x.produccion.descarte||0;
         if(kg){ t.reKg+=r; t.deKg+=ds; } else { t.reU+=r; t.deU+=ds; }
-        o.re+=r; o.de+=ds;
+        o.re+=r; o.de+=ds; o.veces++;
       } else if(LLEGO_A_FABRICA.includes(d.estado) && kg) t.pendKg+=llego;
     });
   });
-  const r1=v=>Math.round(v*10)/10;
   const revisadoKg=t.reKg+t.deKg;
-  const filasRe=Object.entries(porProd).filter(([,o])=>o.re>0).sort((a,b)=>b[1].re-a[1].re).slice(0,8).map(([k,o])=>({label:k,valor:r1(o.re),unidad:o.unidad,color:"#2ecc7a",tip:`descartado: ${fmtNum(r1(o.de))} ${o.unidad}`}));
-  const filasDe=Object.entries(porProd).filter(([,o])=>o.de>0).sort((a,b)=>b[1].de-a[1].de).slice(0,8).map(([k,o])=>({label:k,valor:r1(o.de),unidad:o.unidad,color:"#f05252",tip:`reingresado: ${fmtNum(r1(o.re))} ${o.unidad}`}));
-  return {...t, pct:revisadoKg?Math.round(t.reKg/revisadoKg*100):null, filasRe, filasDe, hay:(t.llegoKg+t.llegoU)>0};
+  return {...t, porProd, pct:revisadoKg?Math.round(t.reKg/revisadoKg*100):null, hay:(t.llegoKg+t.llegoU)>0};
 }
-function renderCardReingreso(devs){
-  const m=metricasReingreso(devs); if(!m.hay) return "";
-  const r1=v=>fmtNum(Math.round(v*10)/10);
+// Ranking de cortes: por kg reingresados, por % que reingresa o por kg descartados (lo elige el usuario)
+function rankingCortesReingreso(m, orden){
+  const r1=v=>Math.round(v*10)/10;
+  const l=Object.entries(m.porProd).filter(([,o])=>o.re+o.de>0).map(([k,o])=>({k,o,pct:Math.round(100*o.re/(o.re+o.de))}));
+  if(orden==="pct") return l.sort((a,b)=>b.pct-a.pct||b.o.re-a.o.re).slice(0,15).map(({k,o,pct})=>({label:k,valor:pct,unidad:"%",color:"#2ecc7a",extra:`${fmtNum(r1(o.re))} de ${fmtNum(r1(o.re+o.de))} ${o.unidad} · ${o.veces} vez${o.veces!==1?"es":""}`}));
+  if(orden==="de") return l.filter(x=>x.o.de>0).sort((a,b)=>b.o.de-a.o.de).slice(0,15).map(({k,o,pct})=>({label:k,valor:r1(o.de),unidad:o.unidad,color:"#f05252",extra:`reingresó ${pct}%`}));
+  return l.filter(x=>x.o.re>0).sort((a,b)=>b.o.re-a.o.re).slice(0,15).map(({k,o,pct})=>({label:k,valor:r1(o.re),unidad:o.unidad,color:"#2ecc7a",extra:`${pct}% de lo que volvió · descartado ${fmtNum(r1(o.de))} ${o.unidad}`}));
+}
+function renderCardReingreso(devs, q){
+  const m=metricasReingreso(devs, q); if(!m.hay) return "";
+  const r1=v=>fmtNum(Math.round(v*10)/10), orden=S.reingOrden||"re";
+  const filas=rankingCortesReingreso(m, orden);
+  const op=(k,t)=>`<button class="btn ${orden===k?"btn-primary":"btn-ghost"} btn-sm" onclick="S.reingOrden='${k}';render()">${t}</button>`;
   return `
-  <div id="cal-reingreso" class="card" style="margin-bottom:20px">
+  <div id="cal-reingreso" class="card" style="padding:24px;margin-bottom:20px;scroll-margin-top:130px">
     <div class="cfg-tit"><div><h3>🏭 Reingreso a producción</h3>
-      <p>Productos frescos reutilizables que volvieron: cuánto reingresó a producción y cuánto se descartó (lo decide Producción al llegar).</p></div></div>
-    <div class="tm-difs" style="margin-bottom:14px">
-      <div><strong>${r1(m.llegoKg)} kg</strong><span>reutilizables que llegaron${m.llegoU?` · y ${r1(m.llegoU)} un.`:""}</span></div>
-      <div class="ok"><strong>${r1(m.reKg)} kg</strong><span>reingresaron a producción${m.pct!==null?` · ${m.pct}% de lo revisado`:""}</span></div>
+      <p>De los frescos reutilizables que controló Producción: cuánto volvió a producción y cuánto se descartó.${m.sinControl?` No cuentan ${m.sinControl} devolución${m.sinControl!==1?"es":""} marcada${m.sinControl!==1?"s":""} «no se controló».`:""}</p></div></div>
+    <div class="tm-difs" style="margin-bottom:16px">
+      <div class="ok"><strong>${r1(m.reKg)} kg</strong><span>reingresaron${m.pct!==null?` · ${m.pct}% de lo controlado`:""}${m.reU?` · y ${r1(m.reU)} un.`:""}</span></div>
       <div class="mal"><strong>${r1(m.deKg)} kg</strong><span>no reingresaron (descarte)</span></div>
-      <div class="${m.pendientes?"mal":""}"><strong>${m.pendientes}</strong><span>devolucion${m.pendientes!==1?"es":""} esperando a Producción${m.pendKg?` · ${r1(m.pendKg)} kg`:""}</span></div>
+      <div><strong>${m.revisadas}</strong><span>devolucion${m.revisadas!==1?"es":""} controlada${m.revisadas!==1?"s":""}</span></div>
+      <div class="${m.pendientes?"mal":""}"><strong>${m.pendientes}</strong><span>esperando a Producción${m.pendKg?` · ${r1(m.pendKg)} kg`:""}</span></div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px">
-      <div><div class="rk-tit"><span>Lo que más vuelve a producción</span></div>${barrasHorizontales(m.filasRe,"#2ecc7a",m.filasRe.reduce((s,f)=>s+f.valor,0))}</div>
-      <div><div class="rk-tit"><span>Lo que más se descarta</span><em>de lo reutilizable</em></div>${barrasHorizontales(m.filasDe,"#f05252",m.filasDe.reduce((s,f)=>s+f.valor,0))}</div>
-    </div>
+    <div class="ri-orden"><span>Ver los cortes por</span>${op("re","↩️ Kg reingresados")}${op("pct","% que reingresa")}${op("de","🗑️ Kg descartados")}</div>
+    ${barrasHorizontales(filas, orden==="de"?"#f05252":"#2ecc7a", orden==="pct"?0:filas.reduce((a,f)=>a+f.valor,0))}
+    ${filas.length&&orden!=="pct"?`<p class="ar-sub" style="margin-top:8px">El corte que más ${orden==="de"?"se descartó":"reingresó"}: <strong>${escH(filas[0].label)}</strong> (${fmtNum(filas[0].valor)} ${escH(filas[0].unidad)}).</p>`:""}
   </div>`;
+}
+
+// Columnas apiladas por día (kg por motivo, reingresado / descartado). Tocar una columna abre el detalle del día.
+function graficoBarrasApiladas(dias, series, id, opts){
+  opts=opts||{};
+  if(!dias.length || !series.length) return `<p style="color:#a9b8d0;font-size:14px;text-align:center;padding:30px">Sin datos en este rango.</p>`;
+  const base=_evAncho[id] || Math.max(320, Math.min(window.innerWidth,1800)-98);
+  const n=dias.length, W=Math.max(base, n*(opts.pasoMin||30)), H=Math.round(Math.min(Math.max(300,base*0.26),440)), pL=54, pR=16, pT=28, pB=50;
+  const tot=dias.map((_,i)=>series.reduce((a,se)=>a+(se.valores[i]||0),0));
+  const maxV=Math.max(...tot,0.0001), crudo=maxV/4, pot=Math.pow(10,Math.floor(Math.log10(crudo))), f=crudo/pot;
+  const paso=(f<=1?1:f<=2?2:f<=5?5:10)*pot, top=Math.ceil(maxV/paso)*paso||1;
+  const Y=v=>pT+(H-pT-pB)*(1-v/top), col=(W-pL-pR)/n, bw=Math.max(5,Math.min(44,col*0.68));
+  let grid=""; for(let t=0;t<=top+paso/2;t+=paso) grid+=`<line x1="${pL}" x2="${W-pR}" y1="${Y(t)}" y2="${Y(t)}" stroke="#263348" stroke-width="1"/><text x="${pL-10}" y="${Y(t)+5}" text-anchor="end" style="font-size:13px;fill:#a9b8d0">${fmtNum(Math.round(t*100)/100)}</text>`;
+  const pasoX=Math.ceil(n/12), u=opts.unidadTxt||"";
+  const cols=dias.map((d,i)=>{ const x=pL+i*col+col/2; let y0=Y(0), rects="";
+    series.forEach(se=>{ const v=se.valores[i]||0; if(!(v>0)) return; const h=Y(0)-Y(v); y0-=h; rects+=`<rect x="${x-bw/2}" y="${y0}" width="${bw}" height="${Math.max(h,0.5)}" fill="${se.color}" rx="2"/>`; });
+    const tip=`${diaLargo(d.key)} — ${fmtNum(Math.round(tot[i]*10)/10)} ${u}\n`+series.filter(se=>(se.valores[i]||0)>0).map(se=>`${se.nombre}: ${fmtNum(Math.round(se.valores[i]*10)/10)} ${u}`).join("\n");
+    const sel=opts.sel===d.key;
+    return `<g class="ap-col${sel?" sel":""}" style="cursor:pointer" ${opts.onClickFn?`onclick="${opts.onClickFn}('${d.key}')"`:""}><title>${escH(tip)}</title>
+      <rect x="${x-col/2}" y="${pT-10}" width="${col}" height="${H-pT-pB+10}" fill="${sel?"#ffffff10":"transparent"}"/>${rects}
+      ${n<=24&&tot[i]>0?`<text x="${x}" y="${y0-6}" text-anchor="middle" style="font-size:12.5px;font-weight:700;fill:#e2e8f4">${fmtNum(Math.round(tot[i]*10)/10)}</text>`:""}
+      ${i%pasoX===0?`<text x="${x}" y="${H-18}" text-anchor="middle" style="font-size:13px;fill:#a9b8d0">${escH(d.label)}</text>`:""}</g>`; }).join("");
+  const ley=series.map(se=>{ const t=se.valores.reduce((a,v)=>a+(v||0),0);
+    return `<button class="ap-ley-it" ${se.onclick?`onclick="${se.onclick}" title="Ver solo esto por día"`:"disabled"}><i style="background:${se.color}"></i>${escH(se.nombre)} <b>${fmtNum(Math.round(t*10)/10)} ${escH(u)}</b></button>`; }).join("");
+  return `<div data-evwrap="${id}" style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;${W>base?`min-width:${W}px;`:""}height:auto;display:block">${grid}${cols}</svg></div>
+    <div class="ap-ley">${ley}</div>`;
 }
 
 // ¿Lo que escribieron es el código de esta devolución? Sin importar mayúsculas, guion, "N°"/"#" ni ceros adelante
@@ -6192,7 +6272,7 @@ function renderDevoluciones(){
             <div style="display:flex;align-items:center;gap:6px">
               ${d.tipoDevolucion?badge(esCarne(d)?etiquetaSubCarne(d):d.tipoDevolucion, {Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"}[d.tipoDevolucion]||"var(--muted)"):""}
               ${badge(d.estado, colorEstado(d.estado))}
-              ${pideRevisionProduccion(d) && puedeRevisarProduccion()?`<button class="btn btn-success btn-sm" onclick="abrirRevisionProduccion('${escH(d.id)}')">🏭 Revisar</button>`
+              ${pideRevisionProduccion(d) && puedeRevisarProduccion()?`<button class="btn btn-success btn-sm" onclick="abrirRevisionProduccion('${escH(d.id)}')">🏭 Revisar</button><button class="btn btn-ghost btn-sm" onclick="noControladaDesdeLista('${escH(d.id)}')" title="No se revisó: no cuenta en las estadísticas de Producción">⏭️ No se controló</button>`
                 :(puedeRevisarProduccion() && esFresco(d) && LLEGO_A_FABRICA.includes(d.estado))?`<button class="btn btn-ghost btn-sm" onclick="abrirRevisionProduccion('${escH(d.id)}')" title="Corregir productos mal cargados o cambiar lo que decidió Producción">✏️ Revisar / corregir</button>`
                 :pideRevisionProduccion(d)?`<span class="sk-chip amber" title="Producción decide si los reutilizables vuelven">🏭 espera a Producción</span>`:""}
               <button class="btn btn-ghost btn-sm" onclick="abrirDetalleDevolucion('${escH(d.id)}')" title="Ver fotos y trazabilidad">🔎 Detalle</button>
@@ -7560,7 +7640,7 @@ function difDevolucion(d){
   const corr=ps.filter(p=>p.correccionProduccion && !p.correccionProduccion.agregado).length;
   const agr=ps.filter(p=>p.correccionProduccion && p.correccionProduccion.agregado).length;
   const marcada = d.diferenciaDeclarada===true || d.diferenciaDeclarada===false;
-  const controlada = marcada || ps.some(p=>p.produccion || p.correccionProduccion);
+  const controlada = (marcada || ps.some(p=>(p.produccion && !p.produccion.sinControl) || p.correccionProduccion)) && !ps.some(esSinControl);
   const distinto = marcada ? d.diferenciaDeclarada===true : (corr+agr>0);   // las viejas: si corrigieron/agregaron productos
   return {controlada, distinto, corr, agr, nota:d.diferenciaNota||"", por:d.diferenciaPor||""};
 }
@@ -7577,10 +7657,14 @@ function cardDiferenciasDevoluciones(){
     s.ctrl++; if(x.distinto){ s.dist++; s.lista.push({d,x}); } s.corr+=x.corr; s.agr+=x.agr; });
   const filas=Object.entries(porSuc).sort((a,b)=>b[1].dist-a[1].dist || (b[1].dist/b[1].ctrl)-(a[1].dist/a[1].ctrl));
   const tot=filas.reduce((a,[,v])=>({ctrl:a.ctrl+v.ctrl, dist:a.dist+v.dist}),{ctrl:0,dist:0});
-  return `<div class="card dif-card">
-    <h3>📏 Diferencias entre lo declarado y lo que llegó</h3>
-    <p class="ar-sub">Según el control de Producción. ${tot.ctrl?`${tot.dist} de ${tot.ctrl} devoluciones controladas llegaron distinto (${Math.round(100*tot.dist/tot.ctrl)}%).`:"Todavía no hay devoluciones controladas en este período."} Tocá una sucursal para ver cada una.</p>
-    ${filas.length?`<div class="table-wrap"><table class="hs-tabla"><thead><tr><th>Sucursal</th><th>Controladas</th><th>Llegaron distinto</th><th>%</th><th>Productos corregidos</th><th>Agregados</th></tr></thead><tbody>
+  const abierta=!!S.verDifDev;
+  return `<div id="cal-dif" class="card dif-card${abierta?"":" plegada"}" style="scroll-margin-top:130px">
+    <div class="dif-cab" onclick="S.verDifDev=${abierta?"false":"true"};render()">
+      <div><h3>📏 Diferencias entre lo declarado y lo que llegó</h3>
+      <p class="ar-sub">Según el control de Producción (sin las «no se controló»). ${tot.ctrl?`<strong>${tot.dist} de ${tot.ctrl}</strong> devoluciones controladas llegaron distinto (${Math.round(100*tot.dist/tot.ctrl)}%).`:"Todavía no hay devoluciones controladas en este período."}${abierta&&filas.length?" Tocá una sucursal para ver cada una.":""}</p></div>
+      <button class="btn btn-ghost btn-sm">${abierta?"▲ Ocultar":"▼ Ver por sucursal"}</button>
+    </div>
+    ${abierta&&filas.length?`<div class="table-wrap"><table class="hs-tabla"><thead><tr><th>Sucursal</th><th>Controladas</th><th>Llegaron distinto</th><th>%</th><th>Productos corregidos</th><th>Agregados</th></tr></thead><tbody>
       ${filas.map(([s,v])=>{ const pct=Math.round(100*v.dist/v.ctrl), ab=S.difSucAbierta===s;
         return `<tr style="cursor:pointer" onclick="S.difSucAbierta=${ab?"null":`'${escH(s)}'`};render()"><td><strong>${escH(s)}</strong> <span class="rs-chev">${v.dist?(ab?"▲":"▼"):""}</span></td><td>${v.ctrl}</td>
           <td>${v.dist?`<strong style="color:#fbbf24">${v.dist}</strong>`:"0"}</td><td><span class="dif-pct ${pct>=30?"alto":pct>0?"medio":""}">${pct}%</span></td><td>${v.corr}</td><td>${v.agr}</td></tr>
@@ -7645,12 +7729,14 @@ function cardCarneMetricas(devs, items, devsCebo){
 function renderMetricasDevoluciones(){
   const desde=S.calidadDesde||"", hasta=S.calidadHasta||"";
   const q=(S.calidadProducto||"").trim();
-  const metrica=S.calidadMetrica||"devs";
+  let metrica=S.calidadMetrica||"kg";
   // Calidad tiene una categoría fija (Fresco); el resto elige: todas o una.
   const catFija=categoriaDevolucionFija();
   const cats=categoriasDevolucionPermitidas();
   const cat=catFija || (cats.includes(S.devMetCategoria)?S.devMetCategoria:"") || "";
   const enCategoria=d=>enCategoriasPermitidas(d) && (!cat || (d.tipoDevolucion||"Fresco")===cat);
+  const puedeReing = cats.includes("Fresco") && (!cat || cat==="Fresco");   // el reingreso es de Fresco
+  if(metrica==="reing" && !puedeReing) metrica="kg";
   let devs=S.devoluciones.filter(enCategoria);
   if(desde) devs=devs.filter(d=>d.createdAt && d.createdAt.slice(0,10)>=desde);
   if(hasta) devs=devs.filter(d=>d.createdAt && d.createdAt.slice(0,10)<=hasta);
@@ -7690,22 +7776,28 @@ function renderMetricasDevoluciones(){
   const motivoBase=p=>(p.motivo||"Sin motivo").split(" — ")[0]||"Sin motivo";
 
   const porDia={};
+  const evoMot = metrica==="kg" ? (S.calidadEvoMotivo||"") : "";
   if(metrica==="devs"){ devs.forEach(d=>{ const f=d.createdAt?d.createdAt.slice(0,10):null; if(f) porDia[f]=(porDia[f]||0)+1; }); }
   else items.forEach(p=>{
     if(p.fecha==="?") return;
-    const suma = metrica==="kg" ? (esKg(p.unidad)?(+p.cantidad||0):0) : (!esKg(p.unidad)?(+p.cantidad||0):0);
+    if(evoMot && motivoBase(p)!==evoMot) return;
+    const suma = (metrica==="kg"||metrica==="kgmot") ? (esKg(p.unidad)?(+p.cantidad||0):0) : (!esKg(p.unidad)?(+p.cantidad||0):0);
     porDia[p.fecha]=(porDia[p.fecha]||0)+suma;
   });
-  const dias=Object.keys(porDia).sort().slice(-45);
-  const puntos=dias.map(f=>({key:f, label:`${f.slice(8,10)}/${f.slice(5,7)}`, valor:porDia[f]}));
-  const colorMetrica = metrica==="devs"?"#2de0c4":metrica==="kg"?"#f5a623":"#4f9eff";
-  const unidadMetrica = metrica==="devs"?"devoluciones por día":metrica==="kg"?"kg devueltos por día":"unidades devueltas por día";
+  // ↩️ Reingresado: kg que reingresaron / se descartaron, por día de la devolución (solo lo que controló Producción)
+  const linReing = lineasReingresoMet(devs, q).filter(x=>x.kg && x.fecha);
+  const porDiaRe={}; if(metrica==="reing") linReing.forEach(x=>{ const o=porDiaRe[x.fecha]=porDiaRe[x.fecha]||{re:0,de:0}; o.re+=x.re; o.de+=x.de; });
+  const dias=Object.keys(metrica==="reing"?porDiaRe:porDia).sort().slice(-45);
+  const puntos=dias.map(f=>({key:f, label:`${f.slice(8,10)}/${f.slice(5,7)}`, valor:porDia[f]||0}));
+  const colorMetrica = metrica==="devs"?"#2de0c4":(metrica==="kg"||metrica==="kgmot")?"#f5a623":metrica==="reing"?"#2ecc7a":"#4f9eff";
+  const unidadMetrica = metrica==="devs"?"devoluciones por día":metrica==="kg"?(evoMot?`kg devueltos por día · solo «${escH(evoMot)}»`:"kg devueltos por día"):metrica==="kgmot"?"kg devueltos por día, separados por motivo · tocá un motivo para ver solo ese":metrica==="reing"?"kg por día de lo que controló Producción: lo que volvió a producción y lo que se descartó":"unidades devueltas por día";
 
   const porMotivo={};
   items.forEach(p=>{ const m=motivoBase(p); (porMotivo[m]=porMotivo[m]||{veces:0,kg:0}).veces++; if(esKg(p.unidad)) porMotivo[m].kg+=(+p.cantidad||0); });
   const datosMotivo=Object.entries(porMotivo).sort((a,b)=>b[1].veces-a[1].veces)
     .map(([m,v],i)=>({label:m, valor:v.veces, color:colorMotivoCalidad(m,i), extra:v.kg?`${fmtNum(v.kg)} kg`:""}));
   const motSel = S.calidadMotivoSel ? datosMotivo.find(d=>d.label===S.calidadMotivoSel) : null;
+  const mReing = cat==="Carne" ? {hay:false} : metricasReingreso(devs, q), hayReingreso = !!mReing.hay;
 
   const rkSuc=rankingCantidad(items,p=>p.sucursal,{color:"#2de0c4",limite:15});
   const attrFiltrar=nombre=>`onclick='calidadFiltrarProducto(${JSON.stringify(nombre).replace(/'/g,"&apos;")})'`;
@@ -7851,7 +7943,7 @@ function renderMetricasDevoluciones(){
     ${devsLista.length>listaMax?`<div style="display:flex;justify-content:center;margin-top:12px"><button class="btn btn-ghost btn-md" onclick="S.devListaMax=${listaMax+25};render()">Ver más (${devsLista.length-listaMax})</button></div>`:""}`}
   </div>`;
   const COLOR_CAT={Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"};
-  return `${cardDiferenciasDevoluciones()}
+  return `
   <div id="cal-filtros" class="card" style="${cardStyle};margin-bottom:16px">
     ${!catFija?`
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
@@ -7886,6 +7978,14 @@ function renderMetricasDevoluciones(){
   </div>
 
   ${barraSticky}
+
+  <div id="cal-kpis" class="stats-grid" style="margin-bottom:16px">
+    ${statCard("📦","DEVOLUCIONES", devs.length, "var(--teal)")}
+    ${statCard("⚖️","TOTAL KG", fmtNum(Math.round(totalKg*10)/10), "var(--amber)", "S.calidadMetrica='kg';S.calidadEvoMotivo='';render();setTimeout(()=>document.getElementById('cal-evo')?.scrollIntoView({behavior:'smooth',block:'start'}),80)")}
+    ${statCard("🔢","TOTAL UNIDADES", fmtNum(Math.round(totalUnid)), "var(--blue)")}
+    ${statCard("🏪","SUCURSALES", new Set(devs.map(d=>d.sucursal||"—")).size, "var(--purple)")}
+    ${hayReingreso?statCard("↩️",`KG REINGRESADOS${mReing.pct!==null?` · ${mReing.pct}%`:""}`, fmtNum(Math.round(mReing.reKg*10)/10), "#2ecc7a", "document.getElementById('cal-reingreso')?.scrollIntoView({behavior:'smooth',block:'start'})"):""}
+  </div>
   ${cat==="Carne" ? cardCarneMetricas(devs, items, devsCebo) : ""}
 
   <div id="cal-dest-slot">${(topProd||topMotivo)?`
@@ -7897,16 +7997,31 @@ function renderMetricasDevoluciones(){
     </span>
   </div>`:""}</div>
 
-  <div id="cal-evo" class="card" style="${cardStyle}">
+  <div id="cal-evo" class="card" style="${cardStyle};scroll-margin-top:130px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
       ${tituloGrafico("Evolución en el tiempo", unidadMetrica)}
-      <div style="display:flex;gap:6px;flex-wrap:wrap">${pill("devs","Devoluciones")}${pill("kg","Kg")}${pill("unid","Unidades")}</div>
+      <div class="evo-ver"><span>Ver</span>${pill("kg","⚖️ Kg")}${pill("kgmot","🎯 Kg por motivo")}${puedeReing?pill("reing","↩️ Reingresado"):""}${pill("devs","📦 Devoluciones")}${pill("unid","🔢 Unidades")}
+        ${metrica==="kg"&&datosMotivo.length>1?`<select class="inp evo-mot" onchange="S.calidadEvoMotivo=this.value;render()" title="Solo los kg de un motivo"><option value="">Todos los motivos</option>${datosMotivo.map(m=>`<option ${evoMot===m.label?"selected":""}>${escH(m.label)}</option>`).join("")}</select>`:""}</div>
     </div>
-    ${graficoEvolucion(puntos,colorMetrica,"calidad",{sel:diaSel,onClickFn:"calidadSeleccionarDia",unidadTxt:metrica==="devs"?"devoluciones":metrica==="kg"?"kg":"unidades"})}
+    ${metrica==="kgmot" ? (()=>{
+        // los motivos con más kg, el resto junto en «Otros»
+        const kgMot={}; items.forEach(p=>{ if(esKg(p.unidad)&&dias.includes(p.fecha)) kgMot[motivoBase(p)]=(kgMot[motivoBase(p)]||0)+(+p.cantidad||0); });
+        const ord=Object.entries(kgMot).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]), top=ord.slice(0,6).map(([m])=>m), hayOtros=ord.length>6;
+        const series=[...top,...(hayOtros?["Otros"]:[])].map((m,i)=>({nombre:m, color:m==="Otros"?"#64748b":colorMotivoCalidad(m,i),
+          onclick:m==="Otros"?"":`S.calidadMetrica='kg';S.calidadEvoMotivo=decodeURIComponent('${encodeURIComponent(m).replace(/'/g,"%27")}');render()`,
+          valores:dias.map(f=>items.filter(p=>p.fecha===f&&esKg(p.unidad)&&(m==="Otros"?!top.includes(motivoBase(p)):motivoBase(p)===m)).reduce((a,p)=>a+(+p.cantidad||0),0))}));
+        return graficoBarrasApiladas(dias.map(f=>({key:f,label:`${f.slice(8,10)}/${f.slice(5,7)}`})), series, "calidad", {sel:diaSel,onClickFn:"calidadSeleccionarDia",unidadTxt:"kg"}); })()
+      : metrica==="reing" ? graficoBarrasApiladas(dias.map(f=>({key:f,label:`${f.slice(8,10)}/${f.slice(5,7)}`})),
+          [{nombre:"↩️ Reingresó", color:"#2ecc7a", valores:dias.map(f=>porDiaRe[f]?.re||0)}, {nombre:"🗑️ No reingresó", color:"#f05252", valores:dias.map(f=>porDiaRe[f]?.de||0)}],
+          "calidad", {sel:diaSel,onClickFn:"calidadSeleccionarDia",unidadTxt:"kg"})
+      : graficoEvolucion(puntos,colorMetrica,"calidad",{sel:diaSel,onClickFn:"calidadSeleccionarDia",unidadTxt:metrica==="devs"?"devoluciones":metrica==="kg"?"kg":"unidades"})}
+    ${evoMot?`<p style="margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="S.calidadEvoMotivo='';render()">✕ Ver todos los motivos</button></p>`:""}
     ${!diaSel?`<p style="font-size:13px;color:#a9b8d0;margin-top:10px">Pasá el mouse por un día para ver su valor, y tocalo para ver qué se devolvió ese día.</p>`:""}
   </div>
 
   <div id="cal-slot-dia">${detalleDia}</div>
+
+  ${renderCardReingreso(devs, q)}
 
   <div id="cal-motivo" class="card" style="${cardStyle}">
     ${tituloGrafico("¿Por qué se devuelve?", q?`Motivos de "${escH(q)}" · tocá una porción para ver de dónde sale`:"Reparto por motivo · tocá una porción para ver qué productos y sucursales lo explican")}
@@ -7949,13 +8064,7 @@ function renderMetricasDevoluciones(){
 
   ${cardListaDevs}
 
-  <div id="cal-kpis" class="stats-grid" style="margin-bottom:20px">
-    ${statCard("📦","DEVOLUCIONES", devs.length, "var(--teal)")}
-    ${statCard("⚖️","TOTAL KG", fmtNum(Math.round(totalKg*10)/10), "var(--amber)")}
-    ${statCard("🔢","TOTAL UNIDADES", fmtNum(Math.round(totalUnid)), "var(--blue)")}
-    ${statCard("🏪","SUCURSALES", new Set(devs.map(d=>d.sucursal||"—")).size, "var(--purple)")}
-  </div>
-  ${renderCardReingreso(devs)}`;
+  ${cardDiferenciasDevoluciones()}`;
 }
 
 function renderTesoreria(){
