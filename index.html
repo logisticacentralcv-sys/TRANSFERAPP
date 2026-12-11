@@ -835,6 +835,20 @@ tr[onclick]:active td{background:var(--s3)}
 .hs-cierre select{text-transform:none;letter-spacing:0;font-weight:700}
 .hs-buscar-ayuda{font-size:13.5px;color:var(--muted);background:var(--s2);border-radius:10px;padding:10px 14px;margin-top:4px}
 .mt-cab .an-bar{margin-bottom:0;flex:1;min-width:0}
+/* Menús de las pestañas */
+.tab-menu .tab-car{font-size:10px;margin-left:6px;opacity:.7;transition:transform .2s}
+.tab-menu.abierto .tab-car{transform:rotate(180deg)}
+.tab-menu.abierto{background:var(--s1);color:var(--text)}
+.tm-fondo{position:fixed;inset:0;z-index:900;background:transparent}
+.tm-menu{position:fixed;z-index:901;background:var(--s1);border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 50px #000a;padding:6px;overflow:auto;animation:fadeUp .14s ease}
+.tm-grupo{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:10px 10px 4px}
+.tm-it{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:transparent;border:none;border-radius:9px;padding:10px 12px;font:inherit;font-size:14.5px;font-weight:600;color:var(--text);cursor:pointer}
+.tm-it:hover{background:var(--s2)}
+.tm-it.on{background:#4f9eff1f;color:var(--blue)}
+.tm-ok{font-weight:800}
+.tm-titulo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;color:var(--muted);margin:0 0 14px}
+.tm-titulo strong{color:var(--text);font-weight:800}.tm-sep{color:var(--faint)}
+.mt-cab .tm-titulo{margin:0}
 .an-bar{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;background:var(--s1);border:1px solid var(--border);border-left:4px solid var(--blue);border-radius:14px;padding:12px 16px;margin-bottom:16px}
 .an-bar>label{font-size:13px;font-weight:800;color:#a9b8d0;text-transform:uppercase;letter-spacing:.06em}
 .an-bar>select{width:auto;min-width:260px;max-width:100%;font-size:15px;font-weight:700;padding:9px 12px}
@@ -1800,7 +1814,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261211-0850";
+const APP_VERSION = "20261211-0957";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -6943,7 +6957,7 @@ function aplicarRenderDOMInterno(){
   }
 
   const _nb=document.querySelector(".navbar"); if(_nb) document.documentElement.style.setProperty("--nav-h", _nb.offsetHeight+"px");
-  const htmlModal = (S.view==="login" && S.modal!=="identificarLogistica" && !(S.modal==="identidadRep" && S.identidadRepModal?.alIngresar)) ? "" : (renderModals() + renderLightbox());
+  const htmlModal = (S.view==="login" && S.modal!=="identificarLogistica" && !(S.modal==="identidadRep" && S.identidadRepModal?.alIngresar)) ? "" : (renderModals() + renderLightbox() + menuTabHtml());
   if(htmlModal !== _ultimoHTMLModal){
     _ultimoHTMLModal = htmlModal;
     morphSeguro(elModal, `<div id="app-modal">${htmlModal}</div>`);
@@ -7257,7 +7271,7 @@ function renderPlanificacion(){
       <div class="tabs">
         <button class="tab ${S.tabSuc==="abiertas"?"active":""}" onclick="S.tabSuc='abiertas';render()">Abiertas<span class="tab-n">${open.length}</span></button>
         <button class="tab ${S.tabSuc==="historial"?"active":""}" onclick="S.tabSuc='historial';render()">Historial<span class="tab-n">${hist.length}</span></button>
-        ${puedeVerMetricasDevoluciones()?`<button class="tab ${verMetDev?"active":""}" onclick="S.tabSuc='devmet';render()">📉 Métricas de devoluciones</button>`:""}
+        ${puedeVerMetricasDevoluciones()?tabConMenu("suc","devmet","📉 Métricas de devoluciones",verMetDev):""}
         ${puedeVerReclamos()?`<button class="tab ${verReclamo?"active":""}" onclick="S.tabSuc='reclamo';render()">🔁 Reclamos</button>`:""}
         ${puedePedirMant()?`<button class="tab ${verMant?"active":""}" onclick="S.tabSuc='mant';render()">🔧 Mantenimiento${S.mant?(()=>{ const n=misPedidosMant().filter(mantAbierto).length; return n?`<span class="tab-n">${n}</span>`:""; })():""}</button>`:""}
       </div>
@@ -7334,7 +7348,7 @@ function renderLecturaDev(){
     ${pageHead("📦 Devoluciones","Todas las sucursales · 👁 solo lectura: podés ver todo, sin cambiar nada","")}
     ${met?`<div class="tabs" style="margin-bottom:16px">
       <button class="tab ${tab==="lista"?"active":""}" onclick="S.tabLecturaDev='lista';render()">📦 Devoluciones</button>
-      <button class="tab ${tab==="metricas"?"active":""}" onclick="S.tabLecturaDev='metricas';render()">📉 Métricas</button></div>`:""}
+      ${tabConMenu("lectura","devmet","📉 Métricas",tab==="metricas")}</div>`:""}
     ${tab==="metricas" ? renderMetricasDevoluciones() : renderDevoluciones()}
   </div>`;
 }
@@ -7344,7 +7358,7 @@ function renderCalidad(){
   <div style="animation:fadeUp .3s ease">
     ${pageHead("🔍 Calidad","Devoluciones de Fresco y desperdicios de carne",accesosRapidosHtml())}
     <div class="tabs" style="margin-bottom:20px">
-      <button class="tab ${tab==="metricas"?"active":""}" onclick="S.tabCalidad='metricas';render()">📊 Métricas</button>
+      ${tabConMenu("calidad","devmet","📊 Métricas",tab==="metricas")}
       <button class="tab ${tab==="transferencias"?"active":""}" onclick="S.tabCalidad='transferencias';render()">🚚 Transferencias</button>
     </div>
     <div class="vt-content">${tab==="metricas"?renderMetricasCalidad():renderSucursalArea({embedded:true})}</div>
@@ -7648,6 +7662,94 @@ function calidadSeleccionarMotivo(label){
 }
 
 function renderMetricasCalidad(){ return renderMetricasDevoluciones(); }
+// ═══ Menús de las pestañas: al tocar una pestaña con secciones (KPI's Logística, Métricas de devoluciones,
+//     Mantenimiento) se abre su menú justo debajo de la palabra y ahí se elige la sección ═══
+const ACTIVAR_TAB={
+  log:{kpi:()=>{S.tabLog="metricas";}, devmet:()=>{S.tabLog="devMetricas";}, mant:()=>{S.tabLog="mantenimiento";}},
+  admin:{devmet:()=>{S.adminTab="devmet";}, mant:()=>{S.adminTab="mant";}},
+  suc:{devmet:()=>{S.tabSuc="devmet";}},
+  calidad:{devmet:()=>{S.tabCalidad="metricas";}},
+  lectura:{devmet:()=>{S.tabLecturaDev="metricas";}},
+};
+function tabConMenu(ctx, id, label, activo){
+  const ab=!!(S.menuTab && S.menuTab.ctx===ctx && S.menuTab.id===id);
+  return `<button class="tab tab-menu ${activo?"active":""} ${ab?"abierto":""}" aria-haspopup="menu" aria-expanded="${ab}" data-menu="${ctx}-${id}" onclick="abrirMenuTab(event,'${ctx}','${id}')">${label}<span class="tab-car">▾</span></button>`;
+}
+function abrirMenuTab(ev, ctx, id){
+  if(ev) ev.stopPropagation();
+  if(S.menuTab && S.menuTab.ctx===ctx && S.menuTab.id===id){ S.menuTab=null; render(); return; }
+  const el=(ev&&ev.currentTarget)||document.querySelector(`[data-menu="${ctx}-${id}"]`); if(!el) return;
+  const r=el.getBoundingClientRect(), w=Math.min(340, window.innerWidth-16);
+  S.menuTab={ctx, id, x:Math.round(Math.max(8, Math.min(r.left, window.innerWidth-w-8))), y:Math.round(r.bottom+6), w, sy:window.scrollY, ww:window.innerWidth};
+  render();
+}
+function cerrarMenuTab(){ if(S.menuTab){ S.menuTab=null; render(); } }
+function elegirMenuTab(i){
+  const m=S.menuTab; if(!m) return;
+  const it=itemsMenuTab(m.id).filter(x=>!x.g)[i]; S.menuTab=null;
+  if(it){ const act=ACTIVAR_TAB[m.ctx]&&ACTIVAR_TAB[m.ctx][m.id]; if(act) act(); it.fn(); }
+  render(); window.scrollTo({top:0,behavior:"smooth"});
+}
+// Lo que muestra cada menú (con ✓ en lo que se está viendo)
+function itemsMenuTab(id){
+  const out=[];
+  if(id==="kpi"){
+    const sub=KPI_APARTADOS[S.metSub]?S.metSub:"transferencias";
+    [["transferencias","metVerT","resumen"],["recorridos","metVerR","tiempos"]].forEach(([ap,campo,def])=>{
+      out.push({g:KPI_APARTADOS[ap].t});
+      KPI_APARTADOS[ap].vistas.forEach(([k,t])=>out.push({t, on:sub===ap&&(S[campo]||def)===k, fn:()=>{ S.metSub=ap; S[campo]=k; S.histSel=null; if(ap==="recorridos"&&k!=="llegadas") S.histSuc=""; }}));
+    });
+    out.push({g:"⚠️ Incidencias"});
+    out.push({t:"⚠️ Incidencias y llamados de atención", on:sub==="incidencias", fn:()=>{ S.metSub="incidencias"; }});
+  } else if(id==="devmet"){
+    const cats=categoriasDevolucionPermitidas(), fija=categoriaDevolucionFija();
+    const fresco=cats.includes("Fresco") && (!fija || fija==="Fresco"), carne=cats.includes("Carne") && (!fija || fija==="Carne");
+    const catAct=fija || (cats.includes(S.devMetCategoria)?S.devMetCategoria:"");
+    const act=S.devMetVer || (catAct==="Carne"?"carne":"evo");
+    vistasDevoluciones(fresco, carne).forEach(([k,t])=>out.push({t, on:act===k, fn:()=>{
+      S.devMetVer=k; S.calidadDiaSel=""; S.calidadMotivoSel="";
+      if(k==="carne" && !fija) S.devMetCategoria="Carne";
+      else if((k==="reing"||k==="dif") && !fija && !["","Fresco"].includes(S.devMetCategoria||"")) S.devMetCategoria="";
+    }}));
+  } else if(id==="mant"){
+    const tab=S.mantTab||"resumen", verM=S.mantResVer||"atender";
+    let nAb=null; try{ if(S.mant && !S.mant.falta) nAb=(_mm().trabajos||[]).filter(mantAbierto).length; }catch(e){}
+    out.push({g:"📊 Resumen"});
+    [["atender","⚠️ Para atender"],["gasto","💸 Gasto por equipo"],["porEquipo","🧾 Trabajos por equipo"]].forEach(([k,t])=>out.push({t, on:tab==="resumen"&&verM===k, fn:()=>{ S.mantTab="resumen"; S.mantResVer=k; }}));
+    out.push({g:"🗂️ Gestión"});
+    [["trabajos",`🛠️ Trabajos${nAb!=null?` · ${nAb} abierto${nAb!==1?"s":""}`:""}`],["equipos","🧰 Equipos y dispositivos"],["compras","📦 Compras"],["proveedores","📇 Proveedores"]].forEach(([k,t])=>out.push({t, on:tab===k, fn:()=>{ S.mantTab=k; }}));
+  }
+  return out;
+}
+// Análisis de Métricas de devoluciones (el menú y la pantalla usan la misma lista)
+function vistasDevoluciones(fresco, carne){
+  return [
+    ...(carne?[["carne","🥩 Carne: desperdicios y cebo"]]:[]),
+    ["evo","📈 Evolución en el tiempo (kg por día)"],
+    ...(fresco?[["reing","↩️ Reingreso a producción (cortes)"]]:[]),
+    ["motivo","🎯 ¿Por qué se devuelve? (motivos)"],
+    ["prod","📦 Productos más devueltos"],
+    ["suc","🏪 Sucursales con más devoluciones"],
+    ["detalle","🔍 Detalle: sucursal · producto · motivo"],
+    ["lista","📋 Lista de devoluciones"],
+    ...(fresco?[["dif","📏 Diferencias: lo declarado vs. lo que llegó"]]:[]),
+  ];
+}
+function menuTabHtml(){
+  const m=S.menuTab; if(!m) return "";
+  let n=0;
+  return `<div class="tm-fondo" onclick="cerrarMenuTab()"></div>
+    <div class="tm-menu" role="menu" style="left:${m.x}px;top:${m.y}px;width:${m.w}px;max-height:calc(100vh - ${m.y+12}px)">${itemsMenuTab(m.id).map(it=>it.g
+      ? `<div class="tm-grupo">${escH(it.g)}</div>`
+      : `<button class="tm-it ${it.on?"on":""}" role="menuitem" onclick="elegirMenuTab(${n++})"><span>${escH(it.t)}</span>${it.on?`<span class="tm-ok">✓</span>`:""}</button>`).join("")}</div>`;
+}
+// Dónde estoy (en vez de un desplegable adentro de la pantalla)
+const tituloSeccion = (...partes) => `<div class="tm-titulo">${partes.filter(Boolean).map((p,i)=>i?`<span class="tm-sep">›</span><strong>${escH(p)}</strong>`:`<span>${escH(p)}</span>`).join("")}</div>`;
+// se cierra si la página se mueve de verdad (no por un roce al tocar) o si cambia el ancho
+window.addEventListener("resize", ()=>{ if(typeof S!=="undefined" && S.menuTab && Math.abs(window.innerWidth-(S.menuTab.ww||0))>40) cerrarMenuTab(); });
+window.addEventListener("scroll", ()=>{ if(typeof S!=="undefined" && S.menuTab && Math.abs(window.scrollY-(S.menuTab.sy||0))>60) cerrarMenuTab(); }, {passive:true});
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && typeof S!=="undefined" && S.menuTab) cerrarMenuTab(); });
+
 // Desplegable para elegir qué análisis ver (en vez de todo junto, uno abajo del otro)
 // opciones: [[valor, texto], …] o grupos {grupo:"…", items:[[valor,texto],…]}
 function selectorAnalisis(id, label, opciones, valor, onchange, extra){
@@ -7968,17 +8070,7 @@ function renderMetricasDevoluciones(){
   </div>`;
   const COLOR_CAT={Fresco:"var(--teal)",Secos:"var(--amber)",Congelado:"var(--blue)",Carne:"#fb7185"};
   // Un análisis por vez (se elige en el desplegable): filtros y totales siempre arriba
-  const vistasDev=[
-    ...(cat==="Carne"?[["carne","🥩 Carne: desperdicios y cebo"]]:[]),
-    ["evo","📈 Evolución en el tiempo (kg por día)"],
-    ...(hayReingreso?[["reing","↩️ Reingreso a producción (cortes)"]]:[]),
-    ["motivo","🎯 ¿Por qué se devuelve? (motivos)"],
-    ["prod","📦 Productos más devueltos"],
-    ["suc","🏪 Sucursales con más devoluciones"],
-    ["detalle","🔍 Detalle: sucursal · producto · motivo"],
-    ["lista","📋 Lista de devoluciones"],
-    ...(puedeReing?[["dif","📏 Diferencias: lo declarado vs. lo que llegó"]]:[]),
-  ];
+  const vistasDev=vistasDevoluciones(puedeReing, cat==="Carne");   // se elige tocando la pestaña (menú)
   let ver=S.devMetVer || (cat==="Carne"?"carne":"evo");
   if(!vistasDev.some(v=>v[0]===ver)) ver=vistasDev[0][0];
   return `
@@ -8024,7 +8116,6 @@ function renderMetricasDevoluciones(){
     ${statCard("🏪","SUCURSALES", new Set(devs.map(d=>d.sucursal||"—")).size, "var(--purple)")}
     ${hayReingreso?statCard("↩️",`KG REINGRESADOS${mReing.pct!==null?` · ${mReing.pct}%`:""}`, fmtNum(Math.round(mReing.reKg*10)/10), "#2ecc7a", "S.devMetVer='reing';render()"):""}
   </div>
-  ${selectorAnalisis("dev-ver","📊 ¿Qué querés analizar?", vistasDev, ver, "S.devMetVer=this.value;S.calidadDiaSel='';S.calidadMotivoSel='';render()")}
   ${ver==="carne" ? cardCarneMetricas(devs, items, devsCebo) : ""}
 
   <div id="cal-dest-slot">${(topProd||topMotivo)?`
@@ -8060,7 +8151,7 @@ function renderMetricasDevoluciones(){
 
   <div id="cal-slot-dia">${detalleDia}</div>`:""}
 
-  ${ver==="reing"?renderCardReingreso(devs, q):""}
+  ${ver==="reing"?(renderCardReingreso(devs, q)||`<div id="cal-reingreso" class="card" style="${cardStyle}">${tituloGrafico("🏭 Reingreso a producción")}<p style="color:#a9b8d0;font-size:14px;padding:10px 0">Todavía no hay frescos controlados por Producción con estos filtros.</p></div>`):""}
 
   ${ver==="motivo"?`<div id="cal-motivo" class="card" style="${cardStyle}">
     ${tituloGrafico("¿Por qué se devuelve?", q?`Motivos de "${escH(q)}" · tocá una porción para ver de dónde sale`:"Reparto por motivo · tocá una porción para ver qué productos y sucursales lo explican")}
@@ -8377,10 +8468,10 @@ function renderAdmin(){
       <div class="tabs">
         <button class="tab ${S.adminTab==="solicitudes"?"active":""}" onclick="S.adminTab='solicitudes';render()">📋 Solicitudes</button>
         <button class="tab ${S.adminTab==="usuarios"?"active":""}" onclick="S.adminTab='usuarios';render()">👤 Usuarios</button>
-        <button class="tab ${S.adminTab==="devmet"?"active":""}" onclick="S.adminTab='devmet';render()">📉 Métricas de devoluciones</button>
+        ${tabConMenu("admin","devmet","📉 Métricas de devoluciones",S.adminTab==="devmet")}
         <button class="tab ${S.adminTab==="catalogo"?"active":""}" onclick="S.adminTab='catalogo';render()">📚 Catálogo</button>
         <button class="tab ${S.adminTab==="recorridos"?"active":""}" onclick="S.adminTab='recorridos';S.subTabRec='armar';S.armadosCargados=false;render()">🚛 Recorridos</button>
-        <button class="tab ${S.adminTab==="mant"?"active":""}" onclick="S.adminTab='mant';render()">🔧 Mantenimiento</button>
+        ${tabConMenu("admin","mant","🔧 Mantenimiento",S.adminTab==="mant")}
         <button class="tab ${S.adminTab==="config"?"active":""}" onclick="S.adminTab='config';render()">⚙️ Configuración</button>
       </div>
     </div>
@@ -10447,7 +10538,9 @@ function renderLogistica(){
     ${S.user?.perfil==="encargadoFresco"?renderEntregarAlRepartidorBanner():""}
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
       <div class="tabs" style="margin-bottom:0">
-        ${tabs.map(([k,txt])=>`<button class="tab ${S.tabLog===k?"active":""}" onclick="S.tabLog='${k}';${k==="flotaDash"?"if(!S.flotaDash)cargarDashboardFlota();":""}render()">${txt}</button>`).join("")}
+        ${tabs.map(([k,txt])=>{ const menu={metricas:"kpi",devMetricas:"devmet",mantenimiento:"mant"}[k];
+          return menu ? tabConMenu("log", menu, txt, S.tabLog===k)
+            : `<button class="tab ${S.tabLog===k?"active":""}" onclick="S.menuTab=null;S.tabLog='${k}';${k==="flotaDash"?"if(!S.flotaDash)cargarDashboardFlota();":""}render()">${txt}</button>`; }).join("")}
       </div>
       <div class="actions-bar">
         ${!["recorridos","flotaDash","devMetricas","mantenimiento","pedidosMant"].includes(S.tabLog) && puede("nuevaTransferencia")?`<button class="btn btn-success btn-md" onclick="openModal('nuevaSol')">+ Nueva transferencia</button>`:""}
@@ -11663,7 +11756,8 @@ function renderMetricasConSub(){
   const ver = sub==="transferencias" ? (S.metVerT||"resumen") : sub==="recorridos" ? (S.metVerR||"tiempos") : "";
   const selVer = ap.vistas.length ? `<span class="an-extra"><label for="kpi-ver" style="font-size:13px;font-weight:800;color:#a9b8d0;text-transform:uppercase;letter-spacing:.06em">Ver</label>
       <select id="kpi-ver" class="inp" style="width:auto;min-width:260px;font-size:15px;font-weight:700;padding:9px 12px" onchange="${sub==="transferencias"?"S.metVerT":"S.metVerR"}=this.value;S.histSel=null;render()">${ap.vistas.map(([k,t])=>`<option value="${k}" ${ver===k?"selected":""}>${escH(t)}</option>`).join("")}</select></span>` : "";
-  return `${selectorAnalisis("kpi-ap","📊 Apartado", Object.entries(KPI_APARTADOS).map(([k,o])=>[k,o.t]), sub, "S.metSub=this.value;S.histSel=null;render()", selVer)}
+  const verTxt=(ap.vistas.find(v=>v[0]===ver)||[])[1]||"";
+  return `${tituloSeccion("📊 KPI's Logística", ap.t, verTxt)}
     ${sub==="recorridos"?renderHistoricoRecorridos():sub==="incidencias"?renderMetricasIncidencias():renderMetricas()}`;
 }
 function renderMetricas(){
@@ -14575,7 +14669,7 @@ function renderMantenimiento(){
   const secciones=[["resumen",`📊 Resumen${al.n?` · ${al.n} para atender`:""}`],["trabajos",`🛠️ Trabajos · ${abiertos} abierto${abiertos!==1?"s":""}`],["equipos","🧰 Equipos y dispositivos"],["compras","📦 Compras"],["proveedores","📇 Proveedores"]];
   return `<div class="mt">
     <div class="mt-cab">
-      ${selectorAnalisis("mant-sec","🔧 Sección", secciones, tab, "S.mantTab=this.value;render()")}
+      ${tituloSeccion("🔧 Mantenimiento", tab==="resumen"?"📊 Resumen":(secciones.find(x=>x[0]===tab)||[])[1], tab==="resumen"?({atender:"⚠️ Para atender",gasto:"💸 Gasto por equipo",porEquipo:"🧾 Trabajos por equipo"})[["atender","gasto","porEquipo"].includes(S.mantResVer)?S.mantResVer:"atender"]:"")}
       <div class="mt-acc">
         <button class="btn btn-ghost btn-sm" onclick="cargarMant(true)" title="Traer lo último">↻</button>
         ${tab==="compras"?`<button class="btn btn-success btn-md" onclick="abrirMantCompra()">+ Cargar compra</button>`
@@ -14628,7 +14722,6 @@ function renderMantResumen(al){
     <div class="mt-kpi"><span>Gastado en ${anio}</span><strong>${_mpes(gastoAnio)}</strong><small>en trabajos (sin garantía ni seguro)${comprasAnio?` · compras ${_mpes(comprasAnio)}`:""}</small></div>
     <div class="mt-kpi"><span>Tiempo de resolución</span><strong>${prom!=null?`${prom} día${prom!==1?"s":""}`:"—"}</strong><small>promedio, de que se detecta a que se termina</small></div>
   </div>
-  ${selectorAnalisis("mant-res","📊 Ver", [["atender",`⚠️ Para atender${nAt?` (${nAt})`:""}`],["gasto",`💸 Gasto por equipo en ${anio}`],["porEquipo","🧾 Trabajos por equipo"]], verM, "S.mantResVer=this.value;render()")}
   ${verM==="atender"?`<div class="card mt-card"><h3>⚠️ Para atender</h3>
       ${!al.urg.length && !venc.length && !al.sinTratar.length?`<p class="mt-vacio">Nada urgente. ✅</p>`:""}
       ${al.urg.length?`<div class="mt-sub">Urgentes o que no pueden circular</div>${al.urg.map(_mtFila).join("")}`:""}
