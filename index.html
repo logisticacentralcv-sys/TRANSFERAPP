@@ -1814,7 +1814,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261211-0957";
+const APP_VERSION = "20261212-1153";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -12802,7 +12802,7 @@ async function asignarAArmado(reqId){
   const a=armadoDe(S.armadoSel), r=S.requests.find(x=>x.id===reqId); if(!a||!r) return;
   if(r.tipoPedido==="bolsin" && noLlevaBolsines(a)){ toast(`🎒 Los bolsines no van con ${_esVerduleria(a.recorrido)?"Verdulería":"un recorrido que no vuelve a Fábrica"}`,"warn"); return; }
   if(!_armadoAbierto(a) && !esAdminRec()) return;
-  let yaAvisado=false;
+  let yaAvisado=false, _revisitar=[];
   if(a.estado==="EN_CURSO"){
     await cargarAvanceArmado(a.id);   // por dónde pasó, al momento
     if(saleDeFabrica(r) && yaPasoPorFabrica(a) && !esAdminRec()){ toast(`🔒 ${a.recorrido} ya pasó por Fábrica: no se le puede sumar algo que sale de Fábrica`,"warn"); return; }
@@ -12812,6 +12812,9 @@ async function asignarAArmado(reqId){
     const pasadas=[pts.o, pts.d].filter(Boolean).filter((n,i,arr)=>arr.findIndex(x=>normNotif(x)===normNotif(n))===i)
       .map(n=>({n, l:lleg.filter(l=>normNotif(l.sucursal)===normNotif(n)).pop()})).filter(x=>x.l && !pend.includes(normNotif(x.n)));
     const quien=a.nombreRep||"el repartidor";
+    // qué parada hay que volver a agregar: el origen si ya pasó por ahí; si sale con el camión, el destino
+    const oPas=pts.o && pasadas.some(x=>normNotif(x.n)===normNotif(pts.o)), dPas=pts.d && pasadas.some(x=>normNotif(x.n)===normNotif(pts.d));
+    _revisitar = oPas ? [pts.o] : (dPas && !pts.o ? [pts.d] : []);
     if(pasadas.length){
       if(!confirm(`🚚 ${codigoArmado(a)} (${quien}) ya pasó por ${pasadas.map(x=>`${x.n} (${_hmLleg(x.l.ts)})`).join(" y ")}.\n\n¿Agregar igual la ${r.id}? Va a tener que volver a pasar por ${pasadas.map(x=>x.n).join(" y ")}.`)) return;
       yaAvisado=true;
@@ -12832,6 +12835,13 @@ async function asignarAArmado(reqId){
   const { error } = await sb.from("solicitudes").update(toSnakeRow(ch)).eq("id",reqId);
   if(error){ toast(/armado_id/.test(error.message||"")?"⚠️ Falta correr recorridos_01_armados.sql en Supabase":"⚠️ No se pudo asignar","warn"); return; }
   S.requests=S.requests.map(x=>x.id===reqId?{...x,...ch}:x);
+  // Confirmó volver a pasar por un lugar por el que ya pasó: se agrega esa parada (después de lo hecho), así se ve
+  // en el recorrido aunque las paradas hechas cuenten como resueltas
+  if(a.estado==="EN_CURSO" && yaAvisado && _revisitar.length){
+    const {p, n:hechas}=_paradasConHechas(a); let desde=hechas;
+    for(const n of _revisitar){ const m=mejorLugarParaParada(a, p, n, desde); const i=m.i<0?p.length:m.i; p.splice(i,0,n); desde=i+1; }
+    await guardarArmadoCampos(a.id,{paradas:p});
+  }
   if(a.estado==="EN_CURSO" && a.dniRep){
     crearNotificacion(`REP:${a.dniRep}`, `🚛 Te sumaron la ${reqId} a tu recorrido ${a.recorrido}: ${origenLabel(r)} → ${r.destino||""}`, reqId);
     toast(`📲 Le avisamos a ${a.nombreRep||"el repartidor"}`);
@@ -12970,9 +12980,22 @@ function paradasArmado(a, mias){
   const asign=mias.map(r=>({r, ...(_puntosTransfArmado(a, r, ex))}));
   // dónde se retira: lo ya cargado, donde se retiró (si está en la lista); lo demás, en lo que falta del recorrido
   const ioDe=x=>!x.o ? -1 : cargada(x.r) ? -1 : pos(x.o, minIdx);
+  // EN CURSO: una parada por la que YA PASÓ cuenta como hecha para lo que se podía resolver ahí, aunque el repartidor
+  // no lo haya registrado en la app (no se vuelve a agregar al final). Solo se vuelve a pasar si de verdad hace falta:
+  // lo que se retira en una parada que todavía falta y va a un lugar por el que ya pasó, o lo que Logística sumó
+  // después (en ese caso la parada queda agregada a mano, ver asignarAArmado).
+  const _ts = t => { const n=new Date(t||0).getTime(); return isNaN(n)?0:n; };
+  const visita = (n, desdeTs) => { for(let i=0;i<minIdx;i++) if(normNotif(base[i].nombre)===normNotif(n) && _ts(base[i].llego)>=desdeTs) return i; return -1; };
+  const disponibleDesde = x => {            // desde cuándo podía ir arriba del camión
+    if(cargada(x.r)) return x.r.levantadoAt ? _ts(x.r.levantadoAt) : 0;
+    if(!x.o) return 0;                      // salió con el camión
+    if(pos(x.o,minIdx)>=0) return Infinity; // todavía tiene que pasar a retirarla
+    const iv=visita(x.o,0); return iv>=0 ? _ts(base[iv].llego) : Infinity;
+  };
+  const yaPaso = n => minIdx>0 && visita(n,0)>=0;
   // faltan paradas: primero los orígenes, y cada uno ANTES de los destinos de lo que se retira ahí
   // (así, por ejemplo, el Depósito con cosas para varias sucursales queda antes que ellas y no se repite el recorrido)
-  [...new Set(asign.filter(x=>x.o && !cargada(x.r) && pos(x.o,minIdx)<0).map(x=>normNotif(x.o)))].forEach(k=>{
+  [...new Set(asign.filter(x=>x.o && !cargada(x.r) && pos(x.o,minIdx)<0 && !yaPaso(x.o)).map(x=>normNotif(x.o)))].forEach(k=>{
     const xs=asign.filter(x=>x.o && !cargada(x.r) && normNotif(x.o)===k); if(pos(xs[0].o,minIdx)>=0) return;
     const lims=xs.map(x=>x.d?pos(x.d,minIdx):-1).filter(i=>i>=0);
     insertar(xs[0].o, minIdx, lims.length?Math.min(...lims):base.length);
@@ -12980,16 +13003,18 @@ function paradasArmado(a, mias){
   // el destino tiene que quedar DESPUÉS del origen (si estaba antes, se vuelve a pasar)
   asign.forEach(x=>{
     let io=ioDe(x);
-    if(x.o && !cargada(x.r) && io<0) io=insertar(x.o,minIdx);
+    if(x.o && !cargada(x.r) && io<0 && !yaPaso(x.o)) io=insertar(x.o,minIdx);
     const desde=Math.max(io+1, minIdx);
-    if(x.d && pos(x.d,desde)<0) insertar(x.d,desde);
+    if(x.d && pos(x.d,desde)<0 && !(minIdx>0 && visita(x.d, disponibleDesde(x))>=0)) insertar(x.d,desde);
   });
   base.forEach(p=>{ p.dj=[]; p.rt=[]; });
   asign.forEach(x=>{
     const io=ioDe(x);
     if(io>=0) base[io].rt.push(x.r);
-    else if(x.o && cargada(x.r)){ const iv=pos(x.o,0); if(iv>=0 && iv<minIdx) base[iv].rt.push(x.r); }   // se ve dónde se retiró
-    if(x.d){ const id=pos(x.d,Math.max(io+1,minIdx)); if(id>=0) base[id].dj.push(x.r); }
+    else if(x.o){ const iv=visita(x.o,0); if(iv>=0) base[iv].rt.push(x.r); }   // se ve dónde se retiró (o dónde se tenía que retirar)
+    if(x.d){ const iv=minIdx>0 ? visita(x.d, disponibleDesde(x)) : -1;   // ya pasó por ahí con eso arriba: queda en esa parada
+      const id=iv>=0 ? iv : pos(x.d,Math.max(io+1,minIdx));
+      if(id>=0) base[id].dj.push(x.r); }
   });
   // las que no se buscaron: al final del recorrido (antes de la vuelta), una parada por dirección
   asign.forEach(x=>{ [["lo","rt"],["ld","dj"]].forEach(([k,lista])=>{ if(!x[k]) return;
