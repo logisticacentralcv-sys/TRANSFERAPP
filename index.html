@@ -1814,7 +1814,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261212-1153";
+const APP_VERSION = "20261214-0643";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2194,12 +2194,12 @@ function esOtraDireccion(destino){
 
 const UNIDADES    = ["Unidades","Cajas","Bultos","Pallets","Kg","Litros","Paquetes","Atados"];
 const PRIORIDADES = ["Baja","Media","Alta","Urgente"];
-const ESTADOS     = ["Pendiente Tesorería","Pendiente","En revisión","Aprobada","Programada","Lista para retirar","En tránsito","En fábrica","En el buzón","Entregada (sin confirmar)","Entregada","No entregada","No levantada","Rechazada","Cancelada","Reprogramada"];
+const ESTADOS     = ["Pendiente Tesorería","Pendiente","En revisión","Aprobada","Programada","Lista para retirar","En tránsito","En fábrica","En el buzón","Entregada (sin confirmar)","Entregada","Cerrada sin reclamos","No entregada","No levantada","Rechazada","Cancelada","Reprogramada"];
 
 const S_COLOR = {
   "Pendiente Tesorería":"#c98a1f","Pendiente":"#8b9dc0","En revisión":"#4f9eff","Aprobada":"#2ecc7a",
   "Programada":"#9b8ff7","En tránsito":"#f5a623","En fábrica":"#2de0c4","En el buzón":"#4f9eff",
-  "Entregada":"#1fa86a","Entregada (sin confirmar)":"#c98a1f","Lista para retirar":"#34d399","Rechazada":"#f05252","Cancelada":"#8b9dc0","No entregada":"#ff6b35","No levantada":"#ff8c6b","Reprogramada":"#ff8c6b",
+  "Entregada":"#1fa86a","Entregada (sin confirmar)":"#c98a1f","Lista para retirar":"#34d399","Rechazada":"#f05252","Cancelada":"#8b9dc0","Cerrada sin reclamos":"#5fb3a6","No entregada":"#ff6b35","No levantada":"#ff8c6b","Reprogramada":"#ff8c6b",
 };
 const P_COLOR = {"Baja":"#8b9dc0","Media":"#4f9eff","Alta":"#f5a623","Urgente":"#f05252"};
 
@@ -2591,7 +2591,7 @@ async function fetchTodasLasFilas(tabla, query){
 // Tesorería, Calidad) o a pedido ("Ver también lo anterior"). Antes se traía toda la
 // historia cada vez que se entraba o se volvía a la app.
 const DIAS_CARGA_INICIAL = 90;
-const ESTADOS_CERRADOS_SOL = ["Entregada","Cancelada","Rechazada","No entregada"];
+const ESTADOS_CERRADOS_SOL = ["Entregada","Cerrada sin reclamos","Cancelada","Rechazada","No entregada"];
 const _inicioVentana = () => new Date(Date.now()-DIAS_CARGA_INICIAL*864e5).toISOString();
 const _listaCerrados = () => `(${ESTADOS_CERRADOS_SOL.map(e=>`"${e}"`).join(",")})`;
 const _ordenarPorFecha = arr => arr.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
@@ -2735,7 +2735,7 @@ function bultosRealesHoy(recorrido, sucursal){
     normNotif(r.recorrido)===normNotif(recorrido) &&
     normNotif(r.destino)===normNotif(sucursal) &&
     r.fechaRequerida===hoy &&
-    !["Rechazada","Cancelada","No entregada"].includes(r.estado)
+    !["Rechazada","Cancelada","No entregada","Cerrada sin reclamos"].includes(r.estado)
   ).reduce((a,r)=>a+(Number(r.cantidad)||0),0);
 }
 
@@ -9477,11 +9477,11 @@ function renderRecepcionista(){
 
   // ENTRANTES: destino = fábrica (no depósito)
   const entrantes  = S.requests.filter(r=>esDestinoSoloFabrica(r));
-  const entActivas = entrantes.filter(r=>!["Entregada","Rechazada","Cancelada","No entregada","No levantada"].includes(r.estado));
-  const entHist    = entrantes.filter(r=>["Entregada","Rechazada","Cancelada","No entregada","No levantada"].includes(r.estado));
+  const entActivas = entrantes.filter(r=>!["Entregada","Cerrada sin reclamos","Rechazada","Cancelada","No entregada","No levantada"].includes(r.estado));
+  const entHist    = entrantes.filter(r=>["Entregada","Cerrada sin reclamos","Rechazada","Cancelada","No entregada","No levantada"].includes(r.estado));
 
   // SALIENTES: lo que sale de Fábrica (también de sus áreas y lo que espera su 2º tramo) — misma regla que al entregar con DNI
-  const FIN_SAL=["Entregada","Entregada (sin confirmar)","En el buzón","Rechazada","Cancelada","No levantada"];
+  const FIN_SAL=["Entregada","Entregada (sin confirmar)","En el buzón","Cerrada sin reclamos","Rechazada","Cancelada","No levantada"];
   const salientes  = S.requests.filter(r=>saleDeFabricaRecepcion(r) || (esOrigenSoloFabrica(r) && r.tipoPedido!=="bolsin"));
   const salActivas = salientes.filter(r=>!FIN_SAL.includes(r.estado));
   const salHist    = salientes.filter(r=>FIN_SAL.includes(r.estado));
@@ -10240,7 +10240,7 @@ async function soltarNoAprobadasDeRecorridos(){
   return mal.length;
 }
 async function asignarRecorridoAuto(r){
-  if(!r || (r.armadoId && _armadoAbierto(armadoDe(r.armadoId))) || ["Entregada","Cancelada","Rechazada"].includes(r.estado)) return null;
+  if(!r || (r.armadoId && _armadoAbierto(armadoDe(r.armadoId))) || ["Entregada","Cerrada sin reclamos","Cancelada","Rechazada"].includes(r.estado)) return null;
   if(!listaParaRecorrido(r)) return null;   // todavía no está aprobada (o es un quiebre sin planificar): no va en un recorrido
   const esBolsin = r.tipoPedido==="bolsin";
   try{ await cargarDatosQR(); }catch(e){}
@@ -10727,7 +10727,7 @@ function renderLogTabla(){
             <td class="muted-cell">${r.recorrido?badge(r.recorrido,"var(--teal)"):"—"}</td>
 
             <td style="white-space:nowrap" onclick="event.stopPropagation()">
-              ${puede("solicitudes")&&r.estado!=="Entregada"&&r.estado!=="Rechazada"&&r.estado!=="Cancelada"?`<button class="btn btn-primary btn-sm" onclick="openGestionar('${escH(r.id)}')">Gestionar</button>`:""}
+              ${puede("solicitudes")&&!["Entregada","Rechazada","Cancelada","Cerrada sin reclamos"].includes(r.estado)?`<button class="btn btn-primary btn-sm" onclick="openGestionar('${escH(r.id)}')">Gestionar</button>`:""}
             </td>
           </tr>`).join("")}
         </tbody>
@@ -11911,6 +11911,7 @@ function renderMetricas(){
         <div class="kpi-mini"><div class="kpi-mini-val" style="color:var(--red)">${reqs.filter(r=>r.prioridad==="Urgente").length}</div><div class="kpi-mini-lbl">Urgentes</div></div>
         <div class="kpi-mini"><div class="kpi-mini-val" style="color:var(--amber)">${reqs.filter(r=>r.estado==="Rechazada").length}</div><div class="kpi-mini-lbl">Rechazadas</div></div>
         <div class="kpi-mini"><div class="kpi-mini-val" style="color:var(--muted)">${reqs.filter(r=>r.estado==="Cancelada").length}</div><div class="kpi-mini-lbl">Canceladas</div></div>
+        <div class="kpi-mini"><div class="kpi-mini-val" style="color:#5fb3a6">${reqs.filter(r=>r.estado==="Cerrada sin reclamos").length}</div><div class="kpi-mini-lbl">Cerradas sin reclamos</div></div>
         <div class="kpi-mini"><div class="kpi-mini-val" style="color:var(--teal)">${reqs.filter(r=>r.estado==="Entregada").length}</div><div class="kpi-mini-lbl">Entregadas</div></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--border)">
@@ -12154,7 +12155,7 @@ const noLlevaBolsines = a => !a || _esVerduleria(a.recorrido) || normNotif(extre
 // Bolsines que quedaron asignados a Verdulería (o a un recorrido que no vuelve a Fábrica) y todavía no se retiraron:
 // se sacan de ahí y se vuelven a asignar a uno que corresponda
 async function corregirBolsinesMalAsignados(){
-  const malos=S.requests.filter(r=>r.tipoPedido==="bolsin" && r.armadoId && !["En tránsito","Entregada","En el buzón","Cancelada","Rechazada"].includes(r.estado)
+  const malos=S.requests.filter(r=>r.tipoPedido==="bolsin" && r.armadoId && !["En tránsito","Entregada","En el buzón","Cerrada sin reclamos","Cancelada","Rechazada"].includes(r.estado)
     && (()=>{ const a=armadoDe(r.armadoId); return a && _armadoAbierto(a) && noLlevaBolsines(a); })());
   for(const r of malos){
     const ch={armadoId:null, updatedAt:now()};
@@ -13519,7 +13520,7 @@ function renderRepartidorSinRecorrido(){
 }
 // ═══ Etiqueta del paquete en todos lados (misma trazabilidad) ═══
 function verEtiqueta(id){ S.etiquetaInfo={id, ver:true}; S.modal="etiquetaInfo"; render(); }
-const chipEtiqueta = r => r && r.tipoPedido!=="bolsin" && !["Entregada","Cancelada","Rechazada"].includes(r.estado)
+const chipEtiqueta = r => r && r.tipoPedido!=="bolsin" && !["Entregada","Cerrada sin reclamos","Cancelada","Rechazada"].includes(r.estado)
   ? `<span class="chip etq-chip" onclick="event.stopPropagation();verEtiqueta('${escH(r.id)}')" title="Ver la etiqueta del paquete">🏷️ ${escH(etiquetaPreparacion(r))}</span>` : "";
 function minDescargaPorDefecto(){ const v=+S.config?.minDescargaDefault; return v>0?v:10; }
 async function guardarDescargaDefecto(v){
@@ -13640,7 +13641,7 @@ async function guardarArmadoCampos(id, ch){
 }
 function rutaMover(id,i,d){ const p=[...paradasDeArmado(armadoDe(id))], j=i+d; if(j<0||j>=p.length) return; [p[i],p[j]]=[p[j],p[i]]; guardarArmadoCampos(id,{paradas:p}); }
 // Lo terminado (entregado, cancelado, en el buzón…) ya no cuenta en el recorrido
-const ESTADOS_FUERA_RECORRIDO=["Entregada","Entregada (sin confirmar)","Cancelada","Rechazada","En el buzón"];
+const ESTADOS_FUERA_RECORRIDO=["Entregada","Entregada (sin confirmar)","Cerrada sin reclamos","Cancelada","Rechazada","En el buzón"];
 const pendienteEnRecorrido = r => !ESTADOS_FUERA_RECORRIDO.includes(r.estado);
 const transfDelArmado = a => a ? S.requests.filter(r=>r.armadoId===a.id && pendienteEnRecorrido(r)) : [];
 // Sacar una parada (también en curso, si todavía no llegó): lo que había para dejar/retirar ahí se saca del recorrido,
@@ -13838,7 +13839,7 @@ function etaDeSolicitud(r){
 const _hhmm2 = d => d ? String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0") : "";
 // Aviso para quien cargó la transferencia: con qué recorrido se retira hoy
 function avisoRecorridoHoy(r){
-  if(!r || !r.armadoId || ["Entregada","Cancelada","Rechazada","Entregada (sin confirmar)"].includes(r.estado)) return "";
+  if(!r || !r.armadoId || ["Entregada","Cerrada sin reclamos","Cancelada","Rechazada","Entregada (sin confirmar)"].includes(r.estado)) return "";
   if(S.armados===undefined){ S.armados=null; cargarArmados().then(()=>render()).catch(()=>{}); return ""; }
   const a=armadoDe(r.armadoId); if(!a || !_armadoAbierto(a)) return "";
   const eta=etaDeSolicitud(r);
@@ -16519,7 +16520,7 @@ function renderFormNueva(){
 const ESTADOS_ANTES_DE_LISTA=["Pendiente","Pendiente Tesorería","En revisión","Aprobada","Programada","Reprogramada","Rechazada","Cancelada"];
 const recorridoVisible = r => S.user?.rol!=="sucursal" || !!r?.armadoId || !ESTADOS_ANTES_DE_LISTA.includes(r?.estado);   // si se asignó solo, se le avisa
 // ═══ "No se hizo": una transferencia que figura cerrada pero en realidad no se hizo (Planificación, Logística, Admin) ═══
-const ESTADOS_CERRADOS_NSH=["Entregada","Entregada (sin confirmar)","En el buzón","Cancelada","Rechazada"];
+const ESTADOS_CERRADOS_NSH=["Entregada","Entregada (sin confirmar)","En el buzón","Cerrada sin reclamos","Cancelada","Rechazada"];
 const puedeMarcarNoSeHizo = r => !!r && ["planificacion","logistica","admin"].includes(S.user?.rol) && ESTADOS_CERRADOS_NSH.includes(r.estado);
 const MOTIVOS_NSH=["No se entregó","No se retiró","Se cerró sola sin hacerse","Otro"];
 function abrirNoSeHizo(id){ S.nsh={id, motivo:"", nota:"", reabrir:true, falta:true, err:""}; S.modal="noSeHizo"; render(); }
@@ -16644,17 +16645,21 @@ function renderDetalle(){
   if(r.dniLogistica || r.approvedAt || r.estado==="Rechazada" || r.estado==="Cancelada"){
     const esRechazada = r.estado==="Rechazada";
     const esCancelada  = r.estado==="Cancelada"; // la retiró quien la pidió, no Logística
+    const cerroLog = esCancelada && r.cambioManualEstado==="Cancelada" && r.cambioManualPor;   // la cerró Logística
     const esFabricaFlow2 = r.pasaPorFabrica===true||r.pasaPorFabrica==="true"||r.pasaPorFabrica==="si";
-    const tituloLog = esCancelada ? "Cancelada por el solicitante"
+    const tituloLog = cerroLog ? `🗂️ Cerrada por ${r.cambioManualPor}: no se va a hacer`
+                     : esCancelada ? "Cancelada por el solicitante"
                      : esRechazada ? "Rechazada por Logística"
                      : esFabricaFlow2 ? "Aprobada — pasa por fábrica"
                      : "Aprobada por Logística";
     const nombreLog = r.nombreLogistica || "Logística";
-    const metaLog = esCancelada
+    const metaLog = cerroLog
+      ? `${fdt(r.cambioManualAt||r.updatedAt)}${(String(r.comentario||"").match(/🗂️ Cerrada por [^:]+: ([^\n]+)/)||[])[1]?" · "+(String(r.comentario||"").match(/🗂️ Cerrada por [^:]+: ([^\n]+)/)||[])[1]:""}`
+      : esCancelada
       ? `${fdt(r.updatedAt)} · ${solicitanteLabel(r)}`
       : esLogistica
       // Logística: hora + quién aprobó + comentario (nunca DNI)
-      ? `${fdt(r.approvedAt||r.updatedAt)} · ${nombreLog}${r.comentario?" · "+r.comentario:""}`
+      ? `${fdt(r.approvedAt||r.updatedAt)} · ${nombreLog}${(()=>{ const c=String(r.comentario||"").split("\n").filter(l=>!/^🗂️ Cerrada/.test(l)).join(" · ").trim(); return c?" · "+c:""; })()}`
       // Repartidor: SOLO la instrucción específica para ellos, nada más
       : S.user?.rol==="repartidor"
         ? r.comentarioRepartidor || ""
@@ -16770,6 +16775,13 @@ function renderDetalle(){
     steps.push({dot:S_COLOR["En el buzón"], title:"📫 Dejado en el buzón", meta:metaDejo});
   }
 
+  // ── Cerrada sin reclamos: pasaron días y nadie reclamó (no se sabe si se hizo) ──
+  if(r.estado==="Cerrada sin reclamos"){
+    const nota=(String(r.comentario||"").match(/🗂️ Cerrada sin reclamos[^\n]*/)||[])[0]||"";
+    const extra=(nota.match(/ — (.+)$/)||[])[1]||"";
+    steps.push({dot:S_COLOR["Cerrada sin reclamos"], title:"🗂️ Cerrada sin reclamos",
+      meta:`${verHoraTomaEntrega?fdt(r.cambioManualAt||r.updatedAt)+" · ":""}${r.cambioManualPor?`la cerró ${r.cambioManualPor} · `:""}nadie reclamó, no se sabe si se hizo${diasDesdePedido(r,r.cambioManualAt)!=null?` (a los ${diasDesdePedido(r,r.cambioManualAt)} días de pedida)`:""}${extra?` · ${extra}`:""}`});
+  }
   // ── PASO 5d: Entregada ──────────────────────────────────
   if(r.estado==="Entregada" && _auto){
     // Se cerró sola: NO la entregó el repartidor por la app (por eso tiene el llamado de atención)
@@ -16842,7 +16854,7 @@ function renderDetalle(){
     ${S.user?.rol==="logistica"?historialRecorridosHtml(r):""}
     ${_pasaPorFab(r) && !r.fabricaAt && ["Entregada","Entregada (sin confirmar)"].includes(r.estado)?badge("Directo, sin pasar por Fábrica","var(--amber)"):""}
   </div>
-  ${esLogistica && !["Entregada","Rechazada","Cancelada"].includes(r.estado)?`
+  ${esLogistica && !["Entregada","Cerrada sin reclamos","Rechazada","Cancelada"].includes(r.estado)?`
   <button class="btn btn-primary btn-md btn-full" style="margin-bottom:16px" onclick="openGestionar('${escH(r.id)}')">
     ✏️ Gestionar esta solicitud
   </button>`:""}
@@ -17055,7 +17067,7 @@ function renderGestionar(){
     🔒 Al guardar se te pedirá tu <strong>DNI</strong> para registrar la aprobación.
   </div>
   <div style="display:flex;gap:10px;justify-content:flex-end">
-    ${!["Entregada","Cancelada","Rechazada"].includes(r.estado)?`<button class="btn btn-ghost btn-md" style="margin-right:auto;color:#fca5a5" onclick="abrirCerrarSolicitud('${escH(r.id)}')">🗂️ Cerrar (no se va a hacer)</button>`:""}
+    ${!["Entregada","Cerrada sin reclamos","Cancelada","Rechazada"].includes(r.estado)?`<button class="btn btn-ghost btn-md" style="margin-right:auto" onclick="abrirCerrarSolicitud('${escH(r.id)}')">🗂️ Cerrar solicitud</button>`:""}
     <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
     <button class="btn btn-success btn-md" onclick="submitGestionar()" ${S.saving?"disabled":""}>
       ${S.saving?`<span class="spinner"></span> Guardando...`:"Guardar y firmar →"}
@@ -18922,7 +18934,7 @@ async function submitEnviarBolsin(){
   const vistos = new Map();
   const yaCargados = new Map();           // precinto → solicitud donde ya figura
   S.requests.forEach(r=>{
-    if(r.tipoPedido!=="bolsin" || ["Cancelada","Rechazada"].includes(r.estado)) return;
+    if(r.tipoPedido!=="bolsin" || ["Cancelada","Rechazada","Cerrada sin reclamos"].includes(r.estado)) return;
     filasPrecintoDe(r).forEach(x=>{ const k=normPrecinto(x.precinto); if(k && !yaCargados.has(k)) yaCargados.set(k,r.id); });
   });
   const filas = [];
@@ -19394,7 +19406,7 @@ function tabsTes(){
   const t=(!S.tabTes||S.tabTes==="operacion")?"recibidos":S.tabTes;
   const pedidos=S.requests.filter(r=>r.tipoPedido==="bolsin" && !r.loteId && r.destino!=="Tesorería" && ["Pendiente Tesorería","Aprobada"].includes(r.estado)).length;
   const buzon=(typeof bolsinesTesBase==="function"?bolsinesTesBase():[]).filter(r=>estadoBolsinTes(r)==="En el buzón").length;
-  const lotesAct=new Set(S.requests.filter(r=>r.tipoPedido==="bolsin" && r.loteId && !["Entregada","Entregada (sin confirmar)","Cancelada"].includes(r.estado)).map(r=>r.loteId)).size;
+  const lotesAct=new Set(S.requests.filter(r=>r.tipoPedido==="bolsin" && r.loteId && !["Entregada","Entregada (sin confirmar)","Cerrada sin reclamos","Cancelada"].includes(r.estado)).map(r=>r.loteId)).size;
   const n=(v,col)=>v?`<span class="tab-n" ${col?`style="background:${col};color:#111"`:""}>${v}</span>`:"";
   const b=(id,txt,extra="")=>`<button class="tab ${t===id?"active":""}" onclick="S.tabTes='${id}';render();window.scrollTo({top:0})">${txt}${extra}</button>`;
   return `<div class="toolbar" style="margin-bottom:16px"><div class="tabs">
@@ -20342,7 +20354,7 @@ async function submitNoEntrega(){
 // con el viejo "Entregada (sin confirmar)" de los que todavía no se
 // migraron — ya no es un pendiente de la sucursal que lo mandó: pasa a
 // Historial y no cuenta como "Abierta".
-const ESTADOS_CERRADOS_SUCURSAL = ["Entregada","Rechazada","Cancelada","No entregada","No levantada","En el buzón"];
+const ESTADOS_CERRADOS_SUCURSAL = ["Entregada","Cerrada sin reclamos","Rechazada","Cancelada","No entregada","No levantada","En el buzón"];
 function esBolsinEnBuzon(r){
   return r.tipoPedido==="bolsin" && esDestinoBuzon(r.destino) && ["En el buzón","Entregada (sin confirmar)"].includes(r.estado);
 }
@@ -21171,36 +21183,49 @@ function opcionesArmados(selId, filtro){
   const abiertos=(S.armados||[]).filter(a=>_armadoAbierto(a) && (!filtro || filtro(a)));
   return abiertos.map(a=>`<option value="${escH(a.id)}" ${selId===a.id?"selected":""}>${escH(codigoArmado(a))}${a.estado==="EN_CURSO"?` · en curso${a.nombreRep?` (${escH(a.nombreRep)})`:""}`:""}</option>`).join("");
 }
-// ═══ Cerrar una solicitud que ya no se va a hacer (ej. quedó "No levantada") ═══
+// ═══ Cerrar una solicitud ═══
+// Dos formas: «🗂️ Cerrada sin reclamos» (pasaron días, nadie reclamó: se cierra sin saber si se hizo; no cuenta como
+// entregada ni como cancelada) o «✖️ No se va a hacer» (queda Cancelada, con el motivo).
+const diasDesdePedido = (r, hasta) => { const a=new Date(r&&r.createdAt||0).getTime(), b=hasta?new Date(hasta).getTime():Date.now(); return (a&&!isNaN(a)&&!isNaN(b)) ? Math.max(0,Math.floor((b-a)/864e5)) : null; };
 function abrirCerrarSolicitud(id){
   if(!puede("solicitudes")){ avisoSinPermiso(); return; }
-  S.cerrarSol={id, motivo:"", nota:"", err:"", loading:false}; S.modal="cerrarSol"; render();
+  S.cerrarSol={id, tipo:"sinReclamos", motivo:"", nota:"", err:"", loading:false}; S.modal="cerrarSol"; render();
 }
 const MOTIVOS_CIERRE=["No se levantó y ya no se va a hacer","Se resolvió por otro medio","Estaba duplicada","Ya no la necesitan","Otro"];
 function renderCerrarSolModal(){
-  const d=S.cerrarSol, r=S.requests.find(x=>x.id===d.id)||{};
-  return `<p style="font-size:14px;margin:0 0 12px"><span class="mono" style="color:var(--blue)">${escH(r.id||"")}</span> · ${escH(origenLabel(r))} → <strong>${escH(r.destino||"")}</strong> · <span style="color:var(--muted)">${escH(r.estado||"")}</span></p>
-    <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Queda cerrada (como Cancelada) y archivada, con quién la cerró y por qué. Si estaba en un recorrido, se saca.</p>
-    <div class="field"><label>Motivo <span class="req">*</span></label>
-      <select class="inp" onchange="S.cerrarSol.motivo=this.value;S.cerrarSol.err=''"><option value="">Elegí el motivo…</option>${MOTIVOS_CIERRE.map(m=>`<option ${d.motivo===m?"selected":""}>${m}</option>`).join("")}</select></div>
+  const d=S.cerrarSol, r=S.requests.find(x=>x.id===d.id)||{}, dias=diasDesdePedido(r), sinR=d.tipo==="sinReclamos";
+  return `<p style="font-size:14px;margin:0 0 12px"><span class="mono" style="color:var(--blue)">${escH(r.id||"")}</span> · ${escH(origenLabel(r))} → <strong>${escH(r.destino||"")}</strong> · <span style="color:var(--muted)">${escH(r.estado||"")}${dias!=null?` · pedida hace ${dias} día${dias!==1?"s":""}`:""}</span></p>
+    <div class="field"><label>¿Cómo se cierra?</label>
+      <label class="nsh-op"><input type="radio" name="cs-tipo" ${sinR?"checked":""} onchange="S.cerrarSol.tipo='sinReclamos';S.cerrarSol.err='';render()"/> <span><strong>🗂️ Cerrada sin reclamos</strong><small>Pasaron días y nadie reclamó: se cierra sin saber si se hizo. No cuenta como entregada ni como cancelada.</small></span></label>
+      <label class="nsh-op"><input type="radio" name="cs-tipo" ${!sinR?"checked":""} onchange="S.cerrarSol.tipo='noSeHace';S.cerrarSol.err='';render()"/> <span><strong>✖️ No se va a hacer</strong><small>Queda cancelada, con el motivo.</small></span></label>
+    </div>
+    ${sinR?"":`<div class="field"><label>Motivo <span class="req">*</span></label>
+      <select class="inp" onchange="S.cerrarSol.motivo=this.value;S.cerrarSol.err=''"><option value="">Elegí el motivo…</option>${MOTIVOS_CIERRE.map(m=>`<option ${d.motivo===m?"selected":""}>${m}</option>`).join("")}</select></div>`}
     <div class="field"><label>Comentario <span style="color:var(--faint);font-weight:400">(opcional)</span></label>
-      <input class="inp" value="${escH(d.nota)}" oninput="S.cerrarSol.nota=this.value"/></div>
+      <input class="inp" value="${escH(d.nota)}" placeholder="${sinR?"Ej: se le preguntó a la sucursal y no contestó":""}" oninput="S.cerrarSol.nota=this.value"/></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">Queda archivada con quién la cerró${sinR?"":" y por qué"}. Si estaba en un recorrido, se saca. Si después alguien reclama, se puede marcar «No se hizo» y volver a hacerla.</p>
     ${d.err?`<div class="err-msg" style="display:block;margin-bottom:10px">${escH(d.err)}</div>`:""}
     <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="closeModal()">Volver</button>
-      <button class="btn btn-danger btn-md" onclick="confirmarCerrarSolicitud()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span>`:"🗂️ Cerrar solicitud"}</button></div>`;
+      <button class="btn ${sinR?"btn-success":"btn-danger"} btn-md" onclick="confirmarCerrarSolicitud()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span>`:sinR?"🗂️ Cerrar sin reclamos":"✖️ Cerrar: no se va a hacer"}</button></div>`;
 }
 async function confirmarCerrarSolicitud(){
   const d=S.cerrarSol; if(!d||d.loading) return;
-  if(!d.motivo){ d.err="Elegí el motivo."; render(); return; }
+  const sinR=d.tipo==="sinReclamos";
+  if(!sinR && !d.motivo){ d.err="Elegí el motivo."; render(); return; }
   const r=S.requests.find(x=>x.id===d.id); if(!r) return;
   d.loading=true; renderNow();
-  const quien=identidadSesion()?.nombre||S.user?.nombre||"Logística", ts=now();
-  const changes={estado:"Cancelada", comentario:`🗂️ Cerrada por ${quien}: ${d.motivo}${d.nota.trim()?` — ${d.nota.trim()}`:""}`, armadoId:null, updatedAt:ts,
-    cambioManualEstado:"Cancelada", cambioManualPor:quien, cambioManualAt:ts};
+  const quien=identidadSesion()?.nombre||S.user?.nombre||"Logística", ts=now(), nota=String(d.nota||"").trim(), dias=diasDesdePedido(r);
+  const estado = sinR ? "Cerrada sin reclamos" : "Cancelada";
+  const linea = sinR
+    ? `🗂️ Cerrada sin reclamos por ${quien}${dias!=null?` a los ${dias} día${dias!==1?"s":""} de pedida`:""}${nota?` — ${nota}`:""}`
+    : `🗂️ Cerrada por ${quien}: ${d.motivo}${nota?` — ${nota}`:""}`;
+  const changes={estado, comentario:[String(r.comentario||"").trim(), linea].filter(Boolean).join("\n"), armadoId:null, updatedAt:ts,
+    cambioManualEstado:estado, cambioManualPor:quien, cambioManualAt:ts};
+  const ok=await sheetsUpdate(r.id, changes);
+  if(!ok){ d.loading=false; d.err="No se pudo guardar. Probá de nuevo."; render(); return; }
   S.requests=S.requests.map(x=>x.id===r.id?{...x,...changes}:x);
   S.modal=null; S.cerrarSol=null; S.selId=null;
-  sheetsUpdate(r.id, changes);
-  toast(`🗂️ ${r.id} cerrada`); render();
+  toast(sinR?`🗂️ ${r.id}: cerrada sin reclamos`:`🗂️ ${r.id} cerrada (no se va a hacer)`); render();
 }
 async function submitGestionar(){
   if(!S.action.estado){ toast("Seleccioná un estado","warn"); return; }
