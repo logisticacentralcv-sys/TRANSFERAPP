@@ -835,6 +835,12 @@ tr[onclick]:active td{background:var(--s3)}
 .hs-cierre select{text-transform:none;letter-spacing:0;font-weight:700}
 .hs-buscar-ayuda{font-size:13.5px;color:var(--muted);background:var(--s2);border-radius:10px;padding:10px 14px;margin-top:4px}
 .mt-cab .an-bar{margin-bottom:0;flex:1;min-width:0}
+.rf .field{margin-top:12px}
+.entrega-rep.bols{border-color:#f5a62355;background:#f5a6230d}
+.dir-cands{margin-top:12px;padding:10px 12px;border:1px solid #2dd4bf55;border-radius:12px;background:#2dd4bf0d}
+.dir-cand{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;cursor:pointer;font-size:13.5px}
+.dir-cand small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.dir-cand input{margin-top:3px;width:18px;height:18px;flex-shrink:0}
 /* Menús de las pestañas */
 .tab-menu .tab-car{font-size:10px;margin-left:6px;opacity:.7;transition:transform .2s}
 .tab-menu.abierto .tab-car{transform:rotate(180deg)}
@@ -1814,7 +1820,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261214-0643";
+const APP_VERSION = "20261214-0716";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -4111,7 +4117,7 @@ function trazaDevolucion(d){
     pasos.push({dot:col.warn, t:"⏳ Esperando evaluación del sobrestock", m:"Logística decide qué vuelve a fábrica"});
   }
   if(d.nombreQuienLevanto||d.levantadoAt) pasos.push({dot:col.info, t:"🤲 Tomada por el repartidor", m:unir(hora(d.levantadoAt), d.nombreQuienLevanto?`por ${d.nombreQuienLevanto}`:"")});
-  if(d.nombreRepartidor||d.dejadoFabricaAt) pasos.push({dot:col.fin, t:"📫 Dejada en fábrica", m:unir(hora(d.dejadoFabricaAt), d.nombreRepartidor?`por ${d.nombreRepartidor}`:"")});
+  if(d.nombreRepartidor||d.dejadoFabricaAt) pasos.push({dot:col.fin, t:`📫 Dejada en fábrica${d.recibioFabricaNombre?` · la recibió ${d.recibioFabricaNombre}`:""}`, m:unir(hora(d.dejadoFabricaAt), d.nombreRepartidor?`por ${d.nombreRepartidor}`:"")});
   // Control / respuesta
   const controlado=prods.map(x=>x.controladoAt).filter(Boolean).sort().pop();
   const hayRecibido=prods.some(x=>x.cantidadRecibida!==undefined);
@@ -4320,7 +4326,12 @@ function renderDejarDevolucionesModal(){
     📦 Vas a dejar <strong>${d.ids.length} devolucion${d.ids.length!==1?"es":""}</strong> en fábrica de una sola vez.
   </div>
   <div class="field">
-  ${S.miIdentidadRep?`<p style="font-size:12px;color:var(--muted)">👤 Confirmando como <strong>${escH(S.miIdentidadRep.nombre)}</strong></p>`:`
+  ${S.miIdentidadRep?`<p style="font-size:12px;color:var(--muted)">👤 Confirmando como <strong>${escH(S.miIdentidadRep.nombre)}</strong></p>
+    <label>DNI de quien la recibe en Fábrica <span style="color:var(--muted);font-weight:400">(si hay alguien)</span></label>
+    <input id="dd-rec" class="inp ${d.err?"err":""}" type="number" inputmode="numeric" placeholder="Que lo escriba la persona que la recibe"
+      value="${escH(d.recDni||"")}" oninput="S.dejarDevolucionesModal.recDni=this.value;S.dejarDevolucionesModal.err=''"
+      onkeydown="if(event.key==='Enter')submitDejarDevolucionesFabrica()"/>
+    ${d.err?`<span class="err-msg">${escH(d.err)}</span>`:""}`:`
     <label>Tu DNI (sin puntos) <span class="req">*</span></label>
     <input id="dd-dni" class="inp ${d.err?"err":""}" type="number" placeholder="Ej: 30123456"
       value="${escH(d.dni)}"
@@ -4349,13 +4360,21 @@ async function submitDejarDevolucionesFabrica(){
     nombre = check.nombre;
   }
 
+  // quién la recibe en Fábrica (opcional): con su DNI queda «la recibió Matías»
+  let recibio=null; const recDni=_dniLimpio(d.recDni);
+  if(recDni){
+    if(recDni===_dniLimpio(dni)){ d.err="Tiene que firmar alguien de Fábrica, no vos."; render(); return; }
+    const chk=await validarDNIConRespaldo(recDni); if(!chk.ok){ d.err=chk.msg; render(); return; }
+    if(S.usuarios.some(u=>_dniLimpio(u.dni)===recDni && u.activo!=="no" && u.tipo==="REPARTIDOR")){ d.err=`Ese DNI es de ${chk.nombre}, que es repartidor: tiene que firmar alguien de Fábrica.`; render(); return; }
+    recibio={nombre:chk.nombre, dni:recDni};
+  }
   d.loading = true; renderNow();
 
   const nowTs = now();
-  const changes = {estado:"En fábrica", nombreRepartidor:nombre, dejadoFabricaAt:nowTs, updatedAt:nowTs};
+  const changes = {estado:"En fábrica", nombreRepartidor:nombre, dejadoFabricaAt:nowTs, updatedAt:nowTs, ...(recibio?{recibioFabricaNombre:recibio.nombre, recibioFabricaDni:recibio.dni}:{})};
   try{
     const resultados = await Promise.all(
-      d.ids.map(id => updVerificado("devoluciones", toSnakeRow(changes), q=>q.eq("id",id)))
+      d.ids.map(id => updDevRecibio(changes, q=>q.eq("id",id)))
     );
     const okSet = new Set(d.ids.filter((id,i)=>resultados[i].ok).map(String));
     S.devoluciones = S.devoluciones.map(x=>okSet.has(String(x.id)) ? {...x,...changes} : x);   // solo lo que de verdad quedó
@@ -4365,7 +4384,7 @@ async function submitDejarDevolucionesFabrica(){
       S.devoluciones = S.devoluciones.map(x=>idsSet.has(String(x.id)) ? {...x,...changes} : x);
       S.devolSeleccion = new Set();
       S.modal = null;
-      toast(`📦 ${nombre} dejó ${d.ids.length} ${d.ids.length!==1?"devoluciones":"devolución"} en fábrica`);
+      toast(`📦 ${nombre} dejó ${d.ids.length} ${d.ids.length!==1?"devoluciones":"devolución"} en fábrica${recibio?` · recibió ${recibio.nombre}`:""}`);
     } else {
       S.dejarDevolucionesModal.loading=false;
       S.dejarDevolucionesModal.err = `No se pudieron dejar ${fallidas.length} de ${d.ids.length}: ${MSG_NO_QUEDO}`;
@@ -9941,6 +9960,14 @@ const saleDeFabricaRecepcion = r => !!r && r.tipoPedido!=="devolucion" && r.tipo
 const paraEntregarEnFabrica = () => S.requests.filter(r=>ESTADOS_ENTREGABLES_FAB.includes(r.estado) && saleDeFabricaRecepcion(r));
 const paraEntregarEnDeposito = () => S.requests.filter(r=>(r.estado==="Lista para retirar" && r.tipoPedido!=="bolsin" && _esDeposito(origenLabel(r))) || enDepositoEsperando(r));
 const devolucionesParaEntregar = suc => S.devoluciones.filter(d=>d.estado==="Pendiente" && normNotif(d.sucursal)===normNotif(suc));
+// Bolsines que el repartidor normalmente toma solo (QR), pero que quien lo tiene en la mano (Recepción, el Depósito,
+// la sucursal) también le puede asignar con su DNI: así quedan a su nombre aunque no tenga recorrido iniciado.
+function bolsinesParaAsignar(modo, suc){
+  return S.requests.filter(r=>r.tipoPedido==="bolsin" && puedeTomarAhora(r) && !bolsinAFabrica(r) && (
+    modo==="fabrica" ? (esBolsinDeTesoreria(r) || esOrigenEnFabrica(r) || r.estado==="En fábrica")
+    : modo==="deposito" ? _esDeposito(origenLabel(r))
+    : normNotif(origenLabel(r))===normNotif(suc)));
+}
 const puedeEntregarEnFabrica = () => (S.user?.rol==="recepcionista" && !normNotif(S.user.area||"").includes("fresco")) || S.user?.perfil==="encargadoFresco" || S.user?.rol==="admin";
 function avisoEntregaSuc(r){
   const o=origenLabel(r);
@@ -9958,7 +9985,16 @@ function renderEntregarAlRepartidorBanner(){
     modo="sucursal"; n=paraEntregarEnSucursal(S.user.area).length+devolucionesParaEntregar(S.user.area).length;
   }
   else if(puedeEntregarEnFabrica()){ modo="fabrica"; n=paraEntregarEnFabrica().length; }
-  if(!modo || !n) return "";
+  if(!modo) return "";
+  if(!n){
+    // solo bolsines: no hace falta que se los entreguen (los toma él), pero si se los dan en mano se le asignan con su DNI
+    const b=bolsinesParaAsignar(modo, S.user?.area).length; if(!b) return "";
+    return `<div class="card entrega-rep bols">
+    <div><strong>🎒 ${b} bolsín${b!==1?"es":""} listo${b!==1?"s":""}</strong>
+      <div class="ar-sub">Si se ${b!==1?"los":"lo"} das en mano a un repartidor, asignáselo con su DNI (aunque no tenga recorrido): queda a su nombre.</div></div>
+    <button class="btn btn-ghost btn-md" onclick="abrirEntregarAlRepartidor('${modo}')">🎒 Asignar con DNI</button>
+  </div>`;
+  }
   return `<div class="card entrega-rep">
     <div><strong>🤝 ${n} ${n!==1?"cosas listas":"cosa lista"} para entregar al repartidor</strong>
       <div class="ar-sub">Cuando venga, tocá "Entregar" y que escriba su DNI (una sola vez para todo). Sin su DNI no se lo entregues.</div></div>
@@ -9971,10 +10007,11 @@ function abrirEntregarAlRepartidor(modo){
 }
 function _candidatosEntrega(d){
   const deOtroRecorrido = r => enArmadoAbierto(r) && (!d.arm || r.armadoId!==d.arm.id);
-  if(d.modo==="deposito") return {trans:paraEntregarEnDeposito().filter(r=>!deOtroRecorrido(r)), devs:[]};
+  const bols = bolsinesParaAsignar(d.modo, S.user?.area).filter(r=>d.modo==="fabrica" || !deOtroRecorrido(r));
+  if(d.modo==="deposito") return {trans:[...paraEntregarEnDeposito().filter(r=>!deOtroRecorrido(r)), ...bols], devs:[]};
   return d.modo==="fabrica"
-    ? {trans:paraEntregarEnFabrica(), devs:[]}
-    : {trans:paraEntregarEnSucursal(S.user.area).filter(r=>!deOtroRecorrido(r)), devs:devolucionesParaEntregar(S.user.area)};   // en la sucursal: nada de otros recorridos
+    ? {trans:[...paraEntregarEnFabrica(), ...bols], devs:[]}
+    : {trans:[...paraEntregarEnSucursal(S.user.area).filter(r=>!deOtroRecorrido(r)), ...bols], devs:devolucionesParaEntregar(S.user.area)};   // en la sucursal: nada de otros recorridos
 }
 async function entregaRepSeguir(){
   const d=S.entregaRep; if(!d||d.loading) return;
@@ -9994,7 +10031,7 @@ async function entregaRepSeguir(){
   d.arm=arm;
   const c=_candidatosEntrega(d);
   // Se marcan las de SU recorrido (lo de otros recorridos ni aparece; lo sin recorrido aparece sin marcar)
-  d.sel=new Set(c.trans.filter(r=> arm ? r.armadoId===arm.id : (r.estado==="Lista para retirar" && !r.armadoId)).map(r=>r.id));
+  d.sel=new Set(c.trans.filter(r=> arm ? r.armadoId===arm.id : (r.estado==="Lista para retirar" && !r.armadoId && r.tipoPedido!=="bolsin")).map(r=>r.id));
   d.devSel=new Set(c.devs.map(x=>String(x.id)));
   d.dni=dni; d.rep=rep; d.arm=arm; d.paso=2; d.loading=false; d.err="";
   render();
@@ -10029,7 +10066,8 @@ function renderEntregaRepModal(){
     </label>`; };
   const mias=d.arm?c.trans.filter(r=>r.armadoId===d.arm.id):[];
   const qe=normNotif(d.q||"").trim();
-  const otras=c.trans.filter(r=>!mias.includes(r) && (!qe || d.sel.has(r.id) || coincideBusqueda(r,qe)));   // lo marcado nunca se esconde
+  const otrasT=c.trans.filter(r=>!mias.includes(r) && (!qe || d.sel.has(r.id) || coincideBusqueda(r,qe)));   // lo marcado nunca se esconde
+  const otras=otrasT.filter(r=>r.tipoPedido!=="bolsin"), bolsOtras=otrasT.filter(r=>r.tipoPedido==="bolsin");
   const sec=(tit,rs)=>{ const ids=rs.map(r=>r.id), todas=ids.every(id=>d.sel.has(id));
     return `<div class="er2-sec"><span>${tit} <b>${rs.length}</b></span>${rs.length>1?`<button type="button" class="er2-todas" onclick="erMarcar(${escH(JSON.stringify(ids))},${!todas})">${todas?"Desmarcar todas":"Marcar todas"}</button>`:""}</div>${rs.map(card).join("")}`; };
   return `<div class="er2">
@@ -10039,6 +10077,7 @@ function renderEntregaRepModal(){
   <div class="er2-lista">
     ${mias.length?sec("De su recorrido",mias):""}
     ${otras.length?sec(d.modo==="fabrica"?(mias.length?"Otras listas en Fábrica":"Listas en Fábrica"):"Sin recorrido asignado",otras):""}
+    ${bolsOtras.length?sec("🎒 Bolsines (marcá los que le das)",bolsOtras):""}
     ${c.devs.length?`<div class="er2-sec"><span>Devoluciones <b>${c.devs.length}</b></span></div>${c.devs.map(cardDev).join("")}`:""}
     ${!c.trans.length&&!c.devs.length?`<div class="pk-vacio">No hay nada para entregar.</div>`:""}
   </div>
@@ -10321,7 +10360,7 @@ function renderEtiquetaInfoModal(){
 async function dejarEnFabricaLoQueTengo(info, auto){
   const dnis=[...new Set((info.dnis||[info.dni]).map(_dniLimpio).filter(Boolean))];
   if(!dnis.length) return {total:0, faltas:0};
-  const ts=now(), faltas=[], nombre=info.nombre||"el repartidor";
+  const ts=now(), faltas=[], nombre=info.nombre||"el repartidor", rec=(!auto && info.recibio) || null;
   const nombreDe=d=>(S.usuarios.find(u=>_dniLimpio(u.dni)===d)||{}).nombre||nombre;
   let total=0;
   try{
@@ -10344,7 +10383,7 @@ async function dejarEnFabricaLoQueTengo(info, auto){
         ch = auto ? {estado:"En el buzón", deliveredAt:ts, updatedAt:ts} : {estado:"En el buzón", deliveredAt:ts, nombreQuienEntrego:nombreDe(quien), dniEntrega:quien, updatedAt:ts};
         falta="No dejó el bolsín en el buzón: se dio por dejado al cerrarse el recorrido";
       } else if(_esLugarFabrica(r.destino)){
-        ch = auto ? {estado:"Entregada", deliveredAt:ts, nombreQuienRecibio:"Fábrica", updatedAt:ts} : {estado:"Entregada", deliveredAt:ts, nombreQuienEntrego:nombreDe(quien), dniEntrega:quien, nombreQuienRecibio:"Fábrica", updatedAt:ts};
+        ch = auto ? {estado:"Entregada", deliveredAt:ts, nombreQuienRecibio:"Fábrica", updatedAt:ts} : {estado:"Entregada", deliveredAt:ts, nombreQuienEntrego:nombreDe(quien), dniEntrega:quien, nombreQuienRecibio:rec?rec.nombre:"Fábrica", ...(rec?{dniQuienRecibio:rec.dni}:{}), updatedAt:ts};
         if(auto) falta="No la dejó en Fábrica por la app: se dio por entregada al cerrarse el recorrido";
       } else if(_pasaPorFab(r) && !r.fabricaAt){
         ch={estado:"En fábrica", fabricaAt:ts, armadoId:null, updatedAt:ts};   // se suelta del recorrido que la trajo
@@ -10355,6 +10394,7 @@ async function dejarEnFabricaLoQueTengo(info, auto){
         falta=`No la entregó en ${r.destino}: ${auto?"quedó en Fábrica al cerrarse el recorrido":"la volvió a dejar en Fábrica"}`;
       }
       if(auto) firmarCierreAuto(r, ch, `se cerró solo el recorrido ${info.recorrido||""} y ${nombreDe(quien)} no registró la entrega`.replace("  "," "));
+      if(rec && ch.estado==="En fábrica") ch.comentario=[String(ch.comentario||r.comentario||"").trim(), `${MARCA_RECIBIO_FAB} ${rec.nombre}`].filter(Boolean).join("\n");
       const res=await _actualizarSiSigueEnTransito(r.id, ch);
       if(!res.ok) continue;
       total++; S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
@@ -10363,8 +10403,8 @@ async function dejarEnFabricaLoQueTengo(info, auto){
     }
     const { data:dv } = await sb.from("devoluciones").select("*").eq("estado","En camino").in("dni_quien_levanto",dnis);
     for(const x of toCamelRows(dv||[]).filter(x=>!info.soloIds || info.soloIds.includes(`DEV-${x.id}`))){
-      const ch={estado:"En fábrica", nombreRepartidor:x.nombreQuienLevanto||nombre, dejadoFabricaAt:ts, updatedAt:ts};
-      const res=await updVerificado("devoluciones", toSnakeRow(ch), q=>q.eq("id",x.id).eq("estado","En camino"));
+      const ch={estado:"En fábrica", nombreRepartidor:x.nombreQuienLevanto||nombre, dejadoFabricaAt:ts, updatedAt:ts, ...(rec?{recibioFabricaNombre:rec.nombre, recibioFabricaDni:rec.dni}:{})};
+      const res=await updDevRecibio(ch, q=>q.eq("id",x.id).eq("estado","En camino"));
       if(!res.ok) continue;
       total++; S.devoluciones=S.devoluciones.map(y=>String(y.id)===String(x.id)?{...y,...ch}:y);
       if(auto) faltas.push({dni:_dniLimpio(x.dniQuienLevanto), id:`DEV-${x.id}`, detalle:"No dejó la devolución en Fábrica por la app: se dio por dejada al cerrarse el recorrido"});
@@ -10377,15 +10417,117 @@ async function dejarEnFabricaLoQueTengo(info, auto){
   return {total, faltas:faltas.length};
 }
 const _volviendo = v => v && v.hora_salida && (Date.now()-new Date(v.hora_salida).getTime() > 30*60000);
-async function qrDejarTodoFabrica(){
+// ═══ Entregar en Fábrica con el DNI de quien recibe («Entregada en Fábrica a Matías») ═══
+const MARCA_RECIBIO_FAB = "🏭 La recibió en Fábrica:";
+const recibioEnFabricaDe = r => ((String(r&&r.comentario||"").match(/🏭 La recibió en Fábrica: ([^\n]+)/)||[])[1]||"").trim();
+// Devoluciones: las columnas de quién la recibió son nuevas (SQL recepcion_fabrica_01). Sin ellas se guarda igual, sin ese dato.
+async function updDevRecibio(ch, filtrar){
+  let res=await updVerificado("devoluciones", toSnakeRow(ch), filtrar);
+  if(!res.ok && ch.recibioFabricaNombre!==undefined && /recibio_fabrica/i.test(String(res.error&&(res.error.message||res.error.details||"")))){
+    const resto={...ch}; delete resto.recibioFabricaNombre; delete resto.recibioFabricaDni;
+    res=await updVerificado("devoluciones", toSnakeRow(resto), filtrar);
+  }
+  return res;
+}
+function abrirRecibeFabrica(o){
+  S.recibeFab={modo:o.modo, ids:o.ids||[], devIds:o.devIds||[], faltas:o.faltas||0, dni:"", err:"", loading:false};
+  S.modal="recibeFab"; render(); setTimeout(()=>$("rf-recibe")?.focus(),120);
+}
+function renderRecibeFabModal(){
+  const d=S.recibeFab||{ids:[],devIds:[]}, rs=d.ids.map(id=>S.requests.find(x=>x.id===id)).filter(Boolean), n=rs.length+d.devIds.length;
+  return `<div class="rf">
+    <div class="ef-res">${rs.slice(0,8).map(x=>`<div><span class="mono" style="color:var(--blue)">${escH(x.id)}</span> · ${escH(x.descripcion||"")} <span style="color:var(--muted)">→ ${escH(x.destino||"")}</span></div>`).join("")}
+      ${rs.length>8?`<div style="color:var(--muted)">y ${rs.length-8} más</div>`:""}
+      ${d.devIds.length?`<div>🔁 ${d.devIds.length} devolución${d.devIds.length!==1?"es":""}</div>`:""}
+      <div style="color:var(--muted);font-size:13px;margin-top:4px">${n} cosa${n!==1?"s":""} para dejar en Fábrica</div></div>
+    ${d.faltas?`<div class="rep-entrega-suc" style="margin:10px 0">⚠️ ${d.faltas} no las entregaste en su destino: quedan registradas como falta a tu nombre.</div>`:""}
+    <div class="field"><label>DNI de quien lo recibe en Fábrica</label>
+      <input id="rf-recibe" class="inp ${d.err?"err":""}" type="number" inputmode="numeric" placeholder="Que lo escriba la persona que lo recibe" value="${escH(d.dni)}"
+        oninput="S.recibeFab.dni=this.value;S.recibeFab.err=''" onkeydown="if(event.key==='Enter')confirmarRecibeFab(false)"/>
+      ${d.err?`<span class="err-msg">${escH(d.err)}</span>`:""}
+      <div class="ar-sub" style="margin-top:4px">Así queda «Entregada en Fábrica a …» con su nombre.</div></div>
+    <p class="tes-firma">🚚 Lo entregás vos: <strong>${escH(S.miIdentidadRep?.nombre||"")}</strong></p>
+    <div class="cc-acciones">
+      <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-success btn-md" onclick="confirmarRecibeFab(false)" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"✅ Entregar"}</button>
+    </div>
+    <button class="ef-cerrada" onclick="confirmarRecibeFab(true)" ${d.loading?"disabled":""}>¿No hay nadie para recibir? Dejarlo sin firma</button>
+  </div>`;
+}
+async function confirmarRecibeFab(sinFirma){
+  const d=S.recibeFab, yo=S.miIdentidadRep; if(!d||d.loading||!yo) return;
+  let recibio=null;
+  if(!sinFirma){
+    const dni=_dniLimpio(d.dni);
+    if(!dni){ d.err="Que la persona que lo recibe escriba su DNI (o tocá «Dejarlo sin firma»)."; render(); return; }
+    if(dni===_dniLimpio(yo.dni)){ d.err="Tiene que firmar alguien de Fábrica, no vos."; render(); return; }
+    d.loading=true; renderNow();
+    const chk=await validarDNIConRespaldo(dni);
+    if(!chk.ok){ d.loading=false; d.err=chk.msg; render(); return; }
+    if(S.usuarios.some(u=>_dniLimpio(u.dni)===dni && u.activo!=="no" && u.tipo==="REPARTIDOR")){ d.loading=false; d.err=`Ese DNI es de ${chk.nombre}, que es repartidor: tiene que firmar alguien de Fábrica.`; render(); return; }
+    recibio={nombre:chk.nombre, dni};
+  }
+  d.loading=true; renderNow();
+  if(d.modo==="qr"){ S.modal=null; S.recibeFab=null; await _qrDejarTodoFabricaEjecutar(recibio); return; }
+  // desde la tarjeta: lo que va a Fábrica se entrega; lo que pasa por Fábrica queda «En fábrica»
+  let ok=0; const ts=now();
+  for(const id of d.ids){
+    const r=S.requests.find(x=>x.id===id); if(!r) continue;
+    if(_pasaPorFab(r) && !r.fabricaAt && !_esLugarFabrica(r.destino)){
+      await ejecutarDejarEnFabrica(id, yo.dni, yo.nombre, recibio); ok++; continue;
+    }
+    const ch={estado:"Entregada", deliveredAt:ts, nombreQuienEntrego:yo.nombre, dniEntrega:_dniLimpio(yo.dni), nombreQuienRecibio:recibio?recibio.nombre:"Fábrica", ...(recibio?{dniQuienRecibio:recibio.dni}:{}), updatedAt:ts};
+    if(await sheetsUpdate(id, ch)){ ok++; S.requests=S.requests.map(x=>x.id===id?{...x,...ch}:x); }
+  }
+  S.modal=null; S.recibeFab=null;
+  toast(ok===d.ids.length?`✅ ${ok===1?d.ids[0]+" entregada":ok+" entregadas"} en Fábrica${recibio?` · recibió ${recibio.nombre}`:""}`:`⚠️ Se entregaron ${ok} de ${d.ids.length}: ${MSG_NO_QUEDO}`, ok===d.ids.length?undefined:"warn");
+  render();
+}
+
+// ═══ Entregar en «Otra dirección»: ahí no hay nadie con la app, se anota el nombre de quien lo recibe ═══
+function abrirRecibeDireccion(id){
+  S.recibeDir={id, nombre:"", err:"", loading:false};
+  S.modal="recibeDir"; render(); setTimeout(()=>$("rd-nombre")?.focus(),120);
+}
+function renderRecibeDirModal(){
+  const d=S.recibeDir||{}, r=S.requests.find(x=>x.id===d.id); if(!r) return "";
+  const dir=textoDirDestino(r);
+  return `<div class="rf">
+    <div class="ef-res"><div><span class="mono" style="color:var(--blue)">${escH(r.id)}</span> · ${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px">📍 ${escH((dir&&dir.txt)||r.destino||"")}</div></div>
+    <div class="field"><label>Nombre de quien lo recibe</label>
+      <input id="rd-nombre" class="inp ${d.err?"err":""}" type="text" autocomplete="off" placeholder="Ej: Juan Pérez" value="${escH(d.nombre)}" maxlength="80"
+        oninput="S.recibeDir.nombre=this.value;S.recibeDir.err=''" onkeydown="if(event.key==='Enter')confirmarRecibeDir(false)"/>
+      ${d.err?`<span class="err-msg">${escH(d.err)}</span>`:""}
+      <div class="ar-sub" style="margin-top:4px">Preguntale el nombre a la persona que lo recibe: queda en la trazabilidad.</div></div>
+    <div class="cc-acciones">
+      <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-success btn-md" onclick="confirmarRecibeDir(false)" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"✅ Entregado"}</button>
+    </div>
+    <button class="ef-cerrada" onclick="confirmarRecibeDir(true)" ${d.loading?"disabled":""}>No me quiso decir el nombre: entregar igual</button>
+  </div>`;
+}
+async function confirmarRecibeDir(sinNombre){
+  const d=S.recibeDir, yo=S.miIdentidadRep; if(!d||d.loading||!yo) return;
+  const nombre=String(d.nombre||"").replace(/\s+/g," ").trim();
+  if(!sinNombre && nombre.length<2){ d.err="Escribí el nombre de quien lo recibe (o tocá «entregar igual»)."; render(); return; }
+  d.loading=true; renderNow();
+  await ejecutarEntregaDirecta(d.id, yo.dni, yo.nombre, sinNombre?"":nombre);
+  S.recibeDir=null;
+}
+
+function qrDejarTodoFabrica(){
   const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||!e.viaje||!yo||e.loading) return;
   const lista=misCosasEnMano();
   if(e.paradaFabrica) lista.trans=lista.trans.filter(r=>terminaEnFabrica(r));   // parada en el medio: solo lo que va a Fábrica
   const faltas=lista.trans.filter(r=>!_esLugarFabrica(r.destino) && !(_pasaPorFab(r)&&!r.fabricaAt) && !bolsinAFabrica(r)).length;
-  if(!confirm(`Dejás en Fábrica ${lista.trans.length+lista.devs.length} cosa${lista.trans.length+lista.devs.length!==1?"s":""}.${faltas?`\n\n⚠️ ${faltas} no las entregaste en su destino: quedan registradas como falta a tu nombre.`:""}`)) return;
+  abrirRecibeFabrica({modo:"qr", ids:lista.trans.map(r=>r.id), devIds:lista.devs.map(d=>String(d.id)), faltas});
+}
+async function _qrDejarTodoFabricaEjecutar(recibio){
+  const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||!e.viaje||!yo||e.loading) return;
   e.loading=true; renderNow();
-  const r=await dejarEnFabricaLoQueTengo({dnis:[yo.dni], nombre:yo.nombre, recorrido:e.viaje.recorrido, armadoId:e.armado?.id, idViaje:e.viaje.id, soloFabrica:!!e.paradaFabrica}, false);
-  toast(r.faltas?`⚠️ Dejaste ${r.total} en Fábrica · ${r.faltas} quedaron como falta`:`✅ Dejaste ${r.total} en Fábrica`, r.faltas?"warn":undefined);
+  const r=await dejarEnFabricaLoQueTengo({dnis:[yo.dni], nombre:yo.nombre, recorrido:e.viaje.recorrido, armadoId:e.armado?.id, idViaje:e.viaje.id, soloFabrica:!!e.paradaFabrica, recibio}, false);
+  toast(r.faltas?`⚠️ Dejaste ${r.total} en Fábrica · ${r.faltas} quedaron como falta`:`✅ Dejaste ${r.total} en Fábrica${recibio?` · recibió ${recibio.nombre}`:""}`, r.faltas?"warn":undefined);
   if(!e.paradaFabrica) await _terminarSiNoQuedaNada(e);   // ya no le queda nada: el recorrido se termina solo
   e.loading=false;
   render();
@@ -13721,8 +13863,18 @@ function onAgregarParadaArmado(id){
 }
 // Otra dirección: se busca, se calculan los tiempos (igual que las direcciones de Flota) y se agrega como parada
 function abrirDireccionNueva(armadoId, transfId, sugerida, lados){
+  // Desde «+ Agregar parada → Otra dirección»: ¿es la dirección de alguna transferencia del recorrido que va a
+  // «Otra dirección» sin buscar? Se ofrecen para pasarlas a la parada nueva (si hay una sola, ya viene marcada),
+  // así no queda la parada nueva vacía y aparte la «Otra dirección» con la transferencia.
+  let cands=[], sel=[];
+  if(armadoId && !transfId && !lados){
+    const a=armadoDe(armadoId);
+    const libres=a ? paradasArmado(a, transfDelArmado(a)).filter(p=>p.libre) : [];
+    libres.forEach(p=>{ (p.dj||[]).forEach(r=>cands.push({id:r.id, lado:"dj", obs:p.obs||""})); (p.rt||[]).forEach(r=>cands.push({id:r.id, lado:"rt", obs:p.obs||""})); });
+    if(libres.length===1){ sel=cands.map(c=>c.id); if(!sugerida) sugerida=libres[0].obs||""; }
+  }
   S.armarRecorridoForm={...(S.armarRecorridoForm||{}), editandoDireccion:null, editandoDireccionValor:sugerida||""};
-  S.dirNueva={armadoId, transfId, sugerida:sugerida||"", lados:lados||null}; S.dirMsg=""; S.modal="dirNueva"; render();
+  S.dirNueva={armadoId, transfId, sugerida:sugerida||"", lados:lados||null, cands, sel}; S.dirMsg=""; S.modal="dirNueva"; render();
   setTimeout(()=>$("ar-nueva-direccion-nombre")?.focus(),120);
 }
 // "Otra dirección" que no se buscó (parada al final): se busca desde la misma parada, con lo de Observaciones
@@ -13765,7 +13917,11 @@ function filtrarDirsGuardadas(id, filtro, accion, editar){ const el=$(id); if(el
 // En el armado: usar la ya cargada (parada + transferencias atadas a ella)
 async function _aplicarDireccionEnRecorrido(nombre){
   const d=S.dirNueva; if(!d) return;
-  rutaAgregar(d.armadoId, nombre);
+  // las «Otra dirección» que se marcaron en la ventana pasan a esta parada
+  if(!d.lados && (d.sel||[]).length) d.lados={dj:(d.cands||[]).filter(c=>c.lado==="dj"&&d.sel.includes(c.id)).map(c=>c.id), rt:(d.cands||[]).filter(c=>c.lado==="rt"&&d.sel.includes(c.id)).map(c=>c.id)};
+  // si esa parada ya está en lo que falta del recorrido, no se agrega otra vez (solo se le pasan las transferencias)
+  const a=armadoDe(d.armadoId), cf=a?_paradasConHechas(a):null;
+  if(!(cf && cf.p.slice(cf.n).some(x=>normNotif(x)===normNotif(nombre)))) rutaAgregar(d.armadoId, nombre);
   const cambios=[];
   if(d.transfId){ const r=S.requests.find(x=>x.id===d.transfId); if(r) cambios.push([r, esDestinoOtraDireccion(r)?"destino":"sucursal"]); }
   if(d.lados){ (d.lados.dj||[]).forEach(id=>{ const r=S.requests.find(x=>x.id===id); if(r) cambios.push([r,"destino"]); });
@@ -13779,6 +13935,11 @@ async function _aplicarDireccionEnRecorrido(nombre){
   toast(`📍 "${nombre}" agregada al recorrido`); render();
 }
 function usarDireccionGuardadaRecorrido(nombre){ _aplicarDireccionEnRecorrido(nombre); }
+function dirCandToggle(id, on){ const d=S.dirNueva; if(!d) return; d.sel=(d.sel||[]).filter(x=>x!==id); if(on) d.sel.push(id);
+  // sin dirección escrita todavía: se completa con la de la transferencia marcada
+  const c=(d.cands||[]).find(x=>x.id===id), el=$("ar-nueva-direccion-calle");
+  if(on && c && c.obs && el && !el.value.trim()){ el.value=c.obs; d.calle=c.obs; }
+  render(); }
 // Al cargar una transferencia: usar la ya cargada
 function usarDireccionGuardadaNuevaSol(nombre){
   const d=_dirsGuardadas().find(x=>x.nombre===nombre); if(!d) return;
@@ -13793,6 +13954,10 @@ function renderDirNuevaModal(){
     <input id="ar-nueva-direccion-nombre" class="inp" placeholder="Nombre corto (ej: Proveedor Colón)" value="${escH(d.nombre||"")}" oninput="S.dirNueva.nombre=this.value"/>
     <input id="ar-nueva-direccion-calle" class="inp" style="margin-top:8px" placeholder="Dirección completa (ej: Av. Colón 1234, Mar del Plata)" value="${escH(d.calle??d.sugerida??"")}" oninput="S.dirNueva.calle=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();agregarDireccionYParada()}"/>
     <div id="ar-nueva-direccion-msg">${S.dirMsg||""}</div>
+    ${(d.cands||[]).length?`<div class="dir-cands"><div class="ar-mini">¿Es la dirección de alguna de estas? Pasan a esta parada</div>
+      ${d.cands.map(c=>{ const r=S.requests.find(x=>x.id===c.id)||{}, on=(d.sel||[]).includes(c.id);
+        return `<label class="dir-cand ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="dirCandToggle('${escH(c.id)}',this.checked)"/>
+          <span><strong class="mono">${escH(c.id)}</strong> · ${escH(origenLabel(r))} → ${escH(r.destino||"")}<small>📍 ${escH(c.obs||"sin dirección")} · ${c.lado==="rt"?"se retira ahí":"se deja ahí"}</small></span></label>`; }).join("")}</div>`:""}
     ${_dirsGuardadas().length?`<div class="dir-g-wrap"><div class="ar-mini">O elegí una que ya está cargada</div>
       <input class="inp" placeholder="🔎 Buscar entre las cargadas" oninput="filtrarDirsGuardadas('dir-g-lista',this.value,'usarDireccionGuardadaRecorrido')"/>
       <div id="dir-g-lista" class="dir-g-lista">${listaDirsGuardadasHtml("", "usarDireccionGuardadaRecorrido")}</div></div>`:""}
@@ -13805,18 +13970,6 @@ async function agregarDireccionYParada(aceptarLejos){
   await agregarDireccionNueva(aceptarLejos);
   if(!(S.flotaDirecciones||[]).some(x=>normNotif(x.nombre)===normNotif(nombre))) return;   // el error ya se muestra en la ventana
   return _aplicarDireccionEnRecorrido(nombre);
-  // (lo de abajo quedó en _aplicarDireccionEnRecorrido)
-  const cambios=[];
-  if(d.transfId){ const r=S.requests.find(x=>x.id===d.transfId); if(r) cambios.push([r, esDestinoOtraDireccion(r)?"destino":"sucursal"]); }
-  if(d.lados){ (d.lados.dj||[]).forEach(id=>{ const r=S.requests.find(x=>x.id===id); if(r) cambios.push([r,"destino"]); });
-               (d.lados.rt||[]).forEach(id=>{ const r=S.requests.find(x=>x.id===id); if(r) cambios.push([r,"sucursal"]); }); }
-  for(const [r,campo] of cambios){
-    const ch={[campo]:nombre, updatedAt:now()};
-    const { error } = await sb.from("solicitudes").update(toSnakeRow(ch)).eq("id",r.id);
-    if(!error) S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
-  }
-  S.modal=null; S.dirNueva=null;
-  toast(`📍 "${nombre}" agregada al recorrido`); render();
 }
 function nuevoNombreRecorrido(){
   const n=(prompt("Nombre del recorrido nuevo (ej: VERDULERÍA, OESTE):")||"").trim();
@@ -16288,6 +16441,8 @@ function renderModals(){
   if(S.modal==="mantPedido")    return wrapModal("m","🔧 Pedido de mantenimiento",renderMantPedidoModal(),560);
   if(S.modal==="etiquetaInfo")  return wrapModal("m","📦 Preparala así",renderEtiquetaInfoModal(),460);
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
+  if(S.modal==="recibeFab")     return wrapModal("m","📥 Entregar en Fábrica",renderRecibeFabModal(),480);
+  if(S.modal==="recibeDir")     return wrapModal("m","✅ Entregar en la dirección",renderRecibeDirModal(),480);
   if(S.modal==="productoCatalogo")  return wrapModal("m",S.catModal?.id?"✏️ Editar producto":"+ Nuevo producto",renderProductoCatalogoModal(),520);
   if(S.modal==="importarCatalogo")  return wrapModal("m","⬆ Importar productos desde un CSV",renderImportarCatalogoModal(),640);
   if(S.modal==="nuevaSol")  return wrapModal("m",S.user?.rol==="logistica"?"Nueva transferencia":"Nueva Solicitud de Transferencia",renderFormNueva(),620);
@@ -16724,7 +16879,8 @@ function renderDetalle(){
       : quien || "";
     if(llegoAFabricaAuto(r))
       steps.push({dot:"#a78bfa", title:"⏱️ Pasó a fábrica por cierre automático", meta:`${verHoraTomaEntrega?fdt(ts)+" · ":""}${quien?`${quien} no registró que la dejó`:"No se registró que la dejaran"}`});
-    else steps.push({dot:S_COLOR["En fábrica"], title:"🏭 Llegó a fábrica", meta:metaFab});
+    else { const recF=recibioEnFabricaDe(r);
+      steps.push({dot:S_COLOR["En fábrica"], title:`🏭 Llegó a fábrica${recF?` · la recibió ${recF}`:""}`, meta:metaFab}); }
   }
 
   // ── PASO 4c: Salió de fábrica hacia destino ─────────────
@@ -16813,6 +16969,12 @@ function renderDetalle(){
         ? `${fdt(r.confirmadaSucursalAt)} · ${r.nombreQuienRecibio||"—"}`
         : `Confirmada${r.nombreQuienRecibio?" por "+r.nombreQuienRecibio:""}`;
       steps.push({dot:"#34d399", title:esBuzonBound?"✅ Retirado del buzón por Tesorería":"✅ Confirmada por la sucursal", meta:metaConf});
+    } else if(_esLugarFabrica(r.destino) || esDestinoOtraDireccion(r)){
+      // Fábrica u otra dirección: no hay «sucursal destino» que confirme; se muestra a quién se la dio
+      const enFab=_esLugarFabrica(r.destino), rec=r.nombreQuienRecibio && r.nombreQuienRecibio!=="Fábrica" && r.nombreQuienRecibio!=="— (automática)" ? r.nombreQuienRecibio : "";
+      const lugar=enFab ? (normNotif(r.destino)==="fabrica"?"Fábrica":r.destino) : (((textoDirDestino(r)||{}).txt)||r.destino||"la dirección");
+      steps.push({dot:S_COLOR["Entregada"], title:`✅ Entregada en ${lugar}${rec?` a ${rec}`:""}`,
+        meta:`${verHoraTomaEntrega?fdt(r.deliveredAt)+" · ":""}${quienEntrego?`la llevó ${quienEntrego}`:""}${rec?(enFab&&r.dniQuienRecibio?" · firmó con su DNI":!enFab?" · nombre que dio al recibir":""):` · ${quienEntrego?"no":"No"} se registró quién la recibió`}`});
     } else {
       const metaEntr = verHoraTomaEntrega
         ? `${fdt(r.deliveredAt)} · ${quienEntrego||"—"}`
@@ -18362,7 +18524,7 @@ function openGestionar(id){
   S.modal="gestionar";
   render();
 }
-async function ejecutarDejarEnFabrica(id, dni, nombre){
+async function ejecutarDejarEnFabrica(id, dni, nombre, recibio){
   const changes = {
     estado:               "En fábrica",
     nombreQuienLevanto:   nombre,
@@ -18371,6 +18533,7 @@ async function ejecutarDejarEnFabrica(id, dni, nombre){
     pasaPorFabrica:       true,          // confirma el flag
     updatedAt:            now(),
   };
+  if(recibio){ const r0=S.requests.find(x=>x.id===id); changes.comentario=[String(r0&&r0.comentario||"").trim(), `${MARCA_RECIBIO_FAB} ${recibio.nombre}`].filter(Boolean).join("\n"); }
   S.requests = S.requests.map(x=>x.id===id ? {...x,...changes} : x);
   S.modal = null;
   toast(`🏭 ${nombre} dejó la ${id} en fábrica`);
@@ -18379,10 +18542,7 @@ async function ejecutarDejarEnFabrica(id, dni, nombre){
   alLlegarAFabrica(id);   // se suelta del recorrido que la trajo y busca el de salida
 }
 function openDejarEnFabrica(id){
-  if(S.miIdentidadRep){
-    ejecutarDejarEnFabrica(id, S.miIdentidadRep.dni, S.miIdentidadRep.nombre);
-    return;
-  }
+  if(S.miIdentidadRep){ abrirRecibeFabrica({modo:"items", ids:[id]}); return; }   // que firme quien la recibe en Fábrica
   S.fabricaModal = {id, dni:"", err:"", loading:false, nombreOk:""};
   S.modal = "fabrica";
   render();
@@ -20427,6 +20587,10 @@ function openConfirmarEntrega(id){
     render();
     return;
   }
+  // Va a Fábrica (o a una oficina de Fábrica): que firme con su DNI quien la recibe ahí
+  if(S.miIdentidadRep && r.tipoPedido!=="bolsin" && _esLugarFabrica(r.destino)){ abrirRecibeFabrica({modo:"items", ids:[id]}); return; }
+  // Otra dirección: se anota el nombre de quien la recibe (ahí nadie tiene la app)
+  if(S.miIdentidadRep && r.tipoPedido!=="bolsin" && esDestinoOtraDireccion(r)){ abrirRecibeDireccion(id); return; }
   // Si el destino es "Otra dirección", no es una sucursal conocida, o es un
   // bolsín que VIENE de Fábrica/Tesorería hacia una sucursal → entrega directa
   if(esOtraDireccion(r.destino) || r.tipoPedido==="bolsin"){
@@ -21385,7 +21549,7 @@ async function submitTomar(){
   await ejecutarTomarTransferencia(d.id, dni, check.nombre);
 }
 
-async function ejecutarEntregaDirecta(id, dni, nombre){
+async function ejecutarEntregaDirecta(id, dni, nombre, recibio){
   const changes = {
     estado:              "Entregada",
     deliveredAt:         now(),
@@ -21393,9 +21557,10 @@ async function ejecutarEntregaDirecta(id, dni, nombre){
     nombreQuienEntrego:  nombre,
     updatedAt:           now(),
   };
+  if(recibio) changes.nombreQuienRecibio=recibio;   // otra dirección: el nombre que le dijeron (sin DNI, ahí nadie tiene la app)
   S.requests = S.requests.map(x=>x.id===id?{...x,...changes}:x);
   S.modal    = null;
-  toast(`Entrega confirmada — ${nombre} ✓`);
+  toast(`Entrega confirmada — ${nombre} ✓${recibio?` · recibió ${recibio}`:""}`);
   render();
   sheetsUpdate(id, changes);
 }
