@@ -1820,7 +1820,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261214-0716";
+const APP_VERSION = "20261214-0844";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -10266,21 +10266,58 @@ async function asignarPendientesEnFabrica(){
 // ¿Está lista para ir en un recorrido? (aprobada o más adelante; un quiebre de stock, además, planificado)
 const ESTADOS_LISTOS_RECORRIDO=["Aprobada","Programada","Lista para retirar","En fábrica","No entregada","No levantada","En tránsito"];
 const listaParaRecorrido = r => !!r && ESTADOS_LISTOS_RECORRIDO.includes(r.estado) && !(r.tipoPedido==="quiebreStock" && !r.planificadoAt);
-// Las que quedaron en un recorrido sin estar aprobadas (ej. un quiebre de stock recién pedido) se sueltan
+// ═══ Asignar a un recorrido = aprobarla ═══
+// Una transferencia no puede quedar «Pendiente» (o «En revisión») dentro de un recorrido: al asignarla, a mano o
+// sola, queda Aprobada. Lo que la asignación automática no aprueba sola: los quiebres de stock (los aprueba Logística)
+// y lo que todavía espera a Tesorería.
+const ESTADOS_SIN_APROBAR = ["Pendiente","En revisión"];
+const sinAprobar = r => !!r && ESTADOS_SIN_APROBAR.includes(r.estado);
+const aprobableAlAsignarAuto = r => sinAprobar(r) && r.tipoPedido!=="quiebreStock";
+function aprobarAlAsignar(r, ch, quien, dni, avisar){
+  const est = ch.estado!==undefined ? ch.estado : (r&&r.estado);
+  if(!r || !ch.armadoId || !ESTADOS_SIN_APROBAR.includes(est)) return false;
+  const a=armadoDe(ch.armadoId), ts=ch.updatedAt||now();
+  ch.estado="Aprobada";
+  if(!r.approvedAt) ch.approvedAt=ts;
+  if(quien){ ch.nombreLogistica=quien; if(dni) ch.dniLogistica=dni; }
+  else if(!r.nombreLogistica) ch.nombreLogistica="Asignación automática";
+  const nota=`Aprobada al asignarla al recorrido ${a?codigoArmado(a):(ch.recorrido||"")}${quien?"":" (automático)"}`.replace("  "," ");
+  const base=String(ch.comentario!==undefined?ch.comentario:(r.comentario||"")).trim();
+  ch.comentario = base ? `${base} · ${nota}` : nota;
+  if(avisar!==false){
+    const org=r.sucursal||r.area||"";
+    if(org) crearNotificacion(org, `✅ Tu solicitud ${r.id} fue aprobada — prepará y marcá "Lista para retirar"`, r.id);
+    if(r.area && normNotif(r.area)!==normNotif(org)) crearNotificacion(r.area, `✅ La solicitud ${r.id} que armaste (${r.sucursal||"—"} → ${r.destino||"—"}) fue aprobada`, r.id);
+    if(esPedidoPlanificacionFresco(r)) crearNotificacion("RECEPCION FRESCO", `🥬 Nuevo pedido para preparar: ${r.id} — ${r.descripcion||""}`, r.id);
+  }
+  return true;
+}
+const quienAsignaLog = () => { const id=identidadSesion(); return {nombre:(id&&id.nombre)||S.user?.nombre||"Logística", dni:(id&&id.dni)||""}; };
+// Las que quedaron en un recorrido abierto sin estar aprobadas: se aprueban (asignarla = aprobarla).
+// Solo se sacan del recorrido las que no se pueden aprobar así (un quiebre de stock sin planificar, lo que espera a
+// Tesorería) o las de un recorrido que ya se cerró.
 async function soltarNoAprobadasDeRecorridos(){
   if(!["logistica","admin"].includes(S.user?.rol)) return 0;
   const mal=S.requests.filter(r=>r.armadoId && r.estado!=="En tránsito" && ["Pendiente","En revisión","Pendiente Tesorería"].includes(r.estado));
+  let aprob=0, solt=0;
   await Promise.all(mal.map(async r=>{
-    const ch={armadoId:null, updatedAt:now()};
-    const { error } = await sb.from("solicitudes").update(toSnakeRow(ch)).eq("id",r.id);
-    if(!error) S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
+    const a=armadoDe(r.armadoId), ts=now();
+    let ch={armadoId:r.armadoId, updatedAt:ts};
+    const aprobar = a && _armadoAbierto(a) && sinAprobar(r) && !(r.tipoPedido==="quiebreStock" && !r.planificadoAt);
+    if(aprobar) aprobarAlAsignar(r, ch, "", "", true);
+    else ch={armadoId:null, recorrido:"", updatedAt:ts};
+    const { armadoId, ...guardar } = aprobar ? ch : {};
+    const { error } = await sb.from("solicitudes").update(toSnakeRow(aprobar?guardar:ch)).eq("id",r.id);
+    if(!error){ S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x); aprobar?aprob++:solt++; }
   }));
-  if(mal.length){ toast(`↩️ ${mal.length} que todavía no estaba${mal.length!==1?"n":""} aprobada${mal.length!==1?"s":""} se sacaron de los recorridos`); render(); }
-  return mal.length;
+  if(aprob) toast(`✅ ${aprob} que estaba${aprob!==1?"n":""} en un recorrido sin aprobar quedaron aprobadas`);
+  if(solt) toast(`↩️ ${solt} que no se podía${solt!==1?"n":""} aprobar se sacaron de los recorridos`);
+  if(aprob||solt) render();
+  return aprob+solt;
 }
 async function asignarRecorridoAuto(r){
   if(!r || (r.armadoId && _armadoAbierto(armadoDe(r.armadoId))) || ["Entregada","Cerrada sin reclamos","Cancelada","Rechazada"].includes(r.estado)) return null;
-  if(!listaParaRecorrido(r)) return null;   // todavía no está aprobada (o es un quiebre sin planificar): no va en un recorrido
+  if(!listaParaRecorrido(r) && !aprobableAlAsignarAuto(r)) return null;   // quiebre sin aprobar o lo que espera a Tesorería: no va en un recorrido (lo pendiente común sí: queda aprobada al asignarla)
   const esBolsin = r.tipoPedido==="bolsin";
   try{ await cargarDatosQR(); }catch(e){}
   await cargarArmados({reciente:15000});   // los recorridos de hace un momento alcanzan (antes se recargaban por cada una)
@@ -10317,9 +10354,11 @@ async function asignarRecorridoAuto(r){
     }
     }
     const ch={armadoId:a.id, recorrido:a.recorrido, updatedAt:now()};
+    const aprobo=aprobarAlAsignar(r, ch, "", "", false);   // no puede quedar «Pendiente» en un recorrido
     const { error } = await sb.from("solicitudes").update(toSnakeRow(ch)).eq("id",r.id);
     if(error) return null;
     S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
+    if(aprobo) aprobarAlAsignar({...r, estado:"Pendiente"}, {armadoId:a.id}, "", "", true);   // solo los avisos de «aprobada»
     if(a.estado==="EN_CURSO" && a.dniRep) crearNotificacion(`REP:${a.dniRep}`, `🚛 Se sumó la ${r.id} a tu recorrido ${a.recorrido}: ${o} → ${dst}`, r.id);
     return a;
   }
@@ -12974,10 +13013,14 @@ async function asignarAArmado(reqId){
     const nuevas=despues.filter((n,i)=>despues.slice(0,i+1).filter(x=>x===n).length > antes.filter(x=>x===n).length);
     if(nuevas.length && !confirm(`La ${r.id} va de ${origenLabel(r)} a ${r.destino}, pero en ${codigoArmado(a)} pasás por ${r.destino} antes que por ${origenLabel(r)}.\n\nSi la sumás, el recorrido vuelve a pasar por: ${nuevas.join(", ")}.\n\n¿Sumarla igual? (Si no, la podés asignar a otro recorrido.)`)) return;
   }
+  if(r.tipoPedido==="quiebreStock" && !r.planificadoAt && sinAprobar(r)
+     && !confirm(`La ${r.id} es un quiebre de stock que Planificación todavía no planificó.\n\nSi la sumás al recorrido, queda aprobada. ¿Sumarla igual?`)) return;
   const ch={armadoId:a.id, recorrido:a.recorrido, updatedAt:now()};
+  const yo=quienAsignaLog(), aprobo=aprobarAlAsignar(r, ch, yo.nombre, yo.dni, false);   // asignarla = aprobarla
   const { error } = await sb.from("solicitudes").update(toSnakeRow(ch)).eq("id",reqId);
   if(error){ toast(/armado_id/.test(error.message||"")?"⚠️ Falta correr recorridos_01_armados.sql en Supabase":"⚠️ No se pudo asignar","warn"); return; }
   S.requests=S.requests.map(x=>x.id===reqId?{...x,...ch}:x);
+  if(aprobo){ aprobarAlAsignar({...r, estado:"Pendiente"}, {armadoId:a.id}, yo.nombre, yo.dni, true); toast(`✅ La ${reqId} quedó aprobada al sumarla a ${codigoArmado(a)}`); }
   // Confirmó volver a pasar por un lugar por el que ya pasó: se agrega esa parada (después de lo hecho), así se ve
   // en el recorrido aunque las paradas hechas cuenten como resueltas
   if(a.estado==="EN_CURSO" && yaAvisado && _revisitar.length){
@@ -16805,6 +16848,7 @@ function renderDetalle(){
     const tituloLog = cerroLog ? `🗂️ Cerrada por ${r.cambioManualPor}: no se va a hacer`
                      : esCancelada ? "Cancelada por el solicitante"
                      : esRechazada ? "Rechazada por Logística"
+                     : r.nombreLogistica==="Asignación automática" ? `Aprobada sola al asignarle recorrido${esFabricaFlow2?" — pasa por fábrica":""}`
                      : esFabricaFlow2 ? "Aprobada — pasa por fábrica"
                      : "Aprobada por Logística";
     const nombreLog = r.nombreLogistica || "Logística";
@@ -17213,6 +17257,7 @@ function renderGestionar(){
       ${opcionesArmados(null, a=>a.id!==r.armadoId && !(r.tipoPedido==="bolsin" && noLlevaBolsines(a)))}
       ${r.armadoId?`<option value="__quitar">✕ Sacarla del recorrido</option>`:""}
     </select>
+    ${sinAprobar(r)?`<div class="ar-sub" style="margin-top:4px">Si la asignás a un recorrido, queda <strong>Aprobada</strong>.</div>`:""}
   </div>
   ${showDate?`<div class="field"><label>Fecha programada</label><input type="date" class="inp" value="${escH(a.scheduledAt)}" onchange="S.action.scheduledAt=this.value"/></div>`:""}
   <div class="field">
@@ -18394,7 +18439,7 @@ function renderCambioEstadoMasivoModal(){
   const recOpts = S.recorridos.length?S.recorridos:["SUR","CENTRO","NORTE"];
   return `
   <div style="background:#f5a62318;border-radius:8px;padding:11px 14px;margin-bottom:14px;font-size:13px;border-left:3px solid var(--amber)">
-    ${soloRecorrido?`🚚 Vas a asignar el recorrido <strong>${escH(codigoArmado(armadoDe(d.recorrido))||d.recorrido)}</strong> a <strong>${d.ids.length} solicitudes</strong>, sin tocar su estado.`
+    ${soloRecorrido?`🚚 Vas a asignar el recorrido <strong>${escH(codigoArmado(armadoDe(d.recorrido))||d.recorrido)}</strong> a <strong>${d.ids.length} solicitudes</strong>.${(()=>{ const n=d.ids.filter(id=>sinAprobar(S.requests.find(x=>x.id===id))).length; return n?` Las ${n} que están sin aprobar quedan <strong>aprobadas</strong>.`:" No cambia su estado."; })()}`
       :esAprobar?`✅ Vas a aprobar <strong>${d.ids.length} solicitudes</strong> de una sola vez.`
       :`⚠️ Vas a cambiar <strong>${d.ids.length} solicitudes</strong> a <strong>${escH(d.estado)}</strong> de una sola vez.`}
   </div>
@@ -18463,6 +18508,7 @@ async function submitCambioEstadoMasivo(){
         if(esAprobar && x && esPedidoPlanificacionFresco(x)) crearNotificacion("RECEPCION FRESCO", `🥬 Nuevo pedido para preparar: ${id} — ${x.descripcion||""}`, id);
       }
       if(d.recorrido){ const arm=armadoDe(d.recorrido); if(arm){ changes.armadoId=arm.id; changes.recorrido=arm.recorrido; } }
+      if(x && !(esAprobar && estadoRealmenteCambia)) aprobarAlAsignar(x, changes, nombre, dni, true);   // asignarla = aprobarla
       return {id, changes};
     });
     const resultados = await updSolVarias(cambios, c => actualizarSolicitudTolerante(c.id, c.changes));
@@ -18882,6 +18928,8 @@ async function submitEnvioMasivoRRHH(){
         S.requests = [...creadas, ...S.requests];
         toast(`📨 ${creadas.length} solicitudes creadas — una por sucursal`);
         creadas.forEach(c=>notificarNuevaSolicitud(c));
+        // si hay un recorrido que las lleve, se asignan solas (y quedan aprobadas)
+        (async()=>{ let n=0; for(const c of creadas){ if(c && !String(c.id).startsWith("tmp-") && await asignarRecorridoAuto(c)) n++; } if(n){ toast(`🚛 ${n} se asignaron solas a su recorrido (quedaron aprobadas)`); render(); } })();
       }catch(e){
         toast("⚠️ Algo falló creando las solicitudes — revisá y volvé a intentar","warn");
       }
@@ -19242,7 +19290,9 @@ async function submitPedidoTesoreria(){
   S.requests = S.requests.map(x=>x.id===d.id ? {...x,...changes} : x);
   S.modal = null;
   toast(esAprobar?`✅ Pedido ${d.id} aprobado — pasa a logística`:`✕ Pedido ${d.id} rechazado`);
-  sheetsUpdate(d.id, changes);
+  const okUpd = await sheetsUpdate(d.id, changes);
+  // aprobado por Tesorería: si hay un recorrido que lo lleve, se asigna solo (y queda aprobado)
+  if(esAprobar && okUpd) asignarRecorridoAuto(S.requests.find(x=>x.id===d.id)).then(a=>{ if(a){ toast(`🚛 Lo va a llevar el recorrido ${a.recorrido}`); render(); } }).catch(()=>{});
 }
 
 // ══════════════════════════════════════════════════════════
@@ -21441,6 +21491,8 @@ async function aplicarGestionar(dniVal, usuario){
         const arm=armadoDe(a.armadoSel);
         if(arm){ changes.armadoId=arm.id; if(r.fabricaAt || r.estado==="En fábrica") changes.recorridoEgreso=arm.recorrido; else changes.recorrido=arm.recorrido; }
       }
+      // asignarla a un recorrido = aprobarla (no puede quedar «Pendiente» en un recorrido); los avisos salen abajo
+      if(aprobarAlAsignar(r, changes, nombreFirmante, dniVal, false)) a.estado=changes.estado;
       if(a.estado==="Aprobada"&&!r.approvedAt) changes.approvedAt=now();
       if(a.estado==="Entregada"){
         changes.deliveredAt=now();
