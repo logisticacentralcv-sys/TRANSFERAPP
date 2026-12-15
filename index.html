@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<script>/* El link viejo de Flota (el de los QR impresos) se pasa a TransferLog con la misma dirección:
+   así se usa la sesión ya iniciada en transferlog.vercel.app */
+if(location.hostname==="dashboard-wheat-pi-94.vercel.app") location.replace("https://transferlog.vercel.app/"+location.search+location.hash);</script>
 <title>TransferLog</title>
 <link rel="icon" href="/favicon.ico" sizes="any"/>
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"/>
@@ -1835,7 +1838,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261215-0802";
+const APP_VERSION = "20261215-0907";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TransferLog · QR</title>
+<script>
+// Los QR impresos apuntan a /qr.html?s=Sucursal (antes, en la página de Flota).
+// El registro lo hace TransferLog: se pasa ahí con la misma sucursal (y el viaje, si viene).
+(function(){
+  var q = new URLSearchParams(location.search), s = (q.get("s")||"").trim(), v = (q.get("v")||"").trim();
+  var base = location.hostname === "transferlog.vercel.app" || location.hostname === "localhost" || location.protocol === "file:"
+    ? (location.protocol === "file:" ? location.href.replace(/qr\.html.*$/, "index.html") : location.origin + "/")
+    : "https://transferlog.vercel.app/";
+  var p = new URLSearchParams(); if(s) p.set("s", s); if(v) p.set("v", v);
+  var destino = base + (p.toString() ? "?" + p.toString() : "");
+  window.__DESTINO = destino;
+  location.replace(destino);
+})();
+</script>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b1120;color:#e5e7eb;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:24px}
+  a{color:#2dd4bf;font-weight:600}
+</style>
+</head>
+<body>
+  <div>
+    <p>Abriendo TransferLog…</p>
+    <p><a id="ir" href="https://transferlog.vercel.app/">Si no se abre solo, tocá acá</a></p>
+  </div>
+  <script>var a=document.getElementById("ir"); if(window.__DESTINO) a.href=window.__DESTINO;</script>
+</body>
+</html>
