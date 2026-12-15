@@ -841,6 +841,13 @@ tr[onclick]:active td{background:var(--s3)}
 .hs-buscar-ayuda{font-size:13.5px;color:var(--muted);background:var(--s2);border-radius:10px;padding:10px 14px;margin-top:4px}
 .mt-cab .an-bar{margin-bottom:0;flex:1;min-width:0}
 .rf .field{margin-top:12px}
+.rt-foto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:120px;border:2px dashed #f5a62388;border-radius:14px;background:#f5a6230d;cursor:pointer;padding:10px;text-align:center}
+.rt-foto.con{border-style:solid;border-color:#2ecc7a88;background:#2ecc7a0d}
+.rt-foto img{max-width:100%;max-height:220px;border-radius:10px;object-fit:contain}
+.rt-cta{font-size:16px;font-weight:700}.rt-foto small{color:var(--muted);font-size:12.5px}
+.rt-pdf{font-size:14px;font-weight:600}
+.rt-otra{background:none;border:0;color:var(--blue);font-size:13px;cursor:pointer;padding:6px 0}
+.rt-det{max-width:240px;border-radius:8px;margin-top:4px;display:block;cursor:zoom-in}
 .dir-escrita{padding:9px 12px;border-radius:10px;background:var(--surface2,#ffffff08);border:1px dashed var(--border2,#ffffff22);font-size:13px;margin-bottom:10px}
 .dir-escrita span{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 .dir-existe{margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid #f5a62366;background:#f5a62312;font-size:13px}
@@ -1850,7 +1857,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261215-1146";
+const APP_VERSION = "20261215-1318";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -12756,6 +12763,8 @@ async function qrTomar(ids, firmaOrigen, sucursalCerrada){
   const yo=S.miIdentidadRep; if(!yo||!ids.length) return;
   if(!sucursalCerrada) ids=ids.filter(id=>!requiereEntregaConDni(S.requests.find(r=>r.id===id)));   // lo de sucursales lo entrega la sucursal (salvo si está cerrada)
   if(!ids.length){ toast("🏪 Esto te lo entrega la sucursal con tu DNI","warn"); return; }
+  const ret=ids.filter(id=>necesitaFotoRetiro(S.requests.find(r=>r.id===id)));
+  if(ret.length){ ids=ids.filter(id=>!ret.includes(id)); if(!ids.length){ abrirRetiroFoto(ret[0], {pre:ret}); return; } }
   const ts=now(), arm=S.estoyEn?.armado;
   const cambios=ids.map(id=>{ const x=S.requests.find(r=>r.id===id); const seg=x&&x.estado==="En fábrica";
     const ch = seg ? {estado:"En tránsito", nombreQuienEntrego:yo.nombre, dniEntrega:yo.dni, salidaFabricaAt:ts, pasaPorFabrica:true, updatedAt:ts}
@@ -16685,6 +16694,7 @@ function renderModals(){
   if(S.modal==="mantPedido")    return wrapModal("m","🔧 Pedido de mantenimiento",renderMantPedidoModal(),560);
   if(S.modal==="etiquetaInfo")  return wrapModal("m","📦 Preparala así",renderEtiquetaInfoModal(),460);
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
+  if(S.modal==="retiroFoto")    return wrapModal("m","📦 Retirar",renderRetiroFotoModal(),480);
   if(S.modal==="dirCorr")       return wrapModal("m",`✏️ Corregir la dirección de ${escH(S.dirCorr?.nombre||"")}`,renderDirCorrModal(),480);
   if(S.modal==="recibeFab")     return wrapModal("m","📥 Entregar en Fábrica",renderRecibeFabModal(),480);
   if(S.modal==="recibeDir")     return wrapModal("m","✅ Entregar en la dirección",renderRecibeDirModal(),480);
@@ -17109,7 +17119,7 @@ function renderDetalle(){
   if(r.nombreQuienLevanto || estadosActivos.includes(r.estado)){
     const quien    = r.nombreQuienLevanto || "";
     const tsLev    = r.levantadoAt || "";
-    const titleLev = esFabFlow ? "🚚 Levantado — viene a fábrica" : "🚚 Levantado — va al destino";
+    const titleLev = (esFabFlow ? "🚚 Levantado — viene a fábrica" : "🚚 Levantado — va al destino") + (fotoRetiroDe(r)?" · 🧾 con foto del remito":"");
     const metaLev  = verHoraTomaEntrega
       ? `${tsLev?fdt(tsLev)+" · ":""}${quien||"—"}`
       : quien ? `Por ${quien}` : "En camino";
@@ -17322,7 +17332,10 @@ function renderDetalle(){
     <img src="${escH(r.adjuntoUrl)}" style="max-width:220px;border-radius:8px;margin-top:4px;display:block;cursor:zoom-in" onclick="event.preventDefault();verImagenAmpliada('${escH(r.adjuntoUrl)}')" onerror="this.style.display='none';this.nextSibling.style.display='inline'"/>
     <span style="display:none;color:var(--blue)">📎 Ver archivo adjunto</span>
   </a></div>`:""}
-  ${r.comentario&&!esLogistica?`<div class="alert-info" style="margin-top:8px"><strong>💬 Logística:</strong> ${escH(r.comentario)}</div>`:""}
+  ${fotoRetiroDe(r)?`<div class="field"><label>🧾 Factura / remito del retiro</label>${/\.pdf($|\?)/i.test(fotoRetiroDe(r))
+      ?`<a href="${escH(fotoRetiroDe(r))}" target="_blank" rel="noopener">📄 Ver el remito (PDF)</a>`
+      :`<img class="rt-det" src="${escH(fotoRetiroDe(r))}" alt="Remito" onclick="verImagenAmpliada('${escH(fotoRetiroDe(r))}')"/>`}</div>`:""}
+  ${r.comentario&&!esLogistica?`<div class="alert-info" style="margin-top:8px"><strong>💬 Logística:</strong> ${escH(r.comentario.replace(/\n?🧾 Factura\/remito del retiro: \S+/,"").trim()||"")}</div>`:""}
   ${divider("TRAZABILIDAD")}
   ${steps.map((s,i)=>`
     <div class="trace-step">
@@ -18317,8 +18330,12 @@ function openTomarVarias(){
     if(!r) return false;
     return puedeTomarAhora(r) && !requiereEntregaConDni(r);   // lo de sucursales lo entrega la sucursal
   });
+  const retiros = ids.filter(id=>necesitaFotoRetiro(S.requests.find(x=>x.id===id)));
+  const otras = ids.filter(id=>!retiros.includes(id));
+  if(!otras.length && retiros.length){ abrirRetiroFoto(retiros[0], {pre:retiros}); return; }
   if(!ids.length){ toast("🏪 Lo de sucursales te lo entrega la sucursal con tu DNI","warn"); return; }
-  S.tomarVariasModal = {ids, dni:"", err:"", loading:false, nombreOk:""};
+  if(retiros.length) toast(`📷 ${retiros.length===1?"El retiro se toma":`Los ${retiros.length} retiros se toman`} aparte, con la foto de la factura o remito`,"warn");
+  S.tomarVariasModal = {ids:otras, dni:"", err:"", loading:false, nombreOk:""};
   S.modal = "tomarVarias";
   render();
 }
@@ -18453,6 +18470,8 @@ function renderTomarVariasModal(){
 async function submitTomarVarias(){
   const d = S.tomarVariasModal;
   if(d.loading) return;
+  d.ids = d.ids.filter(id=>!necesitaFotoRetiro(S.requests.find(x=>x.id===id)));   // los retiros, con su foto
+  if(!d.ids.length){ closeModal(); return; }
   let dni, nombre;
   if(S.miIdentidadRep){ dni=S.miIdentidadRep.dni; nombre=S.miIdentidadRep.nombre; }
   else{
@@ -20146,9 +20165,88 @@ async function submitLoteRecorrido(){
   render();
 }
 
+// ═══ Retiro (lo levanta el repartidor en una dirección, ej. un proveedor): foto de la factura o remito obligatoria ═══
+// Sin la foto no se puede retirar. Queda en la solicitud (foto_retiro_url) para ver después en el detalle.
+const esRetiro = r => !!r && r.tipoPedido!=="bolsin" && r.tipoPedido!=="devolucion" && esOrigenOtraDireccion(r);
+const necesitaFotoRetiro = r => esRetiro(r) && r.estado!=="En fábrica" && !r.levantadoAt;   // la primera vez que se levanta en la dirección
+const MARCA_FOTO_RETIRO = "🧾 Factura/remito del retiro:";
+const fotoRetiroDe = r => (r && r.fotoRetiroUrl) || ((String(r&&r.comentario||"").match(/🧾 Factura\/remito del retiro: (\S+)/)||[])[1]) || "";
+function abrirRetiroFoto(id, o){
+  o=o||{};
+  const r=S.requests.find(x=>x.id===id); if(!r) return;
+  const clave=x=>normNotif(origenLabel(x))+"|"+normNotif(direccionDe(x,"origen")||"");
+  const mismas=S.requests.filter(x=>x.id!==id && necesitaFotoRetiro(x) && puedeTomarAhora(x) && !requiereEntregaConDni(x) && clave(x)===clave(r)).map(x=>x.id);
+  const pre=(o.pre||[id]).filter(x=>x===id||mismas.includes(x));
+  S.retiroFoto={id, ids:[id, ...mismas], sel:new Set(pre.length?pre:[id]), file:null, preview:"", esPdf:false, dni:"", err:"", loading:false, paso:"", quien:o.quien||null};
+  S.modal="retiroFoto"; render();
+}
+function rtToggle(id){ const d=S.retiroFoto; if(!d) return; d.sel.has(id)?d.sel.delete(id):d.sel.add(id); render(); }
+function retiroFotoElegida(inp){
+  const d=S.retiroFoto, f=inp&&inp.files&&inp.files[0]; if(!d||!f) return;
+  if(d.preview && d.preview.startsWith("blob:")) try{ URL.revokeObjectURL(d.preview); }catch(e){}
+  d.file=f; d.esPdf=/pdf/i.test(f.type||"")||/\.pdf$/i.test(f.name||""); d.preview=d.esPdf?"":URL.createObjectURL(f); d.err="";
+  render();
+}
+function renderRetiroFotoModal(){
+  const d=S.retiroFoto||{}, r=S.requests.find(x=>x.id===d.id); if(!r) return "";
+  const rs=(d.ids||[d.id]).map(id=>S.requests.find(x=>x.id===id)).filter(Boolean), n=d.sel.size;
+  const dir=direccionDe(r,"origen"), yo=d.quien||S.miIdentidadRep;
+  return `<div class="rf">
+    <div class="rf-cab"><span>📦 Retiro en ${escH(origenLabel(r))}${dir&&normNotif(dir)!==normNotif(origenLabel(r))?` · ${escH(dir)}`:""}</span></div>
+    ${rs.length>1?`<div class="ar-sub" style="margin:-4px 0 6px">Hay ${rs.length} para retirar acá: marcá las que van con esta factura o remito.</div>`:""}
+    <div class="rf-lista">${rs.map(x=>`<label class="rf-it ${d.sel.has(x.id)?"on":""}">${rs.length>1?`<input type="checkbox" ${d.sel.has(x.id)?"checked":""} onchange="rtToggle('${escH(x.id)}')"/>`:""}
+      <span><span class="rf-tit"><span class="mono" style="color:var(--blue)">${escH(x.id)}</span> · ${escH(x.descripcion||"")}</span><small>${x.cantidad?`${escH(String(x.cantidad))} ${escH(x.unidad||"")} · `:""}→ ${escH(x.destino||"")}</small></span></label>`).join("")}</div>
+    <div class="field"><label>📷 Foto de la factura o remito <span class="req">*</span></label>
+      <label class="rt-foto ${d.file?"con":""}">
+        <input id="rt-file" type="file" accept="image/*,application/pdf" onchange="retiroFotoElegida(this)" style="display:none"/>
+        ${d.file ? (d.esPdf?`<span class="rt-pdf">📄 ${escH(d.file.name||"remito.pdf")}</span>`:`<img src="${escH(d.preview)}" alt="Foto del remito"/>`)
+          : `<span class="rt-cta">📷 Sacar foto</span><small>Sin la foto no se puede retirar</small>`}
+      </label>
+      ${d.file?`<button type="button" class="link-btn rt-otra" onclick="$('rt-file').click()">Sacar otra</button>`:""}</div>
+    ${yo?`<p class="tes-firma">🚚 Lo retirás vos: <strong>${escH(yo.nombre||"")}</strong></p>`
+      :`<div class="field"><label>Tu DNI <span class="req">*</span></label><input id="rt-dni" class="inp" type="number" inputmode="numeric" value="${escH(d.dni)}" oninput="S.retiroFoto.dni=this.value;S.retiroFoto.err=''"/></div>`}
+    ${d.err?`<div class="err-msg" style="display:block;margin-top:6px">${escH(d.err)}</div>`:""}
+    <div class="cc-acciones">
+      <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-warn btn-md" onclick="confirmarRetiroFoto()" ${d.loading||!d.file||!n?"disabled":""}>${d.loading?`<span class="spinner"></span> ${escH(d.paso||"Guardando…")}`:`🚚 Retiré ${n===1?"esta":n}`}</button>
+    </div>
+  </div>`;
+}
+async function confirmarRetiroFoto(){
+  const d=S.retiroFoto; if(!d||d.loading) return;
+  if(!d.sel.size){ d.err="Marcá al menos una."; render(); return; }
+  if(!d.file){ d.err="Sacale una foto a la factura o remito: sin la foto no se puede retirar."; render(); return; }
+  let yo=d.quien||S.miIdentidadRep;
+  if(!yo){
+    const dni=_dniLimpio(d.dni); if(!dni){ d.err="Ingresá tu DNI."; render(); return; }
+    const chk=validarDNI(dni); if(!chk.ok){ d.err=chk.msg; render(); return; }
+    yo={dni, nombre:chk.nombre};
+  }
+  d.loading=true; d.paso="Subiendo la foto…"; d.err=""; renderNow();
+  let url=null; for(let k=0;k<3&&!url;k++){ url=await subirArchivo(d.file,"retiros"); if(!url) await asegurarSesionCuenta().catch(()=>{}); }
+  if(!url){ d.loading=false; d.paso=""; d.err="No se pudo subir la foto. Revisá la señal y probá de nuevo: sin la foto no queda retirado."; render(); return; }
+  d.paso="Guardando…"; renderNow();
+  const ts=now(), ids=[...d.sel]; let ok=0;
+  for(const id of ids){
+    const x=S.requests.find(r=>r.id===id); if(!x) continue;
+    const ch={estado:"En tránsito", nombreQuienLevanto:yo.nombre, dniRepartidor:_dniLimpio(yo.dni), levantadoAt:ts, updatedAt:ts, fotoRetiroUrl:url};
+    let res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",id));
+    if(!res.ok && /foto_retiro/i.test(String(res.error&&(res.error.message||res.error.details||"")))){
+      // falta la columna nueva (SQL solicitudes_foto_retiro): la foto queda anotada en el comentario
+      delete ch.fotoRetiroUrl; ch.comentario=[String(x.comentario||"").trim(), `${MARCA_FOTO_RETIRO} ${url}`].filter(Boolean).join("\n");
+      res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",id));
+    }
+    if(res.ok){ ok++; S.requests=S.requests.map(r=>r.id===id?{...r,...ch}:r); }
+  }
+  S.modal=null; S.retiroFoto=null;
+  toast(ok===ids.length?`🚚 ${ok===1?`Retiraste la ${ids[0]}`:`Retiraste ${ok}`} · la foto del remito quedó guardada`:`⚠️ Se guardaron ${ok} de ${ids.length}: ${MSG_NO_QUEDO}`, ok===ids.length?undefined:"warn");
+  if(!avisarDireccionesDestino(ids)) render();
+}
+
 function openTomarTransferencia(id){
   const rr=S.requests.find(x=>x.id===id);
   if(S.user?.rol==="repartidor" && requiereEntregaConDni(rr)){ toast(`🤝 Esta te la entrega ${esSucursalReal(origenLabel(rr))?origenLabel(rr):"Recepción"}: te va a pedir tu DNI`,"warn"); return; }
+  if(necesitaFotoRetiro(rr)){ abrirRetiroFoto(id); return; }   // retiro: sin foto de la factura o remito no se retira
   if(S.miIdentidadRep){
     ejecutarTomarTransferencia(id, S.miIdentidadRep.dni, S.miIdentidadRep.nombre);
     return;
@@ -21764,6 +21862,7 @@ async function aplicarGestionar(dniVal, usuario){
 // ── TOMAR TRANSFERENCIA (repartidor levanta) ───────────────
 async function ejecutarTomarTransferencia(id, dni, nombre){
   const r = S.requests.find(x=>x.id===id);
+  if(necesitaFotoRetiro(r)){ abrirRetiroFoto(id, {quien:{dni, nombre}}); return; }   // retiro: con la foto del remito
   const esSegundaEtapa = r?.estado === "En fábrica";
   const tsAhora = now();
   const changes = {
