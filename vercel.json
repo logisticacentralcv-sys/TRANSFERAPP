@@ -9,5 +9,15 @@
     "api/ruta-recorrido.js": {
       "maxDuration": 30
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/flota-operativo.html",
+      "destination": "/flota/flota-operativo.html"
+    },
+    {
+      "source": "/armar-recorrido.html",
+      "destination": "/flota/armar-recorrido.html"
+    }
+  ]
 }

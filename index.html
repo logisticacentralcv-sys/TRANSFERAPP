@@ -1838,7 +1838,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261215-0907";
+const APP_VERSION = "20261215-0921";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -7214,7 +7214,7 @@ function renderApp(){
     </div>
     <div class="nav-actions">
       ${S.user?.rol==="logistica" && puede("flota")?`
-      <a class="btn btn-ghost btn-sm" href="https://dashboard-wheat-pi-94.vercel.app/" target="_blank" rel="noopener" style="text-decoration:none" title="Flota">
+      <a class="btn btn-ghost btn-sm" href="/flota/" target="_blank" rel="noopener" style="text-decoration:none" title="Flota">
         🚛 <span class="nav-lbl">Flota</span>
       </a>`:""}
       ${S.user?.rol==="logistica" && puede("quejas")?(()=>{
@@ -16149,7 +16149,7 @@ function renderEstoyEn(){
       :`${seccion("📤 Para dejar acá",L.dejar.filter(r=>r.tipoPedido!=="bolsin"),L.dejar.filter(r=>r.tipoPedido!=="bolsin").map(cardRepartidorHtml).join(""))}
     ${seccion("🔁 Devoluciones para dejar",L.devFabrica,L.devFabrica.map(d=>cardDevolucionEstoy(d,"fabrica")).join(""))}`}
     <div class="qr-fin">${verd
-      ? `<a class="btn btn-ghost btn-md btn-full" href="https://dashboard-wheat-pi-94.vercel.app/qr.html?s=Fabrica&directo=1">🥦 Registrar avance de Verdulería →</a>`
+      ? `<a class="btn btn-ghost btn-md btn-full" href="/flota/qr.html?s=Fabrica&directo=1">🥦 Registrar avance de Verdulería →</a>`
       : (Date.now()-new Date(v.hora_salida).getTime() < 30*60000)
         ? `<p class="qr-nota">Cuando vuelvas del recorrido, escaneá este mismo QR para terminarlo.</p>`   // recién salió: que no lo cierre sin querer
         : e.paradaFabrica ? ""

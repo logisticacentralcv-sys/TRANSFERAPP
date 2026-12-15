@@ -7,6 +7,7 @@
 <script>
 // Los QR impresos apuntan a /qr.html?s=Sucursal (antes, en la página de Flota).
 // El registro lo hace TransferLog: se pasa ahí con la misma sucursal (y el viaje, si viene).
+// Con ?directo=1 (Verdulería) va a la página de Flota, en /flota/qr.html.
 (function(){
   var q = new URLSearchParams(location.search), s = (q.get("s")||"").trim(), v = (q.get("v")||"").trim();
   var base = location.hostname === "transferlog.vercel.app" || location.hostname === "localhost" || location.protocol === "file:"
@@ -14,6 +15,8 @@
     : "https://transferlog.vercel.app/";
   var p = new URLSearchParams(); if(s) p.set("s", s); if(v) p.set("v", v);
   var destino = base + (p.toString() ? "?" + p.toString() : "");
+  // Verdulería y casos especiales (?directo=1): la página de Flota, que ahora vive en /flota/
+  if(q.get("directo") === "1") destino = base.replace(/index\.html$/, "") + "flota/qr.html" + location.search;
   window.__DESTINO = destino;
   location.replace(destino);
 })();
