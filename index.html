@@ -836,6 +836,12 @@ tr[onclick]:active td{background:var(--s3)}
 .hs-buscar-ayuda{font-size:13.5px;color:var(--muted);background:var(--s2);border-radius:10px;padding:10px 14px;margin-top:4px}
 .mt-cab .an-bar{margin-bottom:0;flex:1;min-width:0}
 .rf .field{margin-top:12px}
+.dir-escrita{padding:9px 12px;border-radius:10px;background:var(--surface2,#ffffff08);border:1px dashed var(--border2,#ffffff22);font-size:13px;margin-bottom:10px}
+.dir-escrita span{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.dir-existe{margin-top:8px;padding:9px 12px;border-radius:10px;border:1px solid #f5a62366;background:#f5a62312;font-size:13px}
+.dir-existe-bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ar-x.ar-ed{font-size:13px}
+.dc .vi-maps{margin-left:6px}
 .rf-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
 .rf-cab .link-btn{background:none;border:0;color:var(--blue);font-size:13px;cursor:pointer;padding:4px 0}
 .rf-lista{display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow:auto}
@@ -1829,7 +1835,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261214-0911";
+const APP_VERSION = "20261215-0802";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -11001,8 +11007,8 @@ const fabricaEsParada = a => !!a && !_esBaseDe("Fábrica", extremosDe(a).fin) &&
 function nombresRecorridosConHoja(){
   return [...new Set((S.flotaTiemposViaje||[]).map(t=>t.recorrido))];
 }
-async function agregarDireccionNueva(aceptarLejos){
-  const editando = S.armarRecorridoForm.editandoDireccion;
+async function agregarDireccionNueva(aceptarLejos, reemplazar){
+  const editando = S.armarRecorridoForm.editandoDireccion || (reemplazar && S.dirNueva && S.dirNueva.editando) || null;
   const nombre = editando || ($("ar-nueva-direccion-nombre")?.value||"").trim();
   const direccion = ($("ar-nueva-direccion-calle")?.value||"").trim();
   const msgEl = $("ar-nueva-direccion-msg");
@@ -11016,29 +11022,44 @@ async function agregarDireccionNueva(aceptarLejos){
   try{
     const resp = await fetch("/api/agregar-punto-matriz", {
       method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({nombre, direccion, reemplazar: !!editando, aceptarLejos: !!aceptarLejos}),
+      body: JSON.stringify({nombre, direccion, reemplazar: !!editando || !!reemplazar, aceptarLejos: !!aceptarLejos}),
     });
     const texto = await resp.text();
     let j; try{ j = JSON.parse(texto); }catch(e){ throw new Error("Respuesta inesperada del servidor"); }
     if(j && j.lejos){
-      S.dirMsg = `<div style="color:#fcd34d;font-size:12.5px;margin-top:8px">⚠️ ${escH(`Google la ubicó en «${j.encontrada}», a ${j.km} km de Mar del Plata.`)}${_btnLejos(S.modal && S.dirNueva ? "agregarDireccionYParada(true)" : "agregarDireccionNueva(true)")}</div>`;
+      S.dirMsg = `<div style="color:#fcd34d;font-size:12.5px;margin-top:8px">⚠️ ${escH(`Google la ubicó en «${j.encontrada}», a ${j.km} km de Mar del Plata.`)}${_btnLejos(S.modal && S.dirNueva ? `agregarDireccionYParada(true,${!!reemplazar})` : "agregarDireccionNueva(true)")}</div>`;
       if(msgEl) msgEl.innerHTML = S.dirMsg;
       if(btn){ btn.disabled = false; btn.innerHTML = "📍 Calcular y agregar"; }
-      return;
+      return null;
+    }
+    if((!resp.ok || j.error) && j && j.existente && !j.existente.es_original && S.modal==="dirNueva" && S.dirNueva){
+      // ya hay un lugar con ese nombre y otra dirección: corregirlo con la que se escribió, o usar el que estaba
+      const ex=j.existente, n=encodeURIComponent(ex.nombre);
+      S.dirMsg = `<div class="dir-existe">⚠️ Ya hay un lugar llamado <strong>${escH(ex.nombre)}</strong> con otra dirección: ${escH(ex.direccion||"")}.
+        <div class="dir-existe-bt"><button type="button" class="btn btn-teal btn-sm" onclick="agregarDireccionYParada(false,true)">✏️ Corregirla con la que escribí</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="usarDireccionGuardadaRecorrido(decodeURIComponent('${n}'))">Usar la que estaba</button></div></div>`;
+      if(msgEl) msgEl.innerHTML = S.dirMsg;
+      if(btn){ btn.disabled = false; btn.innerHTML = "📍 Buscar y agregar"; }
+      return null;
     }
     if(!resp.ok || j.error) throw new Error(j.error||"error desconocido");
     if(S.coordsMapa && j.lat!=null && j.lon!=null) S.coordsMapa={...S.coordsMapa, [_claveMapa(j.punto||nombre)]:{lat:+j.lat, lon:+j.lon}};
-    toast(j.reutilizado?`✅ "${j.punto}" ya estaba cargado: se usa ese`:`✅ "${nombre}" ${editando?"actualizado":"agregado"} — ${j.filas} tramos calculados`);
+    toast(j.reutilizado?`✅ "${j.punto}" ya estaba cargado: se usa ese`:`✅ "${nombre}" ${editando||reemplazar?"corregido":"agregado"}${j.encontrada?` — encontrada en ${j.encontrada}`:` — ${j.filas} tramos calculados`}`);
+    if(!j.reutilizado && j.punto) S.flotaDirecciones=[...(S.flotaDirecciones||[]).filter(x=>normNotif(x.nombre)!==normNotif(j.punto)), {nombre:j.punto, direccion:j.direccion||direccion, es_original:false}];
     S.dirMsg = j.encontrada ? `<div style="color:#86efac;font-size:12.5px;margin-top:8px">✅ Encontrada: ${escH(j.encontrada)}</div>` : "";
     S.armarRecorridoForm.editandoDireccion = null;
     S.armarRecorridoForm.editandoDireccionValor = "";
     await cargarEstadoFlotaHoy(); // refresca la matriz para que ya aparezca disponible
+    if(btn){ btn.disabled = false; btn.innerHTML = "📍 Calcular y agregar"; }
+    render();
+    return j;
   }catch(e){
     S.dirMsg = `<div class="err-msg" style="display:block;margin-top:8px">${escH(e.message)}</div>`;   // queda guardado: no se borra al redibujar
     if(msgEl) msgEl.innerHTML = S.dirMsg;
   }
   if(btn){ btn.disabled = false; btn.innerHTML = "📍 Calcular y agregar"; }
   render();
+  return null;
 }
 function editarDireccionManual(nombre, direccionActual){
   S.armarRecorridoForm.editandoDireccion = nombre;
@@ -14048,7 +14069,8 @@ function usarDireccionGuardadaNuevaSol(nombre){
 function renderDirNuevaModal(){
   const d=S.dirNueva||{};
   return `<p style="font-size:13.5px;color:var(--muted);margin:0 0 10px">Escribí un nombre corto y la dirección completa. Se calculan los tiempos de viaje desde y hacia todos los puntos (tarda unos segundos) y queda como parada de <strong>${escH(codigoArmado(armadoDe(d.armadoId)))}</strong>.</p>
-    <input id="ar-nueva-direccion-nombre" class="inp" placeholder="Nombre corto (ej: Proveedor Colón)" value="${escH(d.nombre||"")}" oninput="S.dirNueva.nombre=this.value"/>
+    ${d.sugerida && !d.editando?`<div class="dir-escrita">📝 En la transferencia dice: <strong>${escH(d.sugerida)}</strong><span>Si Google no la encuentra bien, corregila abajo: calle, número y localidad (ej: «Rivadavia 2500, Mar del Plata»).</span></div>`:""}
+    <input id="ar-nueva-direccion-nombre" class="inp" placeholder="Nombre corto (ej: Proveedor Colón)" value="${escH(d.nombre||"")}" oninput="S.dirNueva.nombre=this.value" ${d.editando?"disabled":""}/>
     <input id="ar-nueva-direccion-calle" class="inp" style="margin-top:8px" placeholder="Dirección completa (ej: Av. Colón 1234, Mar del Plata)" value="${escH(d.calle??d.sugerida??"")}" oninput="S.dirNueva.calle=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();agregarDireccionYParada()}"/>
     <div id="ar-nueva-direccion-msg">${S.dirMsg||""}</div>
     ${(d.cands||[]).length?`<div class="dir-cands"><div class="ar-mini">¿Es la dirección de alguna de estas? Pasan a esta parada</div>
@@ -14056,17 +14078,71 @@ function renderDirNuevaModal(){
         return `<label class="dir-cand ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="dirCandToggle('${escH(c.id)}',this.checked)"/>
           <span><strong class="mono">${escH(c.id)}</strong> · ${escH(origenLabel(r))} → ${escH(r.destino||"")}<small>📍 ${escH(c.obs||"sin dirección")} · ${c.lado==="rt"?"se retira ahí":"se deja ahí"}</small></span></label>`; }).join("")}</div>`:""}
     ${_dirsGuardadas().length?`<div class="dir-g-wrap"><div class="ar-mini">O elegí una que ya está cargada</div>
-      <input class="inp" placeholder="🔎 Buscar entre las cargadas" oninput="filtrarDirsGuardadas('dir-g-lista',this.value,'usarDireccionGuardadaRecorrido')"/>
-      <div id="dir-g-lista" class="dir-g-lista">${listaDirsGuardadasHtml("", "usarDireccionGuardadaRecorrido")}</div></div>`:""}
+      <input class="inp" placeholder="🔎 Buscar entre las cargadas" oninput="filtrarDirsGuardadas('dir-g-lista',this.value,'usarDireccionGuardadaRecorrido','editarDireccionGuardadaRecorrido')"/>
+      <div id="dir-g-lista" class="dir-g-lista">${listaDirsGuardadasHtml("", "usarDireccionGuardadaRecorrido", "editarDireccionGuardadaRecorrido")}</div></div>`:""}
     <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
-      <button class="btn btn-teal btn-md" id="ar-btn-agregar-direccion" onclick="agregarDireccionYParada()">📍 Buscar y agregar</button></div>`;
+      <button class="btn btn-teal btn-md" id="ar-btn-agregar-direccion" onclick="agregarDireccionYParada()">${d.editando?"✏️ Corregir y usar":"📍 Buscar y agregar"}</button></div>`;
 }
-async function agregarDireccionYParada(aceptarLejos){
+async function agregarDireccionYParada(aceptarLejos, reemplazar){
   const d=S.dirNueva; if(!d) return;
-  const nombre=($("ar-nueva-direccion-nombre")?.value||"").trim();
-  await agregarDireccionNueva(aceptarLejos);
-  if(!(S.flotaDirecciones||[]).some(x=>normNotif(x.nombre)===normNotif(nombre))) return;   // el error ya se muestra en la ventana
-  return _aplicarDireccionEnRecorrido(nombre);
+  const nombre=(d.editando || $("ar-nueva-direccion-nombre")?.value || "").trim();
+  const j=await agregarDireccionNueva(aceptarLejos, reemplazar || !!d.editando);
+  if(!j) return;   // no se guardó (lejos, ya existe con otra dirección, error): el motivo queda en la ventana
+  return _aplicarDireccionEnRecorrido(j.punto || nombre);
+}
+// ✏️ en una de las ya cargadas: se pasa arriba para corregir su dirección (y después se usa)
+function editarDireccionGuardadaRecorrido(nombre){
+  const d=S.dirNueva, g=_dirsGuardadas().find(x=>x.nombre===nombre); if(!d || !g) return;
+  d.editando=g.nombre; d.nombre=g.nombre; d.calle=g.direccion||"";
+  S.dirMsg=`<div class="dir-existe">✏️ Corrigiendo <strong>${escH(g.nombre)}</strong>: cambiá la dirección y tocá «Corregir y usar». Se corrige para todo lo que va a ese lugar.
+    <div class="dir-existe-bt"><button type="button" class="btn btn-ghost btn-sm" onclick="cancelarCorreccionRecorrido()">Cancelar corrección</button></div></div>`;
+  render(); setTimeout(()=>{ const c=$("ar-nueva-direccion-calle"); if(c){ c.value=d.calle; c.focus(); c.select(); } },60);
+}
+function cancelarCorreccionRecorrido(){ const d=S.dirNueva; if(!d) return; d.editando=null; d.nombre=""; d.calle=d.sugerida||""; S.dirMsg=""; render(); }
+
+// ═══ ✏️ Corregir la dirección de una parada ya cargada (Google la ubicó mal) ═══
+const _esDirGuardada = n => _dirsGuardadas().some(d=>normNotif(d.nombre)===normNotif(n));
+const _linkCoords = c => `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lon}`;
+function abrirCorregirDireccionParada(armadoId, nombre){
+  const g=_dirsGuardadas().find(d=>normNotif(d.nombre)===normNotif(nombre)); if(!g) return;
+  if(S.coordsMapa===undefined){ S.coordsMapa=null; cargarCoordsMapa(); }
+  S.dirCorr={armadoId, nombre:g.nombre, antes:g.direccion||"", calle:g.direccion||"", msg:"", loading:false, hecho:null};
+  S.modal="dirCorr"; render(); setTimeout(()=>{ const c=$("dc-calle"); if(c){ c.focus(); c.select(); } },120);
+}
+function renderDirCorrModal(){
+  const d=S.dirCorr||{}, c=_coordDe(d.nombre);
+  const usan=(S.requests||[]).filter(r=>!ESTADOS_CERRADOS_SOL.includes(r.estado) && [r.destino, origenLabel(r)].some(x=>normNotif(x)===normNotif(d.nombre))).length;
+  if(d.hecho) return `<div class="dc">
+    <div class="rf-hecho">✅ <strong>${escH(d.nombre)}</strong> quedó en: <strong>${escH(d.hecho.encontrada||d.calle)}</strong>
+      ${d.hecho.lat!=null?`<a class="vi-maps" href="${_linkCoords(d.hecho)}" target="_blank" rel="noopener">Ver en el mapa</a>`:""}</div>
+    <p class="ar-sub">Se recalcularon los tiempos de viaje${usan===1?" y se corrigió para la transferencia que va o sale de ahí":usan?` y se corrigió para las ${usan} transferencias que van o salen de ahí`:""}.</p>
+    <div class="cc-acciones"><button class="btn btn-teal btn-md" onclick="closeModal()">Listo</button></div></div>`;
+  return `<div class="dc">
+    <p style="font-size:13.5px;margin:0 0 10px">Ahora <strong>${escH(d.nombre)}</strong> está cargado en: <strong>${escH(d.antes||"—")}</strong>
+      ${c?`<a class="vi-maps" href="${_linkCoords(c)}" target="_blank" rel="noopener">Ver dónde lo ubicó Google</a>`:""}</p>
+    <div class="field"><label>Dirección correcta</label>
+      <input id="dc-calle" class="inp" placeholder="Calle y número, localidad (ej: Rivadavia 2500, Mar del Plata)" value="${escH(d.calle)}"
+        oninput="S.dirCorr.calle=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmarCorregirDireccion(false)}"/>
+      <div class="ar-sub" style="margin-top:4px">Con calle, número y localidad la encuentra mejor. Se corrige para todo lo que va a ese lugar${usan?` (${usan} transferencia${usan!==1?"s":""})`:""} y se recalculan los tiempos.</div></div>
+    <div id="dc-msg">${d.msg||""}</div>
+    <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-teal btn-md" onclick="confirmarCorregirDireccion(false)" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Buscando…`:"📍 Buscar y corregir"}</button></div></div>`;
+}
+async function confirmarCorregirDireccion(aceptarLejos){
+  const d=S.dirCorr; if(!d || d.loading) return;
+  const calle=String(d.calle||"").replace(/\s+/g," ").trim();
+  if(calle.length<4){ d.msg=`<div class="err-msg" style="display:block">Escribí la dirección (calle, número y localidad).</div>`; render(); return; }
+  d.loading=true; d.msg=""; renderNow();
+  try{
+    const j=await pedirPuntoMatriz({nombre:d.nombre, direccion:calle, reemplazar:true, aceptarLejos:!!aceptarLejos});
+    d.hecho={encontrada:j.encontrada||j.direccion||calle, lat:j.lat, lon:j.lon};
+    toast(`✅ ${d.nombre} corregido${j.encontrada?`: ${j.encontrada}`:""}`);
+    await cargarEstadoFlotaHoy();   // tiempos de viaje nuevos para ese lugar
+  }catch(e){
+    d.msg = e.lejos ? `<div style="color:#fcd34d;font-size:12.5px;margin-top:8px">⚠️ ${escH(e.message)}${_btnLejos("confirmarCorregirDireccion(true)")}</div>`
+                    : `<div class="err-msg" style="display:block;margin-top:8px">${escH(e.message)}</div>`;
+  }
+  d.loading=false; render();
 }
 function nuevoNombreRecorrido(){
   const n=(prompt("Nombre del recorrido nuevo (ej: VERDULERÍA, OESTE):")||"").trim();
@@ -14515,7 +14591,8 @@ function _renderArmarDelDia(){
     const yaPaso=!!ll;   // donde ya llegó no se mueve ni se saca
     const puedeMover = editable && !yaPaso && !p.libre;
     const quitar = editable && !yaPaso ? `<button class="ar-x" title="Sacar esta parada" onclick="event.stopPropagation();quitarParadaArmado('${A}',${i})">✕</button>` : "";
-    const buscar = editable && p.libre ? `<button class="btn btn-teal btn-sm" onclick="event.stopPropagation();buscarDireccionDeParada('${A}',${i})">📍 Buscar</button>` : "";
+    const buscar = editable && p.libre ? `<button class="btn btn-teal btn-sm" onclick="event.stopPropagation();buscarDireccionDeParada('${A}',${i})">📍 Buscar</button>`
+      : editable && !yaPaso && _esDirGuardada(p.nombre) ? `<button class="ar-x ar-ed" title="Corregir la dirección (si Google la ubicó mal)" onclick="event.stopPropagation();abrirCorregirDireccionParada('${A}','${N}')">✏️</button>` : "";
     // arrastre suave (mouse o dedo desde el ⋮⋮): las otras tarjetas se abren donde va a caer
     const attrs = puedeMover ? `data-mov="1" onpointerdown="iniciarArrastreParada(event,'${A}',${i})"` : "";
     const der = `${ll?`<span class="ar-ll">✓ ya pasó ${hm(ll.ts)}</span>`:enCurso?`<span class="ar-falta">falta</span>${et&&et.hora?`<span class="ar-eta" title="Llegada estimada">≈ ${et.hora}</span>`:""}`:(et&&et.hora?`<span class="ar-eta" title="Llegada estimada">≈ ${et.hora}</span>`:"")}${et&&!p.libre?`<span class="ar-desc-min" title="Descarga estimada">${et.descarga} min</span>`:""}${buscar}${quitar}`;
@@ -16539,6 +16616,7 @@ function renderModals(){
   if(S.modal==="mantPedido")    return wrapModal("m","🔧 Pedido de mantenimiento",renderMantPedidoModal(),560);
   if(S.modal==="etiquetaInfo")  return wrapModal("m","📦 Preparala así",renderEtiquetaInfoModal(),460);
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
+  if(S.modal==="dirCorr")       return wrapModal("m",`✏️ Corregir la dirección de ${escH(S.dirCorr?.nombre||"")}`,renderDirCorrModal(),480);
   if(S.modal==="recibeFab")     return wrapModal("m","📥 Entregar en Fábrica",renderRecibeFabModal(),480);
   if(S.modal==="recibeDir")     return wrapModal("m","✅ Entregar en la dirección",renderRecibeDirModal(),480);
   if(S.modal==="productoCatalogo")  return wrapModal("m",S.catModal?.id?"✏️ Editar producto":"+ Nuevo producto",renderProductoCatalogoModal(),520);
