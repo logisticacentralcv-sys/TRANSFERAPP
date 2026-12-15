@@ -613,6 +613,8 @@ tr[onclick]:active td{background:var(--s3)}
 .bp-mini{font-family:var(--mono);font-size:11.5px;color:#8ea2c4;margin-top:3px}
 .bp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .bp-chip{font-family:var(--mono);font-size:12px;background:var(--s2);border:1px solid var(--border);border-radius:999px;padding:3px 10px;color:#c3cfe2}
+.bp-rep{margin:6px 0 4px}
+.bp-rep .bp-chip{font-size:13px;font-weight:600;color:#e5ecf7}
 @media(max-width:560px){
   /* celular: el precinto arriba a lo ancho; abajo cierres · caja · quitar */
   .bp-grid{grid-template-columns:1fr auto}
@@ -1848,7 +1850,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261215-1000";
+const APP_VERSION = "20261215-1146";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -9530,7 +9532,7 @@ function renderBolsinesRecepcion(q){
   const ordenD=(x,y)=>String(x.destino||"").localeCompare(String(y.destino||""),"es");
   const fila=r=>`<div class="bq-fila">
       <span class="bq-dest">→ <strong>${escH(r.destino||"")}</strong></span>
-      <span class="bq-meta">#${escH(String(r.id).slice(-4))}${r.descripcion?` · ${escH(r.descripcion)}`:""}${bolsinSinMarcarListo(r)?` · <span class="bq-espera">⏳ Tesorería no lo marcó listo</span>`:""}</span>
+      <span class="bq-meta">#${escH(String(r.id).slice(-4))}${r.descripcion?` · ${escH(r.descripcion)}`:""}${bolsinSinMarcarListo(r)?` · <span class="bq-espera">⏳ Tesorería no lo marcó listo</span>`:""}${precintosDe(r).length?`<br>🔒 ${precintosDe(r).map(escH).join(" · ")}`:""}</span>
       <button class="btn btn-ghost btn-sm" onclick="darBolsines(['${escH(r.id)}'])">Dar</button></div>`;
   const grupo=(tit,sub,rs)=>{ rs=[...rs].sort(ordenD); const ids=JSON.stringify(rs.map(r=>r.id));
     return `<div class="card bq-grupo">
@@ -10133,6 +10135,7 @@ function renderEntregaRepModal(){
       <span class="er2-info"><span class="er2-dest">→ ${escH(r.destino||"")}</span>
         ${dirDestinoHtml(r,true)}
         <span class="er2-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</span>
+        ${precintosHtml(r)}
         <span class="er2-meta">#${escH(ult4(r.id))}${r.tipoPedido==="bolsin"?` · 🎒 bolsín${r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)?` · ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${bolsinSinMarcarListo(r)?" · ⏳ Tesorería no lo marcó listo":""}`:` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
     </label>`; };
   const cardDev=x=>{ const on=d.devSel.has(String(x.id));
@@ -10735,7 +10738,8 @@ const esBolsinDeTesoreria = r => !!r && r.tipoPedido==="bolsin" && esSucursalRea
 function bolsinesParaLlevar(e){
   const yo=_dniLimpio(S.miIdentidadRep?.dni);
   const deOtro=r=>{ const a=r.armadoId&&armadoDe(r.armadoId); return a && a.estado==="EN_CURSO" && !(e.socios||[yo]).includes(_dniLimpio(a.dniRep)); };
-  return S.requests.filter(r=>esBolsinDeTesoreria(r) && puedeTomarAhora(r) && !deOtro(r));
+  return S.requests.filter(r=>esBolsinDeTesoreria(r) && (puedeTomarAhora(r) || bolsinSinMarcarListo(r)) && !deOtro(r))
+    .sort((a,b)=>(bolsinSinMarcarListo(a)?1:0)-(bolsinSinMarcarListo(b)?1:0));   // primero los listos
 }
 function renderBuzon(e, pagina){
   const paraLlevar=bolsinesParaLlevar(e);
@@ -10745,7 +10749,7 @@ function renderBuzon(e, pagina){
     ${lista.length?`<div class="estoy-sec"><div class="estoy-tit"><span>📫 Bolsines para dejar</span><span class="tab-n" style="margin:0">${lista.length}</span></div>
       <div class="qr-grid">${lista.map(r=>`<div class="qr-card"><div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">${escH(r.id)}</span><span class="sk-chip amber">🎒 bolsín</span></div>
         <div class="qr-card-ruta">${escH(origenLabel(r))} → <strong>${escH(r.destino||"")}</strong></div>
-        <div class="qr-card-desc">${escH(r.descripcion||"")}${(portadorSolicitud(r)||{}).dni!==_dniLimpio(S.miIdentidadRep?.dni)?` · lo levantó ${escH((portadorSolicitud(r)||{}).nombre||"")}`:""}</div></div>`).join("")}</div>
+        <div class="qr-card-desc">${escH(r.descripcion||"")}${(portadorSolicitud(r)||{}).dni!==_dniLimpio(S.miIdentidadRep?.dni)?` · lo levantó ${escH((portadorSolicitud(r)||{}).nombre||"")}`:""}</div>${precintosHtml(r)}</div>`).join("")}</div>
       <div class="qr-fin"><button class="btn btn-success btn-md btn-full" onclick="qrDejarBuzon()" ${e.loading?"disabled":""}>${e.loading?`<span class="spinner"></span> Registrando…`:`📫 Dejar ${lista.length>1?`los ${lista.length}`:"el bolsín"} en el buzón`}</button></div></div>`
     :`<div class="pk-vacio">No tenés bolsines para dejar en el buzón. ✅</div>`}
     ${paraLlevar.length?`<div class="estoy-sec"><div class="estoy-tit"><span>📤 Bolsines de Tesorería para llevar</span><span class="tab-n" style="margin:0">${paraLlevar.length}</span></div>
@@ -12779,7 +12783,7 @@ function abrirEntregaFirma(id){
 function renderEntregaFirmaModal(){
   const d=S.entregaFirma, rs=(d.ids||[d.id]).map(i=>S.requests.find(x=>x.id===i)).filter(Boolean), r=rs[0]; if(!r) return "";
   return `
-  <div class="ef-res">${rs.map(x=>`<div><span class="mono" style="color:var(--blue)">${escH(x.id)}</span> · ${escH(x.descripcion||"")} · ${escH(String(x.cantidad||""))} ${escH(x.unidad||"")}</div>`).join("")}
+  <div class="ef-res">${rs.map(x=>`<div><span class="mono" style="color:var(--blue)">${escH(x.id)}</span> · ${escH(x.descripcion||"")} · ${escH(String(x.cantidad||""))} ${escH(x.unidad||"")}${precintosHtml(x)}</div>`).join("")}
     <div style="color:var(--muted);font-size:13px;margin-top:4px">Para <strong>${escH(r.destino)}</strong>${rs.length>1?` · ${rs.length} transferencias, un solo DNI`:""}</div></div>
   <div class="field"><label>DNI de quien lo recibe en ${escH(r.destino)} <span class="req">*</span></label>
     <input id="ef-dni" class="inp ${d.err?"err":""}" type="number" inputmode="numeric" placeholder="Que lo escriba la persona que recibe" value="${escH(d.dni)}"
@@ -12838,6 +12842,8 @@ function cardQR(r, accion, cerrada){
     <div class="qr-card-ruta">${escH(origenLabel(r))} → <strong>${escH(r.destino||"")}</strong></div>
     ${accion==="tomar"?dirDestinoHtml(r):""}
     <div class="qr-card-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</div>
+    ${precintosHtml(r)}
+    ${bolsinSinMarcarListo(r)?`<div class="bq-espera" style="font-size:12.5px;margin-top:4px">⏳ Tesorería todavía no lo marcó listo: tomalo solo si te lo dieron</div>`:""}
     <div class="qr-card-acc">${btn}</div>
   </div>`;
 }
@@ -13517,6 +13523,7 @@ function renderVerItemModal(){
     ${fila("Va a",escH(r.destino||""))}
     ${dDest?fila("Dirección de entrega",`${escH(dDest)} <a class="vi-maps" href="${linkMaps(dDest)}" target="_blank" rel="noopener">Abrir en Maps</a>`):""}
     ${r.tipoPedido!=="bolsin"?fila("Etiqueta",`🏷️ ${escH(etiquetaPreparacion(r))}`):""}
+    ${precintosDe(r).length?`<div class="vi-fila"><span>Precintos (${precintosDe(r).length})</span><strong>${precintosHtml(r)}</strong></div>`:""}
     ${fila("Observaciones",escH(r.observaciones||""))}
     ${fila("Pidió",escH(solicitanteLabel(r)))}
   </div>
@@ -13723,6 +13730,7 @@ function renderRepartidorSimple(){
       <div class="rs-card-desc">${escH(r.descripcion||"")}</div>
       <div class="rs-card-ruta">${escH(origenLabel(r))} → ${escH(r.destino||"")}</div>
       ${dirDestinoHtml(r,true)}
+      ${precintosHtml(r)}
       ${acc?`<div class="rs-card-acc" onclick="event.stopPropagation()">${acc}</div>`:""}
     </div>`;
   const ab=k=>{ try{ if(!S.rsAbierto) S.rsAbierto=JSON.parse(localStorage.getItem("tl_rs_abierto")||"{}"); }catch(e){ S.rsAbierto={}; } return !!S.rsAbierto[k]; };
@@ -19248,6 +19256,13 @@ const normPrecinto = v => String(v||"").trim().toUpperCase().replace(/\s+/g,"");
 function filasPrecintoDe(r){
   let arr=[]; try{ arr=JSON.parse(r.detalleCajas||"[]"); }catch(e){}
   return Array.isArray(arr) ? arr.filter(x=>x && x.precinto!==undefined) : [];
+}
+// N° de precinto de cada bolsín (para que el repartidor, Recepción y quien recibe sepan qué tienen en la mano)
+function precintosDe(r){ return filasPrecintoDe(r).filter(x=>!x.extra).map(x=>String(x.precinto||"").trim()).filter(Boolean); }
+function precintosHtml(r, max){
+  const ps=r && r.tipoPedido==="bolsin" ? precintosDe(r) : []; if(!ps.length) return "";
+  max=max||99;
+  return `<div class="bp-chips bp-rep">${ps.slice(0,max).map(p=>`<span class="bp-chip">🔒 ${escH(p)}</span>`).join("")}${ps.length>max?`<span class="bp-chip">+${ps.length-max}</span>`:""}</div>`;
 }
 function openEnviarBolsin(){
   const esMarket = esSucursalMarket(S.user?.area);
