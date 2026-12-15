@@ -854,6 +854,16 @@ tr[onclick]:active td{background:var(--s3)}
 .rf-it small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .rf-it .rf-falta{color:var(--amber)}
 .rf-hecho{padding:10px 12px;border-radius:12px;background:#2ecc7a14;border:1px solid #2ecc7a55;font-size:13.5px;margin-bottom:10px}
+.bq-top{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 16px;border:1px solid #2ecc7a55;background:#2ecc7a0d;border-radius:14px;margin-bottom:12px}
+.bq-top>div{flex:1;min-width:220px}.bq-top span{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.bq-grupo{padding:12px 14px;margin-bottom:10px}
+.bq-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.bq-cab span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.bq-fila{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:14px;flex-wrap:wrap}
+.bq-dest{min-width:120px}.bq-meta{flex:1;color:var(--muted);font-size:12.5px;min-width:140px}
+.bq-espera{color:var(--amber)}
+.bq-dados summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center}
+.bq-dados summary::-webkit-details-marker{display:none}
 .entrega-rep.bols{border-color:#f5a62355;background:#f5a6230d}
 .dir-cands{margin-top:12px;padding:10px 12px;border:1px solid #2dd4bf55;border-radius:12px;background:#2dd4bf0d}
 .dir-cand{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;cursor:pointer;font-size:13.5px}
@@ -1838,7 +1848,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261215-0921";
+const APP_VERSION = "20261215-1000";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2821,6 +2831,7 @@ function hojaDelViaje(v){
 const codigoViaje = v => { const a=(S.armados||[]).find(x=>x.idViaje===v.id) || hojaDelViaje(v).a; return a?codigoArmado(a):v.recorrido; };
 // Fecha de hoy en Argentina (AAAA-MM-DD)
 function fechaHoyArg(){ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date()); }catch(e){ return new Date().toISOString().slice(0,10); } }
+function fechaArg(iso){ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Argentina/Buenos_Aires"}).format(new Date(iso)); }catch(e){ return String(iso||"").slice(0,10); } }
 // Los recorridos se actualizan solos (cada minuto y al volver a la app): si Logística cambia el orden, se ve en todos lados
 function _refrescarArmados(){
   if(!S.user || S.view!=="app" || _arrP || document.hidden || S.modal) return;   // con una ventana abierta no se redibuja (no se pierde lo que están escribiendo)
@@ -9508,6 +9519,47 @@ function coincideBusqueda(r, q){
   return [id, id.replace(/\D/g,"").slice(-4), origenLabel(r), r.destino, r.descripcion, solicitanteLabel(r), r.observaciones, r.recorrido, etiquetaPreparacion(r), r.estado, r.nombreQuienLevanto, r.nombreQuienEntrego]
     .some(v=>normNotif(String(v||"")).includes(q));
 }
+// ═══ Recepción · 🎒 Bolsines: los que tiene para dar (por recorrido y sin recorrido) y los que ya dio hoy ═══
+function renderBolsinesRecepcion(q){
+  const hora=iso=>{ try{ return new Date(iso).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"}); }catch(e){ return ""; } };
+  const filtra=arr=>q?arr.filter(r=>coincideBusqueda(r,q)):arr;
+  const pend=filtra(bolsinesParaAsignar("fabrica"));
+  // por recorrido (abierto) y sin recorrido; dentro, por sucursal
+  const porArm={}, sinRec=[];
+  pend.forEach(r=>{ const a=r.armadoId&&armadoDe(r.armadoId); if(a && _armadoAbierto(a)) (porArm[a.id]=porArm[a.id]||{a,rs:[]}).rs.push(r); else sinRec.push(r); });
+  const ordenD=(x,y)=>String(x.destino||"").localeCompare(String(y.destino||""),"es");
+  const fila=r=>`<div class="bq-fila">
+      <span class="bq-dest">→ <strong>${escH(r.destino||"")}</strong></span>
+      <span class="bq-meta">#${escH(String(r.id).slice(-4))}${r.descripcion?` · ${escH(r.descripcion)}`:""}${bolsinSinMarcarListo(r)?` · <span class="bq-espera">⏳ Tesorería no lo marcó listo</span>`:""}</span>
+      <button class="btn btn-ghost btn-sm" onclick="darBolsines(['${escH(r.id)}'])">Dar</button></div>`;
+  const grupo=(tit,sub,rs)=>{ rs=[...rs].sort(ordenD); const ids=JSON.stringify(rs.map(r=>r.id));
+    return `<div class="card bq-grupo">
+      <div class="bq-cab"><div><strong>${tit}</strong>${sub?`<span>${sub}</span>`:""}</div>
+        <button class="btn btn-success btn-sm" onclick='darBolsines(${escH(ids)})'>🎒 Dar ${rs.length===1?"este":`los ${rs.length}`}</button></div>
+      ${rs.map(fila).join("")}</div>`; };
+  const arms=Object.values(porArm).sort((x,y)=>codigoArmado(x.a).localeCompare(codigoArmado(y.a)));
+  // los que ya salieron hoy de Fábrica (dados por Recepción o tomados por el repartidor)
+  const hoy=fechaHoyArg();
+  const dados=filtra(S.requests.filter(r=>r.tipoPedido==="bolsin" && !bolsinAFabrica(r) && (esBolsinDeTesoreria(r)||esOrigenEnFabrica(r)) && r.levantadoAt && fechaArg(r.levantadoAt)===hoy
+    && ["En tránsito","Entregada","Entregada (sin confirmar)","En el buzón"].includes(r.estado)))
+    .sort((x,y)=>String(y.levantadoAt).localeCompare(String(x.levantadoAt)));
+  return `<div class="bq">
+    <div class="bq-top">
+      <div><strong>¿Le das bolsines a un repartidor?</strong><span>Tocá el botón y que escriba su DNI: si tiene recorrido le aparecen marcados los suyos; si no, marcás los que se lleva. Quedan a su nombre.</span></div>
+      <button class="btn btn-success btn-md" onclick="abrirEntregarAlRepartidor('fabrica',{soloBolsines:true})">🎒 Dar bolsines a un repartidor</button>
+    </div>
+    ${!pend.length?`<div class="pk-vacio">${q?`Ningún bolsín coincide con «${escH(S.recBusq)}».`:"No hay bolsines para dar. ✅"}</div>`:""}
+    ${arms.map(({a,rs})=>grupo(`🚛 ${escH(codigoArmado(a))}`, a.estado==="EN_CURSO"?`lo lleva ${escH(a.nombreRep||"—")} · ya salió`:a.nombreRep?`lo va a llevar ${escH(a.nombreRep)} · todavía no salió`:"todavía no salió", rs)).join("")}
+    ${sinRec.length?grupo("Sin recorrido", "dáselos a quien se los lleve", sinRec):""}
+    ${dados.length?`<details class="card bq-grupo bq-dados" ${S.bqDadosAbierto?"open":""} ontoggle="S.bqDadosAbierto=this.open">
+      <summary><strong>✅ Salieron hoy</strong> <span class="tab-n">${dados.length}</span></summary>
+      ${dados.map(r=>`<div class="bq-fila"><span class="bq-dest">→ <strong>${escH(r.destino||"")}</strong></span>
+        <span class="bq-meta">#${escH(String(r.id).slice(-4))} · 🚚 ${escH(r.nombreQuienLevanto||"—")} · ${hora(r.levantadoAt)}${String(r.nombreEntregoOrigen||"").startsWith("Recepción")?" · se lo diste vos":""}${r.estado!=="En tránsito"?` · ${escH(r.estado==="En el buzón"?"en el buzón":"entregado")}`:""}</span></div>`).join("")}
+    </details>`:""}
+  </div>`;
+}
+function darBolsines(ids){ abrirEntregarAlRepartidor("fabrica", {soloBolsines:true, pre:ids||[]}); }
+
 function renderRecepcionista(){
   if(esRecepcionFresco()) return renderRecepcionFresco();
   const u = S.user;
@@ -9531,6 +9583,7 @@ function renderRecepcionista(){
   const list = tab==="entrantes" ? eA
              : tab==="salientes" ? sA
              : [...eH,...sH];
+  const nBols = bolsinesParaAsignar("fabrica").length;
 
   return `
   <div style="animation:fadeUp .3s ease">
@@ -9544,10 +9597,11 @@ function renderRecepcionista(){
       <div class="tabs">
         <button class="tab ${tab==="entrantes"?"active":""}" onclick="S.tabSuc='entrantes';render()">📥 Entrantes<span class="tab-n">${eA.length}</span></button>
         <button class="tab ${tab==="salientes"?"active":""}" onclick="S.tabSuc='salientes';render()">📤 Salientes<span class="tab-n">${sA.length}</span></button>
+        <button class="tab ${tab==="bolsines"?"active":""}" onclick="S.tabSuc='bolsines';render()">🎒 Bolsines<span class="tab-n">${nBols}</span></button>
         <button class="tab ${tab==="historial"?"active":""}" onclick="S.tabSuc='historial';render()">Historial<span class="tab-n">${eH.length+sH.length}</span></button>
       </div>
     </div>
-    ${solicitudesLista(list,"rec-"+tab,r=>{
+    ${tab==="bolsines" ? renderBolsinesRecepcion(q) : solicitudesLista(list,"rec-"+tab,r=>{
       const esSaliente   = saleDeFabricaRecepcion(r) || esOrigenSoloFabrica(r);
       const puedeRecibir = !esSaliente && r.estado==="En tránsito";
       const puedeLista   = esSaliente && ["Aprobada","Programada"].includes(r.estado);
@@ -9558,10 +9612,10 @@ function renderRecepcionista(){
       return solicitudCard(r, enFab ? `🏭 Fábrica <span style="color:var(--faint)">→</span> ${escH(r.destino)}` : `${escH(origenLabel(r))} <span style="color:var(--faint)">→</span> ${escH(r.destino)}`, botones,
         `${chipEtiqueta(r)}${enFab?`<span class="chip">↩️ venía de ${escH(origenLabel(r))}</span>`:""}<span class="chip">👤 ${escH(solicitanteLabel(r))}</span>`);
     },q?`Nada coincide con «${escH(S.recBusq)}»`:"Sin transferencias")}
-    <div style="margin-top:16px;padding:12px 16px;background:var(--s2);border-radius:8px;font-size:13px;color:var(--muted);border-left:3px solid var(--teal)">
+    ${tab==="bolsines"?"":`<div style="margin-top:16px;padding:12px 16px;background:var(--s2);border-radius:8px;font-size:13px;color:var(--muted);border-left:3px solid var(--teal)">
       📥 <strong>Entrantes:</strong> tocá <strong>Confirmar llegada</strong> cuando llega un repartidor — ingresás tu DNI y aparece la palabra para darle.<br/>
       📤 <strong>Salientes:</strong> tocá <strong>Lista para salir</strong> cuando tenés lista la mercadería para que retire el repartidor.
-    </div>
+    </div>`}
   </div>`;
 }
 
@@ -9980,8 +10034,9 @@ const paraEntregarEnDeposito = () => S.requests.filter(r=>(r.estado==="Lista par
 const devolucionesParaEntregar = suc => S.devoluciones.filter(d=>d.estado==="Pendiente" && normNotif(d.sucursal)===normNotif(suc));
 // Bolsines que el repartidor normalmente toma solo (QR), pero que quien lo tiene en la mano (Recepción, el Depósito,
 // la sucursal) también le puede asignar con su DNI: así quedan a su nombre aunque no tenga recorrido iniciado.
+const bolsinSinMarcarListo = r => esBolsinDeTesoreria(r) && ["Aprobada","Programada"].includes(r.estado);
 function bolsinesParaAsignar(modo, suc){
-  return S.requests.filter(r=>r.tipoPedido==="bolsin" && puedeTomarAhora(r) && !bolsinAFabrica(r) && (
+  return S.requests.filter(r=>r.tipoPedido==="bolsin" && (puedeTomarAhora(r) || (modo==="fabrica" && bolsinSinMarcarListo(r))) && !bolsinAFabrica(r) && (
     modo==="fabrica" ? (esBolsinDeTesoreria(r) || esOrigenEnFabrica(r) || r.estado==="En fábrica")
     : modo==="deposito" ? _esDeposito(origenLabel(r))
     : normNotif(origenLabel(r))===normNotif(suc)));
@@ -10010,7 +10065,7 @@ function renderEntregarAlRepartidorBanner(){
     return `<div class="card entrega-rep bols">
     <div><strong>🎒 ${b} bolsín${b!==1?"es":""} listo${b!==1?"s":""}</strong>
       <div class="ar-sub">Si se ${b!==1?"los":"lo"} das en mano a un repartidor, asignáselo con su DNI (aunque no tenga recorrido): queda a su nombre.</div></div>
-    <button class="btn btn-ghost btn-md" onclick="abrirEntregarAlRepartidor('${modo}')">🎒 Asignar con DNI</button>
+    <button class="btn btn-ghost btn-md" onclick="abrirEntregarAlRepartidor('${modo}',{soloBolsines:true})">🎒 Asignar con DNI</button>
   </div>`;
   }
   return `<div class="card entrega-rep">
@@ -10019,13 +10074,15 @@ function renderEntregarAlRepartidorBanner(){
     <button class="btn btn-success btn-md" onclick="abrirEntregarAlRepartidor('${modo}')">🤝 Entregar al repartidor</button>
   </div>`;
 }
-function abrirEntregarAlRepartidor(modo){
-  S.entregaRep={modo:modo||"sucursal", paso:1, dni:"", rep:null, arm:null, sel:new Set(), devSel:new Set(), err:"", loading:false};
+function abrirEntregarAlRepartidor(modo, o){
+  o=o||{};
+  S.entregaRep={modo:modo||"sucursal", paso:1, dni:"", rep:null, arm:null, sel:new Set(), devSel:new Set(), err:"", loading:false, soloBolsines:!!o.soloBolsines, pre:o.pre||[]};
   S.modal="entregaRep"; render(); setTimeout(()=>$("er-dni")?.focus(),120);
 }
 function _candidatosEntrega(d){
   const deOtroRecorrido = r => enArmadoAbierto(r) && (!d.arm || r.armadoId!==d.arm.id);
   const bols = bolsinesParaAsignar(d.modo, S.user?.area).filter(r=>d.modo==="fabrica" || !deOtroRecorrido(r));
+  if(d.soloBolsines) return {trans:bols, devs:[]};
   if(d.modo==="deposito") return {trans:[...paraEntregarEnDeposito().filter(r=>!deOtroRecorrido(r)), ...bols], devs:[]};
   return d.modo==="fabrica"
     ? {trans:[...paraEntregarEnFabrica(), ...bols], devs:[]}
@@ -10050,7 +10107,8 @@ async function entregaRepSeguir(){
   const c=_candidatosEntrega(d);
   // Se marcan las de SU recorrido (lo de otros recorridos ni aparece; lo sin recorrido aparece sin marcar)
   d.sel=new Set(c.trans.filter(r=> arm ? r.armadoId===arm.id : (r.estado==="Lista para retirar" && !r.armadoId && r.tipoPedido!=="bolsin")).map(r=>r.id));
-  d.devSel=new Set(c.devs.map(x=>String(x.id)));
+  (d.pre||[]).forEach(id=>{ if(c.trans.some(r=>r.id===id)) d.sel.add(id); });   // los que eligió antes de pedir el DNI
+  d.devSel=d.soloBolsines?new Set():new Set(c.devs.map(x=>String(x.id)));
   d.dni=dni; d.rep=rep; d.arm=arm; d.paso=2; d.loading=false; d.err="";
   render();
 }
@@ -10060,7 +10118,7 @@ function renderEntregaRepModal(){
   if(d.paso===1) return `<div class="er2">
   <div class="er2-paso1">
     <div class="er2-ico">🚚</div>
-    <p>Que el repartidor escriba su ${hayCodigosRep()?"DNI o código":"DNI"}.<br><span>${d.modo==="fabrica"?"Te aparecen marcadas las de su recorrido.":"Te aparece todo lo que tiene para retirar acá."}</span></p>
+    <p>Que el repartidor escriba su ${hayCodigosRep()?"DNI o código":"DNI"}.<br><span>${d.soloBolsines?(d.pre.length?`Después confirmás ${d.pre.length===1?"el bolsín":`los ${d.pre.length} bolsines`} que elegiste (y podés sumar otros).`:"Si tiene recorrido, te aparecen marcados los bolsines de su recorrido. Si no, marcás los que se lleva."):d.modo==="fabrica"?"Te aparecen marcadas las de su recorrido.":"Te aparece todo lo que tiene para retirar acá."}</span></p>
     <input id="er-dni" class="inp er2-dni ${d.err?"err":""}" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••••" value="${escH(d.dni)}"
       oninput="S.entregaRep.dni=this.value;S.entregaRep.err=''" onkeydown="if(event.key==='Enter')entregaRepSeguir()"/>
     ${d.err?`<div class="err-msg" style="display:block;text-align:center">${escH(d.err)}</div>`:""}
@@ -10075,7 +10133,7 @@ function renderEntregaRepModal(){
       <span class="er2-info"><span class="er2-dest">→ ${escH(r.destino||"")}</span>
         ${dirDestinoHtml(r,true)}
         <span class="er2-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</span>
-        <span class="er2-meta">#${escH(ult4(r.id))}${r.tipoPedido==="bolsin"?" · 🎒 bolsín":` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
+        <span class="er2-meta">#${escH(ult4(r.id))}${r.tipoPedido==="bolsin"?` · 🎒 bolsín${r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)?` · ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${bolsinSinMarcarListo(r)?" · ⏳ Tesorería no lo marcó listo":""}`:` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
     </label>`; };
   const cardDev=x=>{ const on=d.devSel.has(String(x.id));
     return `<label class="er2-card ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="S.entregaRep.devSel[this.checked?'add':'delete']('${escH(String(x.id))}');render()"/>
@@ -10093,9 +10151,9 @@ function renderEntregaRepModal(){
     <span>${d.arm?`Recorrido <b>${escH(codigoArmado(d.arm))}</b>`:`<em>Sin recorrido iniciado</em> · igual queda a su nombre`}</span></div></div>
   ${c.trans.length>6?`<input class="inp er2-busq" type="search" placeholder="🔎 Buscar N°, etiqueta, destino…" value="${escH(d.q||"")}" oninput="S.entregaRep.q=this.value;render()" autocomplete="off"/>`:""}
   <div class="er2-lista">
-    ${mias.length?sec("De su recorrido",mias):""}
+    ${mias.length?sec(d.soloBolsines?"🎒 Bolsines de su recorrido":"De su recorrido",mias):""}
     ${otras.length?sec(d.modo==="fabrica"?(mias.length?"Otras listas en Fábrica":"Listas en Fábrica"):"Sin recorrido asignado",otras):""}
-    ${bolsOtras.length?sec("🎒 Bolsines (marcá los que le das)",bolsOtras):""}
+    ${bolsOtras.length?sec(d.soloBolsines&&mias.length?"🎒 Otros bolsines (marcá si se los das)":"🎒 Bolsines (marcá los que le das)",bolsOtras):""}
     ${c.devs.length?`<div class="er2-sec"><span>Devoluciones <b>${c.devs.length}</b></span></div>${c.devs.map(cardDev).join("")}`:""}
     ${!c.trans.length&&!c.devs.length?`<div class="pk-vacio">No hay nada para entregar.</div>`:""}
   </div>
