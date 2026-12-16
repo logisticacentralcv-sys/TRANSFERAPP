@@ -1857,7 +1857,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261215-1318";
+const APP_VERSION = "20261216-0646";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -10218,6 +10218,7 @@ async function confirmarEntregaRep(){
 // "En fábrica" y sin un recorrido abierto asignado (el que la trajo ya no cuenta)
 const esperaSalidaDeFabrica = r => r && r.estado==="En fábrica" && r.tipoPedido!=="devolucion" && !(r.armadoId && _armadoAbierto(armadoDe(r.armadoId)) && armadoDe(r.armadoId).estado==="PREPARADO");
 // Al llegar a Fábrica: se suelta del recorrido que la trajo y se busca uno que salga de Fábrica hacia su destino
+// Llegó a Fábrica: se suelta del recorrido que la trajo. El de salida NO se asigna solo (ver esperaEnFabrica).
 async function alLlegarAFabrica(id){
   const r=S.requests.find(x=>x.id===id); if(!r) return;
   if(r.armadoId){
@@ -10338,7 +10339,8 @@ async function barrerEnTransitoColgado(){
   }catch(e){ console.warn("Barrido en tránsito:",e); return 0; }
 }
 async function asignarPendientesEnFabrica(){
-  // solo cuenta como asignada si tiene un recorrido PREPARADO (todavía no salió); si quedó atada al que la trajo, se suelta
+  // solo cuenta como asignada si tiene un recorrido PREPARADO (todavía no salió); si quedó atada al que la trajo, se suelta.
+  // Las que esperan en Fábrica quedan sin recorrido (no se asignan solas); las del Depósito sí buscan el suyo.
   const pend=S.requests.filter(r=>r.estado==="En fábrica" && r.tipoPedido!=="devolucion" && !(r.armadoId && armadoDe(r.armadoId)?.estado==="PREPARADO"));
   if(!pend.length) return;
   // las que quedaron atadas al recorrido que las trajo se sueltan todas juntas
@@ -10401,8 +10403,13 @@ async function soltarNoAprobadasDeRecorridos(){
   if(aprob||solt) render();
   return aprob+solt;
 }
+// Lo que ya está en Fábrica esperando volver a salir (pasa por Fábrica, o volvió sin entregarse): NO se le asigna
+// recorrido solo. Se lo da Recepción al repartidor con su DNI (queda en el recorrido de él) o lo asigna Logística.
+// (Lo que espera en el Depósito sí: sale en un recorrido desde el Depósito.)
+const esperaEnFabrica = r => !!r && ((r.estado==="En fábrica" && !enDepositoEsperando(r)) || r.estado==="No entregada");
 async function asignarRecorridoAuto(r){
   if(!r || (r.armadoId && _armadoAbierto(armadoDe(r.armadoId))) || ["Entregada","Cerrada sin reclamos","Cancelada","Rechazada"].includes(r.estado)) return null;
+  if(esperaEnFabrica(r)) return null;
   if(!listaParaRecorrido(r) && !aprobableAlAsignarAuto(r)) return null;   // quiebre sin aprobar o lo que espera a Tesorería: no va en un recorrido (lo pendiente común sí: queda aprobada al asignarla)
   const esBolsin = r.tipoPedido==="bolsin";
   try{ await cargarDatosQR(); }catch(e){}
@@ -10429,6 +10436,9 @@ async function asignarRecorridoAuto(r){
       }
     } else {
     if(iD<0 || (desdeFab && iD>=par.length)) continue;
+    // lo que sale de Fábrica (o Tesorería) va en un recorrido que sale de Fábrica o pasa por Fábrica antes del destino:
+    // nunca en uno que sale del Depósito sin pasar por Fábrica (ej. Verdulería)
+    if(desdeFab && !_esDeposito(o)){ const iF=par.indexOf("fabrica"); if(!_esLugarFabrica(extremosDe(a).inicio) && !(iF>=0 && iF<iD)) continue; }
     if(desdeFab){ if(a.estado!=="PREPARADO") continue; }
     else{
       const iO=par.indexOf(normNotif(o)); if(iO<0 || iO>=iD) continue;
