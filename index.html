@@ -841,6 +841,8 @@ tr[onclick]:active td{background:var(--s3)}
 .hs-buscar-ayuda{font-size:13.5px;color:var(--muted);background:var(--s2);border-radius:10px;padding:10px 14px;margin-top:4px}
 .mt-cab .an-bar{margin-bottom:0;flex:1;min-width:0}
 .rf .field{margin-top:12px}
+.qr-card.qr-sinreg{border-style:dashed;border-color:#f5a62388}
+.estoy-sec.sin-reg .estoy-tit{align-items:center}
 .rt-foto{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:120px;border:2px dashed #f5a62388;border-radius:14px;background:#f5a6230d;cursor:pointer;padding:10px;text-align:center}
 .rt-foto.con{border-style:solid;border-color:#2ecc7a88;background:#2ecc7a0d}
 .rt-foto img{max-width:100%;max-height:220px;border-radius:10px;object-fit:contain}
@@ -1857,7 +1859,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261216-0646";
+const APP_VERSION = "20261217-0705";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -10508,11 +10510,30 @@ async function dejarEnFabricaLoQueTengo(info, auto){
     }
     let suyas=filas.filter(r=>{ const p=portadorSolicitud(r); return (p && dnis.includes(p.dni)) || (info.armadoId && r.armadoId===info.armadoId && !info.soloFabrica); });
     if(info.soloIds) suyas=suyas.filter(r=>info.soloIds.includes(r.id));
+    // ¿vuelve a Fábrica o al Depósito? (Verdulería: al Depósito). Lo que es PARA ese lugar se entrega ahí, no es falta.
+    const base = info.base || (info.armadoId && armadoDe(info.armadoId) ? extremosDe(armadoDe(info.armadoId)).fin : "") || "Fábrica";
+    const enDepBase = _esDeposito(base);
     for(const r of suyas){
       if(info.soloFabrica && !terminaEnFabrica(r)) continue;   // parada en el medio: lo demás sigue viaje
       const quien=(portadorSolicitud(r)||{}).dni||dnis[0];
       let ch, falta=null;
-      if(bolsinAFabrica(r)){
+      if(enDepBase && !bolsinAFabrica(r)){
+        const acc=accionEnLugar(r, base);
+        if(acc==="entregar"){            // era para el Depósito: entregada ahí
+          ch = auto ? {estado:"Entregada", deliveredAt:ts, nombreQuienRecibio:"Depósito", updatedAt:ts}
+                    : {estado:"Entregada", deliveredAt:ts, nombreQuienEntrego:nombreDe(quien), dniEntrega:quien, nombreQuienRecibio:rec?rec.nombre:"Depósito", ...(rec?{dniQuienRecibio:rec.dni}:{}), updatedAt:ts};
+          if(auto) falta="No la dejó en el Depósito por la app: se dio por entregada al cerrarse el recorrido";
+        } else if(acc==="dejar"){        // pasa por el Depósito: queda ahí esperando su recorrido de salida
+          ch={estado:"En fábrica", fabricaAt:ts, armadoId:null, nombreQuienEntrego:nombreDe(quien), dniEntrega:quien, updatedAt:ts,
+              comentario:[String(r.comentario||"").trim(), `🏬 Llegó al Depósito${rec?` (recibió ${rec.nombre})`:""}`].filter(Boolean).join("\n")};
+          if(auto) falta="No la dejó en el Depósito por la app: se dio por dejada al cerrarse el recorrido";
+        } else {                         // no era para acá: queda en el Depósito para volver a salir (falta, si no la entregó en su destino)
+          const directo=_pasaPorFab(r) && !r.fabricaAt;
+          ch={estado:"En fábrica", pasaPorFabrica:true, pasaPor:"Depósito", fabricaAt:ts, armadoId:null, updatedAt:ts,
+              motivoNoRecibido:`${directo?"Iba a pasar por Fábrica":"No la entregó "+nombreDe(quien)+" en "+r.destino}: ${auto?"quedó en el Depósito al cerrarse el recorrido":"la dejó en el Depósito"}`};
+          if(!directo || auto) falta=directo?"No la dejó por la app: quedó en el Depósito al cerrarse el recorrido":`No la entregó en ${r.destino}: ${auto?"quedó en el Depósito al cerrarse el recorrido":"la dejó en el Depósito"}`;
+        }
+      } else if(bolsinAFabrica(r)){
         // siguen con él para que los deje en el buzón de Tesorería; si a las 3 h de terminado no los dejó, van solos (barrido)
         if(info.bolsinesQuedan || (!auto && !info.cerrando)) continue;
         ch = auto ? {estado:"En el buzón", deliveredAt:ts, updatedAt:ts} : {estado:"En el buzón", deliveredAt:ts, nombreQuienEntrego:nombreDe(quien), dniEntrega:quien, updatedAt:ts};
@@ -10529,7 +10550,7 @@ async function dejarEnFabricaLoQueTengo(info, auto){
         falta=`No la entregó en ${r.destino}: ${auto?"quedó en Fábrica al cerrarse el recorrido":"la volvió a dejar en Fábrica"}`;
       }
       if(auto) firmarCierreAuto(r, ch, `se cerró solo el recorrido ${info.recorrido||""} y ${nombreDe(quien)} no registró la entrega`.replace("  "," "));
-      if(rec && ch.estado==="En fábrica") ch.comentario=[String(ch.comentario||r.comentario||"").trim(), `${MARCA_RECIBIO_FAB} ${rec.nombre}`].filter(Boolean).join("\n");
+      if(rec && ch.estado==="En fábrica" && !enDepBase) ch.comentario=[String(ch.comentario||r.comentario||"").trim(), `${MARCA_RECIBIO_FAB} ${rec.nombre}`].filter(Boolean).join("\n");
       const res=await _actualizarSiSigueEnTransito(r.id, ch);
       if(!res.ok) continue;
       total++; S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
@@ -10568,7 +10589,7 @@ async function updDevRecibio(ch, filtrar){
 // Si le quedan cosas, la ventana sigue abierta con lo que queda (para dárselo a otra persona, o quedárselo).
 function abrirRecibeFabrica(o){
   const keys=[...(o.ids||[]), ...(o.devIds||[]).map(x=>"DEV-"+x)];
-  S.recibeFab={modo:o.modo, ids:o.ids||[], devIds:o.devIds||[], sel:new Set(o.sel||keys), dni:"", err:"", loading:false, hecho:o.hecho||null};
+  S.recibeFab={modo:o.modo, ids:o.ids||[], devIds:o.devIds||[], sel:new Set(o.sel||keys), dni:"", err:"", loading:false, hecho:o.hecho||null, base:o.base||(S.estoyEn&&S.estoyEn.base)||"Fábrica"};
   S.modal="recibeFab"; render(); setTimeout(()=>$("rf-recibe")?.focus(),120);
 }
 function rfToggle(k){ const d=S.recibeFab; if(!d) return; d.sel.has(k)?d.sel.delete(k):d.sel.add(k); render(); }
@@ -10576,22 +10597,22 @@ function rfTodo(on){ const d=S.recibeFab; if(!d) return; d.sel=new Set(on?[...d.
 function renderRecibeFabModal(){
   const d=S.recibeFab||{ids:[],devIds:[],sel:new Set()}, rs=d.ids.map(id=>S.requests.find(x=>x.id===id)).filter(Boolean);
   const devs=d.devIds.map(id=>S.devoluciones.find(x=>String(x.id)===String(id))||{id});
-  const total=rs.length+devs.length, n=d.sel.size, faltas=rs.filter(r=>d.sel.has(r.id) && d.modo==="qr" && _esFaltaEnFabrica(r)).length;
+  const base=d.base||"Fábrica", total=rs.length+devs.length, n=d.sel.size, faltas=rs.filter(r=>d.sel.has(r.id) && d.modo==="qr" && _esFaltaEn(r, base)).length;
   const fila=(k,tit,sub,falta)=>`<label class="rf-it ${d.sel.has(k)?"on":""}"><input type="checkbox" ${d.sel.has(k)?"checked":""} onchange="rfToggle('${escH(k)}')"/>
     <span><span class="rf-tit">${tit}</span><small>${sub}</small>${falta?`<small class="rf-falta">⚠️ No la entregaste en su destino: si la dejás queda como falta</small>`:""}</span></label>`;
   return `<div class="rf">
     ${d.hecho?`<div class="rf-hecho">✅ Le dejaste ${d.hecho.n} a <strong>${escH(d.hecho.nombre)}</strong>. Te ${total!==1?"quedan":"queda"} ${total}: ¿se ${total!==1?"las":"la"} dejás a otra persona?</div>`:""}
     <div class="rf-cab"><span>Marcá lo que le dejás</span>${total>1?`<button class="link-btn" onclick="rfTodo(${n<total})">${n<total?"Marcar todo":"Desmarcar todo"}</button>`:""}</div>
     <div class="rf-lista">
-      ${rs.map(x=>fila(x.id, `<span class="mono" style="color:var(--blue)">${escH(x.id)}</span> · ${escH(x.descripcion||"")}`, `${escH(origenLabel(x))} → ${escH(x.destino||"")}${x.cantidad?` · ${escH(String(x.cantidad))} ${escH(x.unidad||"")}`:""}`, d.modo==="qr" && _esFaltaEnFabrica(x))).join("")}
+      ${rs.map(x=>fila(x.id, `<span class="mono" style="color:var(--blue)">${escH(x.id)}</span> · ${escH(x.descripcion||"")}`, `${escH(origenLabel(x))} → ${escH(x.destino||"")}${x.cantidad?` · ${escH(String(x.cantidad))} ${escH(x.unidad||"")}`:""}`, d.modo==="qr" && _esFaltaEn(x, base))).join("")}
       ${devs.map(x=>fila("DEV-"+x.id, `🔁 Devolución <span class="mono">${escH(String(x.id))}</span>`, `${escH(x.sucursal||"")}${x.tipoDevolucion?` · ${escH(x.tipoDevolucion)}`:""}`, false)).join("")}
     </div>
     ${faltas?`<div class="rep-entrega-suc" style="margin:10px 0">⚠️ ${faltas} de las marcadas no las entregaste en su destino: quedan registradas como falta a tu nombre.</div>`:""}
-    <div class="field"><label>DNI de quien lo recibe en Fábrica</label>
+    <div class="field"><label>DNI de quien lo recibe en ${escH(base)}</label>
       <input id="rf-recibe" class="inp ${d.err?"err":""}" type="number" inputmode="numeric" placeholder="Que lo escriba la persona que lo recibe" value="${escH(d.dni)}"
         oninput="S.recibeFab.dni=this.value;S.recibeFab.err=''" onkeydown="if(event.key==='Enter')confirmarRecibeFab(false)"/>
       ${d.err?`<span class="err-msg">${escH(d.err)}</span>`:""}
-      <div class="ar-sub" style="margin-top:4px">Así queda «Entregada en Fábrica a …» con su nombre.</div></div>
+      <div class="ar-sub" style="margin-top:4px">Así queda «Entregada en ${escH(base)} a …» con su nombre.</div></div>
     <p class="tes-firma">🚚 Lo entregás vos: <strong>${escH(S.miIdentidadRep?.nombre||"")}</strong></p>
     <div class="cc-acciones">
       <button class="btn btn-ghost btn-md" onclick="closeModal()">${d.hecho?"Listo, el resto me lo quedo":"Cancelar"}</button>
@@ -10696,7 +10717,9 @@ function _paraDejarEnFabricaQR(){
   if(e && e.paradaFabrica) m.trans=m.trans.filter(r=>terminaEnFabrica(r));
   return m;
 }
-const _esFaltaEnFabrica = r => !_esLugarFabrica(r.destino) && !(_pasaPorFab(r)&&!r.fabricaAt) && !bolsinAFabrica(r);
+const _esFaltaEnFabrica = r => _esFaltaEn(r, "Fábrica");
+// ¿Dejarlo en la base (Fábrica o el Depósito) es una falta? Sí, si no es ni su destino ni su parada intermedia
+const _esFaltaEn = (r, base) => !accionEnLugar(r, base||"Fábrica") && !(_esLugarFabrica(base||"Fábrica") && bolsinAFabrica(r)) && !(_esDeposito(base) && _pasaPorFab(r) && !r.fabricaAt);
 function qrDejarTodoFabrica(){
   const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||!e.viaje||!yo||e.loading) return;
   const m=_paraDejarEnFabricaQR();
@@ -10705,8 +10728,9 @@ function qrDejarTodoFabrica(){
 async function _qrDejarTodoFabricaEjecutar(recibio, soloIds){
   const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||!e.viaje||!yo||e.loading) return {total:0, faltas:0};
   e.loading=true; renderNow();
-  const r=await dejarEnFabricaLoQueTengo({dnis:[yo.dni], nombre:yo.nombre, recorrido:e.viaje.recorrido, armadoId:e.armado?.id, idViaje:e.viaje.id, soloFabrica:!!e.paradaFabrica, recibio, soloIds}, false);
-  toast(r.faltas?`⚠️ Dejaste ${r.total} en Fábrica · ${r.faltas} quedaron como falta`:`✅ Dejaste ${r.total} en Fábrica${recibio?` · recibió ${recibio.nombre}`:""}`, r.faltas?"warn":undefined);
+  const base=e.base||"Fábrica";
+  const r=await dejarEnFabricaLoQueTengo({dnis:[yo.dni], nombre:yo.nombre, recorrido:e.viaje.recorrido, armadoId:e.armado?.id, idViaje:e.viaje.id, soloFabrica:!!e.paradaFabrica, recibio, soloIds, base}, false);
+  toast(r.faltas?`⚠️ Dejaste ${r.total} en ${base} · ${r.faltas} quedaron como falta`:`✅ Dejaste ${r.total} en ${base}${recibio?` · recibió ${recibio.nombre}`:""}`, r.faltas?"warn":undefined);
   if(!e.paradaFabrica) await _terminarSiNoQuedaNada(e);   // ya no le queda nada: el recorrido se termina solo
   e.loading=false;
   render();
@@ -10773,6 +10797,44 @@ function renderBuzon(e, pagina){
       <div class="qr-grid">${paraLlevar.map(r=>cardQR(r,"tomar")).join("")}</div></div>`:""}`);
 }
 
+// ═══ La sucursal recibe algo que la app no muestra en camino (el repartidor no lo registró en el QR) ═══
+// Para no trabar: la sucursal confirma que ya lo tiene, con el DNI de quien recibe. Queda anotado y se avisa a Logística.
+const ESTADOS_YA_LLEGO = ["Aprobada","Programada","Lista para retirar","En fábrica","No entregada","No levantada"];
+function openYaLlego(id){ S.yaLlego={id, dni:"", rep:"", err:"", loading:false}; S.modal="yaLlego"; render(); setTimeout(()=>$("yl-dni")?.focus(),120); }
+function renderYaLlegoModal(){
+  const d=S.yaLlego||{}, r=S.requests.find(x=>x.id===d.id); if(!r) return "";
+  const reps=(S.usuarios||[]).filter(u=>u.tipo==="REPARTIDOR" && u.activo!=="no").sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),"es"));
+  return `<div class="rf">
+    <div class="ef-res"><div><span class="mono" style="color:var(--blue)">${escH(r.id)}</span> · ${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}${precintosHtml(r)}</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:4px">De ${escH(origenLabel(r))} · en la app ${escH(estadoSinRegistroTxt(r))}</div></div>
+    <p style="font-size:13.5px;margin:10px 0 0">Si ya la tenés acá, confirmala: queda entregada y se le avisa a Logística que el repartidor no la registró.</p>
+    <div class="field"><label>DNI de quien la recibe <span class="req">*</span></label>
+      <input id="yl-dni" class="inp ${d.err?"err":""}" type="number" inputmode="numeric" value="${escH(d.dni)}" oninput="S.yaLlego.dni=this.value;S.yaLlego.err=''" onkeydown="if(event.key==='Enter')confirmarYaLlego()"/>
+      ${d.err?`<span class="err-msg">${escH(d.err)}</span>`:""}</div>
+    <div class="field"><label>¿Quién la trajo?</label>
+      <select class="inp" onchange="S.yaLlego.rep=this.value"><option value="">No sé</option>${reps.map(u=>`<option value="${escH(_dniLimpio(u.dni))}" ${d.rep===_dniLimpio(u.dni)?"selected":""}>${escH(u.nombre)}</option>`).join("")}</select></div>
+    <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-success btn-md" onclick="confirmarYaLlego()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"📦 Ya la tengo"}</button></div>
+  </div>`;
+}
+async function confirmarYaLlego(){
+  const d=S.yaLlego; if(!d||d.loading) return;
+  const r=S.requests.find(x=>x.id===d.id); if(!r) return;
+  const dni=_dniLimpio(d.dni); if(!dni){ d.err="Ingresá el DNI de quien la recibe."; render(); return; }
+  const chk=validarDNI(dni); if(!chk.ok){ d.err=chk.msg; render(); return; }
+  if(S.usuarios.some(u=>_dniLimpio(u.dni)===dni && u.activo!=="no" && u.tipo==="REPARTIDOR")){ d.err=`Ese DNI es de ${chk.nombre}, que es repartidor: tiene que firmar alguien de la sucursal.`; render(); return; }
+  d.loading=true; renderNow();
+  const rep=d.rep?S.usuarios.find(u=>_dniLimpio(u.dni)===d.rep):null, ts=now();
+  const ch={estado:"Entregada", deliveredAt:ts, confirmadaSucursalAt:ts, nombreQuienRecibio:chk.nombre, dniQuienRecibio:dni, updatedAt:ts,
+    ...(rep?{nombreQuienEntrego:rep.nombre, dniEntrega:_dniLimpio(rep.dni), ...(r.nombreQuienLevanto?{}:{nombreQuienLevanto:rep.nombre, dniRepartidor:_dniLimpio(rep.dni), levantadoAt:r.levantadoAt||ts})}:{}),
+    comentario:[String(r.comentario||"").trim(), `⚠️ La recibió ${chk.nombre} en ${r.destino} sin que el repartidor la registrara${rep?` (la trajo ${rep.nombre})`:""}: figuraba «${r.estado}»`].filter(Boolean).join("\n")};
+  const res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",r.id));
+  d.loading=false;
+  if(!res.ok){ d.err=MSG_NO_QUEDO; render(); return; }
+  S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
+  crearNotificacion("LOGISTICA", `⚠️ ${r.destino} recibió la ${r.id} sin que el repartidor la registrara${rep?` (la trajo ${rep.nombre})`:""}: figuraba «${r.estado}»`, r.id);
+  S.modal=null; S.yaLlego=null; toast(`📦 ${r.id} recibida · ${chk.nombre}`); render();
+}
 function renderSucursalArea(opts){
   opts=opts||{};
   const u=S.user;
@@ -10825,6 +10887,7 @@ function renderSucursalArea(opts){
       ${avisoRecorridoHoy(r)}
       ${esOrigen && ["Aprobada","Programada"].includes(r.estado) && !esOrigenOtraDireccion(r)?`<button class="btn btn-success btn-sm" onclick="openListo('${escH(r.id)}')">✅ Marcar lista</button>`:""}
       ${!esOrigen && r.estado==="En tránsito" && !esOtraDireccion(r.destino)?`<button class="btn btn-teal btn-sm" onclick="openCodigoEntrega('${escH(r.id)}')">🔑 Recibir</button>`:""}
+      ${!esOrigen && ESTADOS_YA_LLEGO.includes(r.estado) && !esOtraDireccion(r.destino)?`<button class="btn btn-ghost btn-sm" onclick="openYaLlego('${escH(r.id)}')">📦 Ya me llegó</button>`:""}
       ${!esOrigen && r.estado==="Entregada (sin confirmar)" && !(r.tipoPedido==="bolsin" && esDestinoBuzon(r.destino))?`<button class="btn btn-success btn-sm" onclick="openConfirmarCerrado('${escH(r.id)}')">✅ Confirmar transferencia</button>`:""}`.trim();
     return solicitudCard(r, ruta, botones);
   };
@@ -12735,7 +12798,7 @@ async function _terminarViaje(e, auto){
   if(armT) await soltarNoTomadasDelRecorrido(armT, {dni:v.dni_rep1, nombre:v.nombre_rep1, idViaje:v.id, auto:!!auto});
   try{ localStorage.removeItem("tl_recordatorio_cierre"); }catch(e){}
   const arm=e.armado || (S.armados||[]).find(x=>x.idViaje===v.id) || null;
-  return await dejarEnFabricaLoQueTengo({dnis:[S.miIdentidadRep?.dni, v.dni_rep1, v.dni_rep2], nombre:S.miIdentidadRep?.nombre||v.nombre_rep1, recorrido:v.recorrido, armadoId:arm?.id, idViaje:v.id, cerrando:true, bolsinesQuedan:true}, false);
+  return await dejarEnFabricaLoQueTengo({dnis:[S.miIdentidadRep?.dni, v.dni_rep1, v.dni_rep2], nombre:S.miIdentidadRep?.nombre||v.nombre_rep1, recorrido:v.recorrido, armadoId:arm?.id, idViaje:v.id, cerrando:true, bolsinesQuedan:true, base:e.base||(arm&&extremosDe(arm).fin)||"Fábrica"}, false);
 }
 // Volvió y no tiene nada encima: el recorrido se termina solo y se muestran los preparados para salir de nuevo
 async function _terminarSiNoQuedaNada(e){
@@ -12756,7 +12819,7 @@ async function qrFinalizarViaje(){
   const e=S.estoyEn, v=e&&e.viaje; if(!v || e.loading) return;
   const L=estoyEnLista();
   const enMano=misCosasEnMano().trans.length+misCosasEnMano().devs.length;
-  if(enMano && !confirm(`Todavía tenés ${enMano} encima. Si terminás, se dejan en Fábrica y lo que no entregaste en su destino queda como falta a tu nombre. ¿Terminar igual?`)) return;
+  if(enMano && !confirm(`Todavía tenés ${enMano} encima. Si terminás, se dejan en ${e.base||"Fábrica"} y lo que no entregaste en su destino queda como falta a tu nombre. ¿Terminar igual?`)) return;
   if(L.dejar.length && !enMano && !confirm(`Todavía tenés ${L.dejar.length} para dejar acá. ¿Terminar el recorrido igual?`)) return;
   if(!L.dejar.length && !confirm(`¿Terminar el recorrido ${v.recorrido} (${v.id})?`)) return;
   e.loading=true; renderNow();
@@ -12827,10 +12890,18 @@ async function confirmarEntregaFirma(){
   const esRepartidor=S.usuarios.some(u=>_dniLimpio(u.dni)===dni && u.activo!=="no" && u.tipo==="REPARTIDOR");
   if(esRepartidor){ d.err=`Ese DNI es de ${chk.nombre}, que es repartidor: tiene que firmar alguien de la sucursal.`; render(); return; }
   d.loading=true; renderNow();
-  const ts=now(); let ok=0;
+  const ts=now(); let ok=0; const socios=sociosDelViaje(S.estoyEn), sinReg=[];
   for(const r of rs){
     const seg=_pasaPorFab(r) && !!r.fabricaAt;
     let changes={estado:"Entregada", deliveredAt:ts, confirmadaSucursalAt:ts, nombreQuienRecibio:chk.nombre, dniQuienRecibio:dni, updatedAt:ts};
+    if(!loLlevaElViaje(r, socios)){
+      // no figuraba en sus manos (estaba «En fábrica», no la marcó al retirarla, la tenía otro…): se entrega igual y queda anotado
+      const port=portadorSolicitud(r);
+      changes={...changes, nombreQuienEntrego:yo.nombre, dniEntrega:yo.dni, levantadoAt:r.levantadoAt||ts,
+        ...(r.nombreQuienLevanto?{}:{nombreQuienLevanto:yo.nombre, dniRepartidor:yo.dni}),
+        comentario:[String(r.comentario||"").trim(), `⚠️ ${yo.nombre} la entregó en ${lugarAct||r.destino} sin el registro completo: figuraba «${r.estado}»${port&&port.nombre&&normNotif(port.nombre)!==normNotif(yo.nombre)?` con ${port.nombre}`:""}`].filter(Boolean).join("\n")};
+      sinReg.push(r.id);
+    }
     // primer tramo de "pasa por Depósito": queda en el Depósito, esperando el recorrido de salida
     if(terminaEnDeposito(r) && _esDeposito(lugarAct)){
       changes={estado:"En fábrica", fabricaAt:ts, armadoId:null, nombreQuienEntrego:yo.nombre, dniEntrega:yo.dni, updatedAt:ts,
@@ -12838,12 +12909,29 @@ async function confirmarEntregaFirma(){
     }
     if(!seg && changes.estado==="Entregada"){ changes.nombreQuienEntrego=yo.nombre; changes.dniEntrega=yo.dni; }
     const res=await updVerificado("solicitudes", toSnakeRow(changes), q=>q.eq("id",r.id));
+    if(!res.ok && sinReg.includes(r.id)) sinReg.splice(sinReg.indexOf(r.id),1);
     if(res.ok){ ok++; S.requests=S.requests.map(x=>x.id===r.id?{...x,...changes}:x);
       if(changes.estado==="En fábrica") asignarRecorridoAuto(S.requests.find(x=>x.id===r.id)).catch(()=>{}); }
   }
   S.modal=null; S.entregaFirma=null;
+  if(sinReg.length){ crearNotificacion("LOGISTICA", `⚠️ ${yo.nombre} entregó en ${lugarAct||destino} sin el registro completo: ${sinReg.join(", ")} (no figuraban en sus manos)`, sinReg[0]); if(S.estoyEn) S.estoyEn.verSinReg=false; }
   toast(ok===rs.length?`✅ ${ok===1?rs[0].id+" entregada":ok+" entregadas"} · recibió ${chk.nombre}`:`⚠️ Se entregaron ${ok} de ${rs.length}: ${MSG_NO_QUEDO}`, ok===rs.length?undefined:"warn");
   render();
+}
+// «¿Traés algo para acá que no aparece?»: abre la lista de lo que tiene que llegar acá y no figura en sus manos
+function seccionSinRegistro(e, lugar){
+  const xs=traeSinRegistro(e); if(!xs.length) return "";
+  if(!e.verSinReg) return `<button class="qr-excepcion" onclick="S.estoyEn.verSinReg=true;render()">📦 ¿Traés algo para ${escH(lugar)} que no aparece acá? (${xs.length})</button>`;
+  return `<div class="estoy-sec sin-reg"><div class="estoy-tit"><span>📦 Para ${escH(lugar)}, pero no figura en tus manos</span><button class="link-btn rt-otra" onclick="S.estoyEn.verSinReg=false;render()">Cerrar</button></div>
+    <div class="ar-sub" style="margin:-4px 0 8px">Si lo traés vos, entregalo igual: queda registrado y se le avisa a Logística.</div>
+    <div class="qr-grid">${xs.map(r=>cardQR(r,"sinRegistro")).join("")}</div></div>`;
+}
+function estadoSinRegistroTxt(r){
+  const port=portadorSolicitud(r);
+  return r.estado==="En tránsito" ? `figura que la lleva ${port&&port.nombre?port.nombre:"otro repartidor"}`
+    : r.estado==="En fábrica" ? (pasaPorDeposito(r)?"figura en el Depósito":"figura en Fábrica")
+    : r.estado==="No entregada" ? "figura que volvió sin entregarse"
+    : `figura «${r.estado}» en ${origenLabel(r)}`;
 }
 // Tarjeta simple para la pantalla del QR
 function cardQR(r, accion, cerrada){
@@ -12854,8 +12942,9 @@ function cardQR(r, accion, cerrada){
     : accion==="tomar"
     ? `<button class="btn btn-warn btn-md" onclick="qrTomar(['${escH(r.id)}'])" ${S.qrOcupado?"disabled":""}>🤲 Tomar</button>`
 
-    : `<button class="btn btn-success btn-md" onclick="abrirEntregaFirma('${escH(r.id)}')">✅ Entregar</button>`;
-  return `<div class="qr-card">
+    : `<button class="btn btn-success btn-md" onclick="abrirEntregaFirma('${escH(r.id)}')">✅ ${accion==="entregar"&&accionEnLugar(r,lugarDelQR(S.estoyEn))==="dejar"?"Dejar acá":"Entregar"}</button>`;
+  const port=accion==="entregar"?portadorSolicitud(r):null, mio=_dniLimpio(S.miIdentidadRep?.dni);
+  return `<div class="qr-card ${accion==="sinRegistro"?"qr-sinreg":""}">
     <div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">${escH(r.id)}</span>${botonVer(r)}<button class="btn btn-ghost btn-sm qr-ver" style="margin-left:4px" title="Avisar una diferencia" onclick="event.stopPropagation();abrirDiferencia('t','${escH(r.id)}')">📝</button>
       ${r.tipoPedido==="bolsin"?`<span class="sk-chip amber">🎒 bolsín</span>`:""}${r.prioridad==="Urgente"?`<span class="sk-chip red">Urgente</span>`:""}</div>
     <div class="qr-card-ruta">${escH(origenLabel(r))} → <strong>${escH(r.destino||"")}</strong></div>
@@ -12863,6 +12952,9 @@ function cardQR(r, accion, cerrada){
     <div class="qr-card-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</div>
     ${precintosHtml(r)}
     ${bolsinSinMarcarListo(r)?`<div class="bq-espera" style="font-size:12.5px;margin-top:4px">⏳ Tesorería todavía no lo marcó listo: tomalo solo si te lo dieron</div>`:""}
+    ${accion==="entregar"&&_pasaPorFab(r)&&!r.fabricaAt&&accionEnLugar(r,lugarDelQR(S.estoyEn))==="entregar"?`<div class="ar-sub" style="margin-top:4px">Iba a pasar por ${pasaPorDeposito(r)?"el Depósito":"Fábrica"}: si la trajiste directo, entregala acá.</div>`:""}
+    ${port&&port.dni&&mio&&port.dni!==mio?`<div class="ar-sub" style="margin-top:4px">👥 La lleva tu compañero ${escH(port.nombre||"")}</div>`:""}
+    ${accion==="sinRegistro"?`<div class="bq-espera" style="font-size:12.5px;margin-top:4px">⚠️ ${escH(estadoSinRegistroTxt(r))}</div>`:""}
     <div class="qr-card-acc">${btn}</div>
   </div>`;
 }
@@ -16061,13 +16153,14 @@ async function qrUnirmeArmado(id){
 function renderElegirRecorridoEnCamino(e, pagina){
   const lugar=e.oficial||e.sucursal;
   const yo=_dniLimpio(S.miIdentidadRep?.dni);
-  const paraDejar=S.requests.filter(r=>r.estado==="En tránsito" && (portadorSolicitud(r)||{}).dni===yo && normNotif(r.destino)===normNotif(lugar)).length;
+  const paraDejar=S.requests.filter(r=>loLlevaElViaje(r, sociosDelViaje(e)) && !!accionEnLugar(r, lugar)).length;
+  const sinReg=traeSinRegistro(e).length;
   const prep=(S.armados||[]).filter(x=>x.estado==="PREPARADO");
   const curso=(S.armados||[]).filter(x=>x.estado==="EN_CURSO" && x.idViaje);
   return pagina(`
-    ${paraDejar?`<div class="card qr-sinrec-dejar">
-      <strong>📦 Tenés ${paraDejar} para dejar acá</strong>
-      <span>Te lo dieron sin recorrido: lo podés entregar igual.</span>
+    ${paraDejar||sinReg?`<div class="card qr-sinrec-dejar">
+      <strong>📦 ${paraDejar?`Tenés ${paraDejar} para dejar acá`:`Hay ${sinReg} que tiene${sinReg!==1?"n":""} que llegar a ${escH(lugar)}`}</strong>
+      <span>${paraDejar?"Te lo dieron sin recorrido: lo podés entregar igual.":"Si lo traés vos (aunque no figure a tu nombre), lo podés entregar igual."}</span>
       <button class="btn btn-success btn-md btn-full" onclick="S.estoyEn.estado='ok';S.estoyEn.sinRecorrido=true;render()">Entregar lo que tengo para ${escH(lugar)}</button>
     </div>`:""}
     <div class="qr-banner warn">⚠️ Estás en <strong>${escH(lugar)}</strong> pero no iniciaste un recorrido (no escaneaste Fábrica). Elegí en cuál estás para seguir.</div>
@@ -16098,23 +16191,51 @@ const destinoEf = r => terminaEnDeposito(r) ? "Depósito" : r.destino;
 function repVisibles(){
   return S.requests.filter(r=>(r.estado==="En tránsito"||puedeTomarAhora(r)) && visibleParaRepartidor(r));
 }
+// ═══ ¿Qué se hace con esto en el lugar del QR que escaneó? (UNA regla para todos los QR) ═══
+// «entregar»: es su destino final → se entrega acá. Aunque tuviera que pasar por Fábrica o por el Depósito: si lo
+//              trajo directo, se entrega directo (no se manda a Fábrica).
+// «dejar»:    es su parada intermedia (pasa por Fábrica / por el Depósito y todavía no llegó) → queda acá y sigue.
+// «»:         no es para acá.
+function accionEnLugar(r, lugar){
+  if(!r || !lugar) return "";
+  const L=normNotif(lugar), enFab=_esLugarFabrica(lugar), enDep=_esDeposito(lugar), dst=r.destino||"";
+  if(normNotif(dst)===L || (enFab && _esLugarFabrica(dst)) || (enDep && _esDeposito(dst))) return "entregar";
+  if(terminaEnDeposito(r)) return enDep ? "dejar" : "";
+  if(_pasaPorFab(r) && !pasaPorDeposito(r) && !r.fabricaAt && r.estado!=="En fábrica") return enFab ? "dejar" : "";
+  return "";
+}
+// El lugar del QR: la sucursal escaneada, o la base (Fábrica / el Depósito)
+const lugarDelQR = e => !e ? "" : e.fabrica ? (e.base||"Fábrica") : (e.oficial||e.sucursal||"");
+// Los del viaje (el repartidor y su compañero): en el QR cada uno ve y entrega también lo que lleva el otro
+function sociosDelViaje(e){
+  const s=new Set([_dniLimpio(S.miIdentidadRep?.dni)]), v=e&&e.viaje;
+  if(v) [v.dni_rep1, v.dni_rep2].forEach(d=>{ d=_dniLimpio(d); if(d) s.add(d); });
+  s.delete(""); return s;
+}
+const loLlevaElViaje = (r, socios) => !!r && r.estado==="En tránsito" && (visibleParaRepartidor(r) || socios.has((portadorSolicitud(r)||{}).dni||"-"));
+// Lo que tiene que llegar ACÁ y la app no lo muestra en sus manos (lo dejaron «en Fábrica» solo, no lo marcó al
+// retirarlo, lo trae otro…): igual se puede entregar acá, así no se traba la operación. Queda anotado.
+const ESTADOS_TRAE_SIN_REGISTRO = ["Aprobada","Programada","Lista para retirar","En fábrica","No entregada","No levantada","En tránsito"];
+function traeSinRegistro(e){
+  const lugar=lugarDelQR(e), socios=sociosDelViaje(e); if(!lugar) return [];
+  return S.requests.filter(r=>ESTADOS_TRAE_SIN_REGISTRO.includes(r.estado) && accionEnLugar(r, lugar)==="entregar"
+    && !loLlevaElViaje(r, socios) && normNotif(origenLabel(r))!==normNotif(lugar)
+    && !(_esLugarFabrica(lugar) && _esLugarFabrica(origenLabel(r))) && !(_esDeposito(lugar) && _esDeposito(origenLabel(r)))   // lo de adentro no
+    && !(e.fabrica && r.tipoPedido==="bolsin"));   // los bolsines de Fábrica van al buzón
+}
 function estoyEnLista(){
   const e=S.estoyEn; if(!e) return {retirar:[],dejar:[],devTomar:[],devFabrica:[]};
   const n=normNotif(e.sucursal), vis=repVisibles();
   const mi=S.miIdentidadRep?normNotif(S.miIdentidadRep.nombre):"";
   const retirar=vis.filter(r=>{
     if(r.estado==="En tránsito") return false;
-    if(e.fabrica && !e.base && (r.estado==="En fábrica" || esOrigenEnFabrica(r) || (r.tipoPedido==="bolsin" && _esTesoreriaLugar(origenLabel(r))))) return true;           // lo que espera en fábrica para su 2º tramo
+    if(e.fabrica && !e.base && (r.estado==="En fábrica" || esOrigenEnFabrica(r) || (r.tipoPedido==="bolsin" && _esTesoreriaLugar(origenLabel(r))))) return true;
+    if(e.base && _esDeposito(e.base) && enDepositoEsperando(r)) return true;   // en el Depósito: lo que espera ahí su segundo tramo           // lo que espera en fábrica para su 2º tramo
     return normNotif(origenLabel(r))===n;
   });
-  const dejar=vis.filter(r=>{
-    if(r.estado!=="En tránsito") return false;
-    // pasa por el Depósito y todavía no llegó: se deja en el Depósito (o, si fue directo, en su destino final)
-    if(terminaEnDeposito(r)) return _esDeposito(n) || normNotif(r.destino)===n;
-    // pasa por fábrica y todavía no llegó: se deja en Fábrica… o, si fue directo, en su destino final
-    if(_pasaPorFab(r) && !r.fabricaAt) return e.fabrica || normNotif(r.destino)===n;
-    return normNotif(r.destino)===n;
-  });
+  // lo que lleva él (o su compañero) y es para este lugar: su destino final, o su parada intermedia
+  const lugarQR=lugarDelQR(e), socios=sociosDelViaje(e);
+  const dejar=S.requests.filter(r=>loLlevaElViaje(r, socios) && !!accionEnLugar(r, lugarQR));
   const devTomar=S.devoluciones.filter(d=>d.estado==="Pendiente" && normNotif(d.sucursal)===n);
   const devFabrica=e.fabrica ? S.devoluciones.filter(d=>d.estado==="En camino" && portadorDevolucion(d) && devolucionVisibleParaRepartidor(d)) : [];
   // En fábrica: solo lo del recorrido elegido (por su recorrido, o si no tiene, por las paradas del recorrido)
@@ -16155,7 +16276,7 @@ function cardDevolucionEstoy(d,accion){
 function renderEstoyEn(){
   const e=S.estoyEn, L=estoyEnLista();
   const hm=iso=>{ try{ return new Date(iso).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}); }catch(x){ return ""; } };
-  const lugar=e.fabrica?"Fábrica":(e.oficial||e.sucursal);
+  const lugar=e.fabrica?(e.base||"Fábrica"):(e.oficial||e.sucursal);
   const cab=`
     <div class="estoy-head">
       <div style="min-width:0"><div class="estoy-lbl">📍 ${e.estado==="cargando"?"Verificando…":"Estás en"}</div><div class="estoy-suc">${escH(lugar)}</div></div>
@@ -16221,24 +16342,28 @@ function renderEstoyEn(){
     return pagina(`
     <div class="qr-banner ok">🏁 <strong>${escH(e.armado?codigoArmado(e.armado):v.recorrido)}</strong> · saliste a las ${hm(v.hora_salida)}${e.llegadaBase?` · ✅ llegada a ${escH(e.base||"Fábrica")} registrada a las <strong>${hm(e.llegadaBase.ts)}</strong>`:""}</div>
     ${seccion(`📦 Para llevar en ${escH(v.recorrido)}`,L.retirar,L.retirar.map(r=>cardQR(r,"tomar")).join(""),tomarTodo(L.retirar))}
-    ${!L.retirar.length?`<div class="pk-vacio">No queda nada en Fábrica para ${escH(v.recorrido)}. ✅</div>`:""}
+    ${!L.retirar.length?`<div class="pk-vacio">No queda nada en ${escH(e.base||"Fábrica")} para ${escH(v.recorrido)}. ✅</div>`:""}
     ${e.paradaFabrica?`<div class="qr-banner warn">📍 Fábrica es una parada de tu recorrido: después seguís y lo terminás en ${escH(extremosDe(e.armado).fin)}.</div>`:""}
     ${(_volviendo(v)||e.paradaFabrica)?(()=>{ const m=misCosasEnMano(); if(e.paradaFabrica) m.trans=m.trans.filter(r=>terminaEnFabrica(r)); const tot=m.trans.length+m.devs.length; if(!tot) return "";
-      return `<div class="estoy-sec"><div class="estoy-tit"><span>📥 Dejá en Fábrica lo que traés</span><span class="tab-n" style="margin:0">${tot}</span></div>
+      const base=e.base||"Fábrica";
+      return `<div class="estoy-sec"><div class="estoy-tit"><span>📥 Dejá en ${escH(base)} lo que traés</span><span class="tab-n" style="margin:0">${tot}</span></div>
         <div class="qr-grid">${m.trans.map(r=>`<div class="qr-card"><div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">${escH(r.id)}</span></div>
           <div class="qr-card-ruta">${escH(origenLabel(r))} → <strong>${escH(r.destino||"")}</strong></div><div class="qr-card-desc">${escH(r.descripcion||"")}</div>
-          ${!_esLugarFabrica(r.destino) && !(_pasaPorFab(r)&&!r.fabricaAt)?`<div class="rep-entrega-suc" style="margin-top:6px">⚠️ No la entregaste en ${escH(r.destino)}: queda como falta</div>`:""}</div>`).join("")}
+          ${_esFaltaEn(r, base)?`<div class="rep-entrega-suc" style="margin-top:6px">⚠️ No la entregaste en ${escH(r.destino)}: queda como falta</div>`:accionEnLugar(r,base)==="entregar"?`<div class="ar-sub" style="margin-top:6px">✅ Es para ${escH(base)}: se entrega acá</div>`:""}</div>`).join("")}
           ${m.devs.map(d=>`<div class="qr-card"><div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">Dev. ${escH(String(d.id))}</span><span class="sk-chip">🔁 devolución</span></div><div class="qr-card-ruta">${escH(d.sucursal||"")} → <strong>Fábrica</strong></div></div>`).join("")}</div>
-        <div class="qr-fin" style="margin-top:12px"><button class="btn btn-success btn-md btn-full" onclick="qrDejarTodoFabrica()" ${e.loading?"disabled":""}>📥 Dejar en Fábrica</button>
+        <div class="qr-fin" style="margin-top:12px"><button class="btn btn-success btn-md btn-full" onclick="qrDejarTodoFabrica()" ${e.loading?"disabled":""}>📥 Dejar en ${escH(base)}</button>
           <div class="ar-sub" style="margin-top:6px;text-align:center">Marcás qué le dejás a cada persona (no hace falta que sea todo)</div></div></div>`; })()
-      :`${seccion("📤 Para dejar acá",L.dejar.filter(r=>r.tipoPedido!=="bolsin"),L.dejar.filter(r=>r.tipoPedido!=="bolsin").map(cardRepartidorHtml).join(""))}
+      :`${e.base
+          ? seccion("📤 Para dejar acá",L.dejar,L.dejar.map(r=>cardQR(r,"entregar")).join(""))   // el Depósito: se entrega (o queda, si sigue viaje) con el DNI de quien recibe
+          : seccion("📤 Para dejar acá",L.dejar.filter(r=>r.tipoPedido!=="bolsin"),L.dejar.filter(r=>r.tipoPedido!=="bolsin").map(cardRepartidorHtml).join(""))}
+    ${seccionSinRegistro(e, e.base||"Fábrica")}
     ${seccion("🔁 Devoluciones para dejar",L.devFabrica,L.devFabrica.map(d=>cardDevolucionEstoy(d,"fabrica")).join(""))}`}
     <div class="qr-fin">${verd
       ? `<a class="btn btn-ghost btn-md btn-full" href="/flota/qr.html?s=Fabrica&directo=1">🥦 Registrar avance de Verdulería →</a>`
       : (Date.now()-new Date(v.hora_salida).getTime() < 30*60000)
         ? `<p class="qr-nota">Cuando vuelvas del recorrido, escaneá este mismo QR para terminarlo.</p>`   // recién salió: que no lo cierre sin querer
         : e.paradaFabrica ? ""
-        : `<button class="btn btn-danger btn-md btn-full" onclick="qrFinalizarViaje()" ${e.loading?"disabled":""}>🏁 Terminé el recorrido · Llegué a fábrica</button>`}</div>`);
+        : `<button class="btn btn-danger btn-md btn-full" onclick="qrFinalizarViaje()" ${e.loading?"disabled":""}>🏁 Terminé el recorrido · Llegué a ${escH(e.base||"fábrica")}</button>`}</div>`);
   }
 
   // ── Sucursal ──
@@ -16253,6 +16378,7 @@ function renderEstoyEn(){
       cerradaHor ? ((L.retirar.length+L.devTomar.length)>1?`<button class="btn btn-warn btn-sm" onclick="qrTomarCerrada(null)" ${S.qrOcupado?"disabled":""}>🤲 Tomar todo</button>`:"") : tomarTodo(L.retirar))}
     ${!cerradaHor && (L.retirar.some(r=>loEntregaLaSucursal(r)&&r.tipoPedido!=="bolsin")||devolucionesParaEntregar(lugar).length)?`<button class="qr-excepcion" onclick="abrirRetiroSinFirma()">¿La sucursal está cerrada o no hay nadie para firmar?</button>`:""}
     ${seccion("📤 Para dejar acá",L.dejar,L.dejar.map(r=>cardQR(r,"entregar")).join(""),L.dejar.length>1?`<button class="btn btn-success btn-sm" onclick='abrirEntregaFirma(${JSON.stringify(L.dejar.map(r=>r.id)).replace(/'/g,"&#39;")})'>✅ Entregar todo</button>`:"")}
+    ${seccionSinRegistro(e, lugar)}
     ${seccion("🔁 Devoluciones para levantar",L.devTomar,L.devTomar.map(d=>`<div class="qr-card"><div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">Dev. ${escH(String(d.id))}</span><span class="sk-chip">🔁 ${escH(d.tipoDevolucion||"Fresco")}</span></div><div class="qr-card-desc">${productosDeDevolucion(d).length} producto${productosDeDevolucion(d).length!==1?"s":""}</div><div class="qr-card-acc">${cerradaHor?`<button class="btn btn-warn btn-md" onclick="qrTomarCerrada([],['${escH(String(d.id))}'])" ${S.qrOcupado?"disabled":""}>🤲 Tomar</button>`:`<div class="rep-entrega-suc">🏪 Te la entrega ${escH(lugar)}: te va a pedir tu DNI</div>`}</div></div>`).join(""))}
     ${total===0?`<div class="pk-vacio">No hay nada para retirar ni dejar en ${escH(lugar)}. ✅</div>`:""}`);
 }
@@ -16442,8 +16568,9 @@ function cardRepartidorHtml(r){
               })()}
               ${puedDejarFab?`
               <button class="btn btn-primary btn-md" style="flex:1;width:100%" onclick="openDejarEnFabrica('${escH(r.id)}')">
-                🏭 Dejar en fábrica
-              </button>`:""}
+                🏭 Dejar en ${pasaPorDeposito(r)?"el Depósito":"fábrica"}
+              </button>
+              ${!(S.estoyEn&&S.estoyEn.fabrica)?`<div class="ar-sub" style="flex:1 0 100%;margin-top:2px">¿La llevás directo a ${escH(r.destino||"")}? Escaneá el QR de ${escH(r.destino||"")} y entregala ahí.</div>`:""}`:""}
               ${puedeEntregar?`
               <button class="btn btn-teal btn-md" style="flex:3" onclick="openConfirmarEntrega('${escH(r.id)}')">
                 ${r.tipoPedido==="bolsin" && esDestinoBuzon(r.destino) ? "📫 Dejar en el buzón" : "📦 Entregar"}
@@ -16706,7 +16833,8 @@ function renderModals(){
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
   if(S.modal==="retiroFoto")    return wrapModal("m","📦 Retirar",renderRetiroFotoModal(),480);
   if(S.modal==="dirCorr")       return wrapModal("m",`✏️ Corregir la dirección de ${escH(S.dirCorr?.nombre||"")}`,renderDirCorrModal(),480);
-  if(S.modal==="recibeFab")     return wrapModal("m","📥 Entregar en Fábrica",renderRecibeFabModal(),480);
+  if(S.modal==="yaLlego")       return wrapModal("m","📦 Ya me llegó",renderYaLlegoModal(),480);
+  if(S.modal==="recibeFab")     return wrapModal("m",`📥 Entregar en ${escH(S.recibeFab?.base||"Fábrica")}`,renderRecibeFabModal(),480);
   if(S.modal==="recibeDir")     return wrapModal("m","✅ Entregar en la dirección",renderRecibeDirModal(),480);
   if(S.modal==="productoCatalogo")  return wrapModal("m",S.catModal?.id?"✏️ Editar producto":"+ Nuevo producto",renderProductoCatalogoModal(),520);
   if(S.modal==="importarCatalogo")  return wrapModal("m","⬆ Importar productos desde un CSV",renderImportarCatalogoModal(),640);
@@ -17258,6 +17386,9 @@ function renderDetalle(){
       }
     }
   }
+  // Entregada sin el registro completo (el repartidor no la tenía en sus manos en la app, o la sucursal la recibió sin que la registrara)
+  { const notaSR=(String(r.comentario||"").match(/⚠️ ([^\n]*(?:sin el registro completo|sin que el repartidor la registrara)[^\n]*)/)||[])[1];
+    if(notaSR && ["Entregada","Entregada (sin confirmar)"].includes(r.estado)) steps.push({dot:"#f5a623", title:"⚠️ Entregada sin el registro completo", meta:notaSR}); }
 
   // El botón "Confirmar entrega" aparece en el detalle para repartidores
   // cuando la solicitud está Aprobada o Programada (no solo En tránsito)
