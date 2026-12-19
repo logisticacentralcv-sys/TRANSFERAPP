@@ -1859,7 +1859,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261219-0737";
+const APP_VERSION = "20261219-0833";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -10243,6 +10243,11 @@ async function alLlegarAFabrica(id){
 // (por eso tiene el llamado de atención). Se guarda como un cambio hecho por «⏱️ Cierre automático» y, por si
 // faltan esas columnas, también en el comentario («⏱️ Cierre automático → Entregada: …»).
 const FIRMA_AUTO = "⏱️ Cierre automático";
+// En «comentario» también quedan notas que escribe el SISTEMA (cierre automático, quién la recibió en Fábrica,
+// foto del remito, entregas sin registro...). Eso no es lo que comentó Logística al aprobar: no se muestra ahí.
+const _NOTA_SISTEMA = /^(⏱️|✅ Dada por entregada|🏬 Llegó al Depósito|🏭 La recibió en Fábrica|🗂️ |🧾 Factura\/remito|Se dio por entregada sola|⚠️ No se hizo \(lo marcó|⚠️ .* sin (el registro completo|que el repartidor la registrara))/;
+function comentarioLogistica(r){ return String((r&&r.comentario)||"").split("\n").map(l=>l.trim()).filter(l=>l && !_NOTA_SISTEMA.test(l)).join(" · "); }
+function _durTransito(h){ if(!(h>0)) return "3 h"; if(h<1) return Math.max(1,Math.round(h*60))+" min"; return Math.round(h)+" h"; }
 function firmarCierreAuto(r, ch, motivo){
   ch.cambioManualEstado=ch.estado; ch.cambioManualPor=FIRMA_AUTO; ch.cambioManualAt=ch.updatedAt||now();
   ch.comentario=[String(r.comentario||"").trim(), `${FIRMA_AUTO} → ${ch.estado}: ${motivo}`].filter(Boolean).join("\n");
@@ -10297,7 +10302,7 @@ async function entregarEnTransitoVencidas(){
       const ch = primerTramo
         ? {estado:"En fábrica", fabricaAt:now(), armadoId:null, updatedAt:now()}
         : {estado:"Entregada", deliveredAt:now(), updatedAt:now()};
-      firmarCierreAuto(r, ch, `3 h en tránsito sin que ${r.nombreQuienLevanto||"el repartidor"} registrara la entrega`);
+      firmarCierreAuto(r, ch, `${_durTransito((Date.now()-desde)/3600e3)} en tránsito sin que ${r.nombreQuienLevanto||"el repartidor"} registrara la entrega`);
       const res=await _actualizarSiSigueEnTransito(r.id, ch);
       if(!res.ok) continue;   // ya no estaba en tránsito (la entregaron recién): ni se toca ni lleva falta
       S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x); n++;
@@ -17453,12 +17458,12 @@ function renderDetalle(){
       ? `${fdt(r.updatedAt)} · ${solicitanteLabel(r)}`
       : esLogistica
       // Logística: hora + quién aprobó + comentario (nunca DNI)
-      ? `${fdt(r.approvedAt||r.updatedAt)} · ${nombreLog}${(()=>{ const c=String(r.comentario||"").split("\n").filter(l=>!/^🗂️ Cerrada/.test(l)).join(" · ").trim(); return c?" · "+c:""; })()}`
+      ? `${fdt(r.approvedAt||r.updatedAt)} · ${nombreLog}${comentarioLogistica(r)?" · "+comentarioLogistica(r):""}`
       // Repartidor: SOLO la instrucción específica para ellos, nada más
       : S.user?.rol==="repartidor"
         ? r.comentarioRepartidor || ""
         // Sucursal/Planificación: solo el comentario de logística para ellos
-        : r.comentario || "";
+        : comentarioLogistica(r);
     steps.push({dot:esRechazada?S_COLOR["Rechazada"]:esCancelada?S_COLOR["Cancelada"]:S_COLOR["Aprobada"], title:tituloLog, meta:metaLog});
   }
 
@@ -17581,7 +17586,10 @@ function renderDetalle(){
   if(r.estado==="Entregada" && _auto){
     // Se cerró sola: NO la entregó el repartidor por la app (por eso tiene el llamado de atención)
     const quienLlevaba = (r.salidaFabricaAt && r.nombreQuienEntrego && !String(r.nombreQuienEntrego).startsWith(FIRMA_AUTO)) ? r.nombreQuienEntrego : (r.nombreQuienLevanto||"");
-    const porque = (String(r.comentario||"").match(/⏱️ Cierre automático → Entregada: ([^\n]+)/)||[])[1] || (/Se dio por entregada sola/.test(String(r.comentario||""))?"3 h en tránsito sin registrar la entrega":"no se registró la entrega por la app");
+    let porque = (String(r.comentario||"").match(/⏱️ Cierre automático → Entregada: ([^\n]+)/)||[])[1] || (/Se dio por entregada sola/.test(String(r.comentario||""))?"3 h en tránsito sin registrar la entrega":"no se registró la entrega por la app");
+    const iniT = (_pasaPorFab(r) && r.salidaFabricaAt) ? r.salidaFabricaAt : r.levantadoAt, finT = r.cambioManualAt || r.deliveredAt;
+    if(/^3 h en tránsito/.test(porque) && iniT && finT){ const h=(new Date(finT)-new Date(iniT))/3600e3; if(h>=3.5) porque=porque.replace(/^3 h en tránsito/, `${_durTransito(h)} en tránsito`); }
+    if(/en tránsito/.test(porque)) porque += " (pasadas 3 h se da por entregada sola)";
     steps.push({dot:"#a78bfa", title:"⏱️ Cerrada automáticamente", meta:`${verHoraTomaEntrega?fdt(r.cambioManualAt||r.deliveredAt)+" · ":""}${porque}${quienLlevaba&&!porque.includes(quienLlevaba)?` · la llevaba ${quienLlevaba}`:""}`});
     if(r.confirmadaSucursalAt && r.nombreQuienRecibio && r.nombreQuienRecibio!=="— (automática)")
       steps.push({dot:"#34d399", title:"✅ Confirmada por la sucursal", meta:verHoraTomaEntrega?`${fdt(r.confirmadaSucursalAt)} · ${r.nombreQuienRecibio}`:`Confirmada por ${r.nombreQuienRecibio}`});
@@ -17721,7 +17729,7 @@ function renderDetalle(){
   ${fotoRetiroDe(r)?`<div class="field"><label>🧾 Factura / remito del retiro</label>${/\.pdf($|\?)/i.test(fotoRetiroDe(r))
       ?`<a href="${escH(fotoRetiroDe(r))}" target="_blank" rel="noopener">📄 Ver el remito (PDF)</a>`
       :`<img class="rt-det" src="${escH(fotoRetiroDe(r))}" alt="Remito" onclick="verImagenAmpliada('${escH(fotoRetiroDe(r))}')"/>`}</div>`:""}
-  ${r.comentario&&!esLogistica?`<div class="alert-info" style="margin-top:8px"><strong>💬 Logística:</strong> ${escH(r.comentario.replace(/\n?🧾 Factura\/remito del retiro: \S+/,"").trim()||"")}</div>`:""}
+  ${comentarioLogistica(r)&&!esLogistica?`<div class="alert-info" style="margin-top:8px"><strong>💬 Logística:</strong> ${escH(comentarioLogistica(r))}</div>`:""}
   ${divider("TRAZABILIDAD")}
   ${steps.map((s,i)=>`
     <div class="trace-step">
@@ -21620,6 +21628,15 @@ async function sincronizarSolicitudes(){
   return _syncSolProm;
 }
 setInterval(()=>{ if(!document.hidden) sincronizarSolicitudes(); }, 60000);
+// Nada queda en tránsito más de 3 h: se revisa cada 10 min con la app de Logística abierta (antes solo al abrir
+// «Armar», y si nadie entraba se cerraba recién al otro día, con la hora de ese momento)
+let _ultRevisionTransito=0;
+setInterval(()=>{
+  if(document.hidden || S.view!=="app" || !["logistica","admin"].includes(S.user?.rol)) return;
+  if(Date.now()-_ultRevisionTransito < 10*60e3) return;
+  _ultRevisionTransito=Date.now();
+  entregarEnTransitoVencidas().catch(()=>{});
+}, 60000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) sincronizarSolicitudes(); });
 function _reconectarTiempoReal(){
   if(_rtReintento) return;
