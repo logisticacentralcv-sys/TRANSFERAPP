@@ -167,6 +167,47 @@ tr:hover td{background:var(--s2)}
 .trace-body{flex:1}
 .trace-title{font-size:14px;font-weight:600;margin-bottom:3px}
 .trace-meta{font-size:13px;color:var(--muted)}
+/* Cartel de seguimiento: los pasos en una línea que se va completando */
+.tz-card{background:var(--s2);border:1px solid var(--border);border-left:4px solid var(--tzc,var(--blue));border-radius:12px;padding:14px 16px 12px;margin:2px 0 8px}
+.tz-tit{display:flex;gap:10px;align-items:flex-start;font-size:15.5px;font-weight:700;line-height:1.3}
+.tz-ico{font-size:19px;line-height:1.1}
+.tz-sub{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.45}
+.tz-nota{font-size:12.5px;color:var(--amber);background:#f5a62314;border-radius:8px;padding:6px 10px;margin-top:8px}
+.tz-pasos{display:flex;margin:16px -8px 0;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin}
+.tz-p{flex:1 1 0;min-width:78px;position:relative;text-align:center;padding:0 4px}
+.tz-seg{position:absolute;top:14px;height:3px;left:0;right:50%;background:var(--border2);border-radius:2px}
+.tz-seg.r{left:50%;right:0}
+.tz-seg.hecho{background:var(--green)}
+.tz-seg.auto{background:#a78bfa}
+.tz-seg.mal{background:var(--red)}
+.tz-seg.aviso{background:#c98a1f}
+.tz-seg.pend,.tz-seg.salto{background:none;height:0;border-top:3px dotted var(--border2)}
+.tz-seg.andando{background:repeating-linear-gradient(90deg,var(--amber) 0 7px,transparent 7px 12px);background-size:12px 3px;animation:tzAnda .9s linear infinite}
+@keyframes tzAnda{from{background-position:0 0}to{background-position:12px 0}}
+.tz-dot{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:var(--s1);border:2px solid var(--border2);color:var(--faint)}
+.tz-p.hecho .tz-dot{background:var(--green);border-color:var(--green);color:#062414}
+.tz-p.auto .tz-dot{background:#a78bfa;border-color:#a78bfa;color:#1b1433}
+.tz-p.mal .tz-dot{background:var(--red);border-color:var(--red);color:#fff}
+.tz-p.aviso .tz-dot{background:#c98a1f;border-color:#c98a1f;font-size:12px}
+.tz-p.actual .tz-dot{border-color:var(--amber);background:#f5a62324;box-shadow:0 0 0 4px #f5a62320;animation:tzPulso 1.6s ease-in-out infinite}
+.tz-p.pend .tz-dot{opacity:.5;filter:grayscale(1)}
+.tz-p.salto .tz-dot{opacity:.4;border-style:dashed;filter:grayscale(1)}
+@keyframes tzPulso{50%{box-shadow:0 0 0 7px #f5a62308}}
+.tz-camion{position:absolute;top:2px;left:-6px;font-size:17px;z-index:2;transform:scaleX(-1);animation:tzBota .8s ease-in-out infinite}
+@keyframes tzBota{50%{margin-top:-2px}}
+.tz-lbl{font-size:12px;font-weight:700;margin-top:6px;line-height:1.25}
+.tz-p.hecho .tz-lbl{color:var(--text)}
+.tz-p.actual .tz-lbl{color:var(--amber)}
+.tz-p.auto .tz-lbl{color:#c4b5fd}
+.tz-p.mal .tz-lbl{color:var(--red)}
+.tz-p.pend .tz-lbl,.tz-p.salto .tz-lbl{color:var(--faint);font-weight:600}
+.tz-t{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono);white-space:nowrap}
+.tz-q{font-size:11px;color:var(--faint);margin-top:1px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.tz-mas{background:none;border:0;color:var(--blue);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 0;margin:0 0 10px}
+.tz-det{border-left:2px solid var(--border);padding-left:12px;margin-bottom:6px}
+@media (max-width:520px){ .tz-card{padding:12px 12px 10px} .tz-pasos{margin:14px -6px 0} .tz-p{min-width:58px;padding:0 2px} .tz-dot{width:26px;height:26px;font-size:12px} .tz-seg{top:12px} .tz-camion{font-size:15px;top:1px;left:-7px}
+  .tz-lbl{font-size:11px;letter-spacing:-.01em} .tz-t,.tz-q{font-size:10px} .tz-tit{font-size:14.5px} .tz-sub{font-size:12.5px} }
+@media (prefers-reduced-motion: reduce){ .tz-seg.andando,.tz-p.actual .tz-dot,.tz-camion{animation:none} }
 
 /* DELIVERY CARDS */
 .del-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
@@ -1859,7 +1900,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261219-0833";
+const APP_VERSION = "20261219-0852";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -7027,6 +7068,17 @@ function aplicarRenderDOMInterno(){
   if(document.getElementById("mv-mapa")) setTimeout(actualizarMapaVivo,0);
   ajustarAnchoGraficos();
   rellenarDniIdentificado();
+  centrarPasoActualTz();
+}
+// En el celular, si los pasos no entran, se corre la línea para que se vea el paso en el que está (una vez por solicitud)
+function centrarPasoActualTz(){
+  document.querySelectorAll(".tz-pasos").forEach(el=>{
+    if(el._tzId===el.dataset.sid) return;
+    el._tzId=el.dataset.sid;
+    if(el.scrollWidth<=el.clientWidth+2){ el.scrollLeft=0; return; }
+    const p=el.querySelector(".tz-p.actual")||el.querySelector(".tz-p:last-child");
+    if(p) el.scrollLeft=Math.max(0,p.offsetLeft+p.offsetWidth/2-el.clientWidth/2);
+  });
 }
 
 function render(){
@@ -17416,6 +17468,143 @@ function historialRecorridosHtml(r){
     ${h.falta&&_esStaff()?`<div class="ar-sub">Para ver el historial completo falta correr historial_01_transferencias.sql.</div>`:""}
   </div>`;
 }
+// ══════════════════════════════════════════════════════════
+//  CARTEL DE SEGUIMIENTO — arriba de la trazabilidad: una frase con dónde está y los pasos
+//  en una línea horizontal que se va completando (como el avance de un recorrido).
+//  El detalle paso a paso de siempre queda abajo, plegado.
+// ══════════════════════════════════════════════════════════
+function _fCorta(iso){
+  if(!iso) return "";
+  try{ const d=new Date(iso); if(isNaN(d)) return "";
+    const hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+    const h=new Date(), ay=new Date(h); ay.setDate(h.getDate()-1);
+    if(d.toDateString()===h.toDateString()) return "hoy "+hm;
+    if(d.toDateString()===ay.toDateString()) return "ayer "+hm;
+    return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+" "+hm;
+  }catch(e){ return ""; }
+}
+function _horasEntre(a,b){ if(!a||!b) return null; const h=(new Date(b)-new Date(a))/3600e3; return isFinite(h)&&h>0?h:null; }
+// Lo último que se anotó que no es una nota del sistema (el motivo de «no se pudo», etc.)
+function _ultimaNotaPropia(r){ const ls=String(r.comentario||"").split("\n").map(l=>l.trim()).filter(l=>l && !_NOTA_SISTEMA.test(l)); return ls[ls.length-1]||""; }
+function _lugarDestinoTxt(r){
+  if(_esLugarFabrica(r.destino)) return normNotif(r.destino)==="fabrica" ? "Fábrica" : r.destino;
+  if(esDestinoOtraDireccion(r)) return ((textoDirDestino(r)||{}).txt) || r.destino || "la dirección";
+  return r.destino || "destino";
+}
+function etapasSolicitud(r){
+  const est=r.estado||"", rol=S.user?.rol;
+  const esLog=rol==="logistica", verTE=esLog||["admin","tesoreria"].includes(rol), rep=rol==="repartidor";
+  const esDest=!esLog && !!S.user?.area && normNotif(r.destino)===normNotif(S.user.area);
+  const T=(ts,ok)=> (ok && !rep) ? _fCorta(ts) : "";
+  const fab=_pasaPorFab(r), lugarInt=pasaPorDeposito(r)?"Depósito":"Fábrica";
+  const auto=cierreAutoDe(r);
+  const ENTREGADAS=["Entregada","Entregada (sin confirmar)","En el buzón","Cerrada sin reclamos"];
+  const salio=["En tránsito","En fábrica","No entregada",...ENTREGADAS].includes(est);
+  const E=[];
+  E.push({k:"pedida", ico:"📝", lbl:"Pedida", ts:T(r.createdAt,true), quien:r.solicitante||solicitanteLabel(r), st:"hecho"});
+  // Aprobación
+  const aprobada = !!(r.approvedAt||r.dniLogistica) || !["Pendiente","Pendiente Tesorería","En revisión","Rechazada","Cancelada"].includes(est);
+  if(est==="Rechazada"){
+    E.push({k:"apr", ico:"✋", lbl:"Rechazada", ts:T(r.updatedAt,esLog), quien:r.nombreLogistica||"Logística", st:"mal"});
+    return E;
+  }
+  E.push({k:"apr", ico:"👍", lbl:est==="Pendiente Tesorería"?"Aprueba Tesorería":"Aprobada", ts:aprobada?T(r.approvedAt,esLog):"",
+    quien:aprobada?(r.nombreLogistica==="Asignación automática"?"sola, al asignarle recorrido":(r.nombreLogistica||"Logística")):"", st:aprobada?"hecho":null});
+  // Lista para retirar (solo si ese paso existe para esta)
+  const lista = !!(r.listoAt||r.nombreListoPor||r.preparadoAt||r.nombrePreparoPor) || est==="Lista para retirar";
+  if(lista) E.push({k:"lista", ico:"📦", lbl:"Lista", ts:T(r.listoAt||r.preparadoAt,esLog), quien:r.nombreListoPor||r.nombrePreparoPor||"", st:"hecho"});
+  // La levantaron
+  const lev = !!(r.nombreQuienLevanto||r.levantadoAt) || salio;
+  E.push({k:"lev", ico:"🚚", lbl:est==="No levantada"?"No se levantó":"Levantada", ts:T(r.levantadoAt,verTE),
+    quien:est==="No levantada"?_ultimaNotaPropia(r):(r.nombreQuienLevanto||""), st:est==="No levantada"?"mal":(lev?"hecho":null)});
+  if(est==="No levantada") return E;
+  // Pasa por Fábrica / Depósito
+  if(fab){
+    const directo = !r.fabricaAt && ENTREGADAS.includes(est) && est!=="Cerrada sin reclamos";
+    if(directo) E.push({k:"fab", ico:"🏭", lbl:lugarInt, ts:"", quien:"no pasó: fue directo", st:"salto"});
+    else {
+      const enFab = !!r.fabricaAt || est==="En fábrica";
+      const recF = recibioEnFabricaDe(r);
+      E.push({k:"fab", ico:lugarInt==="Depósito"?"🏬":"🏭", lbl:`En ${lugarInt}`, ts:T(r.fabricaAt,verTE),
+        quien:!enFab?"":(llegoAFabricaAuto(r)?"no registraron que la dejaron":(recF?`la recibió ${recF}`:"")), st:enFab?(llegoAFabricaAuto(r)?"auto":"hecho"):null});
+      const sal = !!r.fabricaAt && (!!(r.salidaFabricaAt||r.nombreQuienEntrego) || est==="En tránsito" || ENTREGADAS.includes(est) || est==="No entregada");
+      E.push({k:"sal", ico:"🚚", lbl:`Salió de ${lugarInt}`, ts:T(r.salidaFabricaAt,verTE), quien:sal?(r.nombreQuienEntrego||""):"", st:sal?"hecho":null});
+    }
+  }
+  // Final
+  const dest=_lugarDestinoTxt(r);
+  const rec = r.nombreQuienRecibio && !["Fábrica","— (automática)"].includes(r.nombreQuienRecibio) ? r.nombreQuienRecibio : "";
+  const tEnt = T(r.confirmadaSucursalAt||r.deliveredAt, verTE||esDest);
+  if(est==="Entregada" && auto)            E.push({k:"fin", ico:"⏱️", lbl:"Cerrada sola", ts:T(r.cambioManualAt||r.deliveredAt,verTE), quien:"nadie registró la entrega", st:"auto"});
+  else if(est==="Entregada")               E.push({k:"fin", ico:"✅", lbl:"Entregada", ts:tEnt, quien:rec?`recibió ${rec}`:"", st:"hecho"});
+  else if(est==="Entregada (sin confirmar)") E.push({k:"fin", ico:"🔒", lbl:"Dejada", ts:T(r.deliveredAt,verTE||esDest), quien:"falta que confirmen", st:"aviso"});
+  else if(est==="En el buzón")             E.push({k:"fin", ico:"📫", lbl:"En el buzón", ts:T(r.deliveredAt,verTE||esDest), quien:auto?"se dio por dejado solo":"", st:auto?"auto":"hecho"});
+  else if(est==="No entregada")            E.push({k:"fin", ico:"⚠️", lbl:"No se entregó", ts:T(r.updatedAt,verTE), quien:_ultimaNotaPropia(r), st:"mal"});
+  else if(est==="Cancelada")               E.push({k:"fin", ico:"🚫", lbl:"Cancelada", ts:T(r.cambioManualAt||r.updatedAt,verTE), quien:r.cambioManualEstado==="Cancelada"&&r.cambioManualPor?`la cerró ${r.cambioManualPor}`:"la canceló quien la pidió", st:"mal"});
+  else if(est==="Cerrada sin reclamos")    E.push({k:"fin", ico:"🗂️", lbl:"Cerrada sin reclamos", ts:T(r.cambioManualAt||r.updatedAt,verTE), quien:"no se sabe si se hizo", st:"auto"});
+  else                                     E.push({k:"fin", ico:"🏁", lbl:"Entregada", ts:"", quien:"", st:null});
+  // Cancelada / cerrada antes de terminar: no quedan pasos «por hacer» colgados en el medio
+  if(["Cancelada","Cerrada sin reclamos"].includes(est)){ const fin=E.pop(); while(E.length>1 && !E[E.length-1].st) E.pop(); E.push(fin); }
+  // El paso que viene (si sigue en curso): el que está esperando; si va en camino, con el camioncito
+  const enCurso = !["Entregada","Entregada (sin confirmar)","En el buzón","No entregada","Cancelada","Cerrada sin reclamos"].includes(est);
+  if(enCurso){ const i=E.findIndex(e=>!e.st); if(i>=0){ E[i].st="actual"; E[i].mov = est==="En tránsito"; } }
+  E.forEach(e=>{ if(!e.st) e.st="pend"; });
+  return E;
+}
+function titularSolicitud(r){
+  const est=r.estado||"", rol=S.user?.rol, verTE=rol==="logistica"||["admin","tesoreria"].includes(rol);
+  const fab=_pasaPorFab(r), lugarInt=pasaPorDeposito(r)?"Depósito":"Fábrica", dest=_lugarDestinoTxt(r), auto=cierreAutoDe(r);
+  const rec = r.nombreQuienRecibio && !["Fábrica","— (automática)"].includes(r.nombreQuienRecibio) ? r.nombreQuienRecibio : "";
+  const segundoTramo = fab && !!r.fabricaAt;
+  const lleva = segundoTramo ? (r.nombreQuienEntrego||r.nombreQuienLevanto||"") : (r.nombreQuienLevanto||"");
+  const iniT = segundoTramo && r.salidaFabricaAt ? r.salidaFabricaAt : r.levantadoAt;
+  const C={ok:"var(--green)", camino:"var(--amber)", espera:"var(--blue)", auto:"#a78bfa", mal:"var(--red)", aviso:"#c98a1f"};
+  switch(est){
+    case "Pendiente": case "En revisión": return {ico:"⏳", txt:"Esperando que Logística la apruebe", sub:"", c:C.espera};
+    case "Pendiente Tesorería": return {ico:"⏳", txt:"Esperando que Tesorería la apruebe", sub:"", c:C.espera};
+    case "Aprobada": case "Programada": case "Reprogramada":
+      return {ico:"📋", txt:r.recorrido&&recorridoVisible(r)?`Aprobada · sale en el recorrido ${r.recorrido}`:"Aprobada · falta que la levanten", sub:`La levantan en ${origenLabel(r)}${fab?` y pasa por ${lugarInt}`:""} para llevarla a ${dest}.`, c:C.espera};
+    case "Lista para retirar": return {ico:"📦", txt:`Lista para retirar en ${origenLabel(r)}`, sub:r.nombreListoPor?`La dejó lista ${r.nombreListoPor}${r.aclaracionListo?` · «${r.aclaracionListo}»`:""}`:"", c:C.espera};
+    case "En tránsito": {
+      const h=_horasEntre(iniT, new Date().toISOString());
+      return {ico:"🚚", txt:`En camino a ${fab&&!r.fabricaAt?lugarInt:dest}`, sub:`${lleva?`La lleva ${lleva}`:"La llevan"}${verTE&&h?` · salió hace ${_durTransito(h)}`:""}${fab&&!r.fabricaAt?` · después sigue a ${dest}`:""}`, c:C.camino}; }
+    case "En fábrica": return {ico:pasaPorDeposito(r)?"🏬":"🏭", txt:`En ${lugarInt}, esperando salir a ${dest}`, sub:recibioEnFabricaDe(r)?`La recibió ${recibioEnFabricaDe(r)}`:"", c:C.espera};
+    case "Entregada":
+      if(auto){ const h=_horasEntre(iniT, r.cambioManualAt||r.deliveredAt);
+        return {ico:"⏱️", txt:"Se cerró sola: nadie registró la entrega", sub:`Estuvo ${h?_durTransito(h)+" ":""}en tránsito${lleva?` con ${lleva}, que`:" y nadie"} no registró que la dejó en ${dest}. Pasadas 3 h se da por entregada sola.`, c:C.auto}; }
+      { const llevo=(r.nombreQuienEntrego&&!String(r.nombreQuienEntrego).startsWith(FIRMA_AUTO)?r.nombreQuienEntrego:"")||r.nombreQuienLevanto||"";
+        return {ico:"✅", txt:`Entregada en ${dest}`, sub:rec?`La recibió ${rec}${llevo?` · la llevó ${llevo}`:""}`:(llevo?`La llevó ${llevo}`:""), c:C.ok}; }
+    case "Entregada (sin confirmar)": return {ico:"🔒", txt:`Dejada en ${dest} con la sucursal cerrada`, sub:"Falta que la sucursal confirme que la recibió.", c:C.aviso};
+    case "En el buzón": return {ico:"📫", txt:"En el buzón", sub:auto?"Se dio por dejado solo: nadie registró que lo dejó.":"Falta que lo retire Tesorería.", c:auto?C.auto:C.ok};
+    case "No entregada": return {ico:"⚠️", txt:"No se pudo entregar", sub:_ultimaNotaPropia(r), c:C.mal};
+    case "No levantada": return {ico:"⚠️", txt:"No se pudo levantar", sub:_ultimaNotaPropia(r), c:C.mal};
+    case "Rechazada": return {ico:"✋", txt:"Rechazada", sub:comentarioLogistica(r), c:C.mal};
+    case "Cancelada": return {ico:"🚫", txt:"Cancelada", sub:r.cambioManualEstado==="Cancelada"&&r.cambioManualPor?`La cerró ${r.cambioManualPor}: no se va a hacer`:"La canceló quien la pidió", c:C.mal};
+    case "Cerrada sin reclamos": return {ico:"🗂️", txt:"Cerrada sin reclamos", sub:"Pasaron días y nadie reclamó: no se sabe si se hizo.", c:C.auto};
+    default: return {ico:"ℹ️", txt:est||"—", sub:"", c:C.espera};
+  }
+}
+function cartelTrazabilidad(r){
+  const E=etapasSolicitud(r), t=titularSolicitud(r);
+  const notaSR=(String(r.comentario||"").match(/⚠️ ([^\n]*(?:sin el registro completo|sin que el repartidor la registrara)[^\n]*)/)||[])[1];
+  const segDe = e => e.st==="actual" ? (e.mov?"andando":"pend") : e.st;   // cómo se ve el tramo que llega a ese paso
+  const marca = e => e.st==="hecho"?"✓" : e.st==="auto"?"⏱" : e.st==="mal"?"!" : e.st==="aviso"?"🔒" : e.ico;
+  return `<div class="tz-card" id="tz-cartel" style="--tzc:${t.c}">
+    <div class="tz-tit"><span class="tz-ico">${t.ico}</span><span>${escH(t.txt)}</span></div>
+    ${t.sub?`<div class="tz-sub">${escH(t.sub)}</div>`:""}
+    ${notaSR&&["Entregada","Entregada (sin confirmar)"].includes(r.estado)?`<div class="tz-nota">⚠️ ${escH(notaSR)}</div>`:""}
+    <div class="tz-pasos" data-sid="${escH(r.id)}">
+      ${E.map((e,i)=>`<div class="tz-p ${e.st}" data-k="${e.k}" title="${escH([e.lbl,e.ts,e.quien].filter(Boolean).join(" · "))}">
+        ${i>0?`<span class="tz-seg l ${segDe(e)}"></span>`:""}${i<E.length-1?`<span class="tz-seg r ${segDe(E[i+1])}"></span>`:""}
+        ${e.mov?`<span class="tz-camion" aria-hidden="true">🚚</span>`:""}
+        <div class="tz-dot">${marca(e)}</div>
+        <div class="tz-lbl">${escH(e.lbl)}</div>
+        ${e.ts?`<div class="tz-t">${escH(e.ts)}</div>`:""}
+        ${e.quien?`<div class="tz-q">${escH(e.quien)}</div>`:""}
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
 function renderDetalle(){
   const r=S.requests.find(x=>x.id===S.selId);
   if(!r) return "<p>No encontrado</p>";
@@ -17731,7 +17920,9 @@ function renderDetalle(){
       :`<img class="rt-det" src="${escH(fotoRetiroDe(r))}" alt="Remito" onclick="verImagenAmpliada('${escH(fotoRetiroDe(r))}')"/>`}</div>`:""}
   ${comentarioLogistica(r)&&!esLogistica?`<div class="alert-info" style="margin-top:8px"><strong>💬 Logística:</strong> ${escH(comentarioLogistica(r))}</div>`:""}
   ${divider("TRAZABILIDAD")}
-  ${steps.map((s,i)=>`
+  ${cartelTrazabilidad(r)}
+  <button class="tz-mas" id="tz-mas" onclick="S.trazaDet=!S.trazaDet;render()">${S.trazaDet?"▴ Ocultar el detalle":"▾ Ver el detalle paso a paso"}</button>
+  ${S.trazaDet?`<div class="tz-det">${steps.map((s,i)=>`
     <div class="trace-step">
       <div style="display:flex;flex-direction:column;align-items:center">
         <div class="trace-dot" style="background:${s.dot}"></div>
@@ -17741,7 +17932,7 @@ function renderDetalle(){
         <div class="trace-title">${escH(s.title)}</div>
         <div class="trace-meta">${escH(S.user?.rol==="repartidor"?sinFechas(s.meta):s.meta)}</div>
       </div>
-    </div>`).join("")}
+    </div>`).join("")}</div>`:""}
   ${puedeReprogramar?`
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
       <button class="btn btn-warn btn-md btn-full" onclick="closeModal();openReprogramarCopia('${escH(r.id)}')">
