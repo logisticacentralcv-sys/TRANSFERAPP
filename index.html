@@ -1859,7 +1859,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261217-0705";
+const APP_VERSION = "20261219-0737";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -11648,7 +11648,248 @@ function computeParadasDash(datos){
 }
 function segsToMmSs(s){ if(!s||s<=0) return "—"; const m=Math.floor(s/60), ss=Math.floor(s%60); return (m<10?"0":"")+m+":"+(ss<10?"0":"")+ss; }
 
+// ══════════════════════════════════════════════════════════
+//  CARGA DEL DÍA (historial) — lo que calculó la planilla para cada día,
+//  por recorrido (flota_carga_planificada) y por sucursal (flota_carga_sucursal).
+//  La planilla lo guarda con fecha (puente de Apps Script); acá se consulta cualquier día.
+// ══════════════════════════════════════════════════════════
+const ESC_PRINCIPALES_CARGA = ["3_RECORRIDOS","2_RECORRIDOS"];
+function _escCarga(e){ return String(e||"").trim().toUpperCase().replace(/\s+/g,"_"); }
+function _esVerdCarga(e){ return normNotif(e).includes("verduleria"); }
+function _faltaTablaCarga(err){ return !!(err && /flota_carga_sucursal|relation|does not exist|schema cache|not find|PGRST205|42P01/i.test(String(err.message||err.code||err))); }
+function _nCarga(v){ const n=Number(v); return isFinite(n)?n:0; }
+function _fmtN(n,dec){ const x=_nCarga(n); return x.toLocaleString("es-AR",{maximumFractionDigits:dec||0, minimumFractionDigits:0}); }
+function _sumarDias(iso, d){ const x=new Date(iso+"T12:00:00"); x.setDate(x.getDate()+d); return x.toISOString().slice(0,10); }
+function _fechaCargaTxt(iso){ try{ const t=new Date(iso+"T12:00:00").toLocaleDateString("es-AR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"}); return t.charAt(0).toUpperCase()+t.slice(1); }catch(e){ return iso; } }
+
+async function _leerCargaRango(desde, hasta){
+  const q = (t)=>{ let x=sb.from(t).select("*"); return desde===hasta ? x.eq("fecha",desde) : x.gte("fecha",desde).lte("fecha",hasta); };
+  const [r1, r2] = await Promise.all([ q("flota_carga_planificada"), q("flota_carga_sucursal") ]);
+  const out = {rec:[], suc:[], err:null, faltaTabla:false};
+  if(r1.error) out.err = r1.error.message||String(r1.error); else out.rec = r1.data||[];
+  if(r2.error){ out.faltaTabla = _faltaTablaCarga(r2.error); if(!out.faltaTabla) out.err = out.err || (r2.error.message||String(r2.error)); }
+  else out.suc = r2.data||[];
+  return out;
+}
+async function cargarCargaDia(fecha, silencioso){
+  const f = fecha || (S.cargaDia&&S.cargaDia.fecha) || hoyLocalISO();
+  S.cargaDia = {...(S.cargaDia||{}), fecha:f, loading:!silencioso};
+  if(!silencioso) render();
+  let d;
+  try{ d = await _leerCargaRango(f, f); }catch(e){ d = {rec:[], suc:[], err:e.message||String(e), faltaTabla:false}; }
+  if(!S.cargaDia || S.cargaDia.fecha!==f) return;   // cambió de día mientras cargaba
+  S.cargaDia = {...S.cargaDia, ...d, fecha:f, loading:false};
+  render();
+}
+function abrirCargaDia(){ S.flotaVista="carga"; cargarCargaDia(S.cargaDia&&S.cargaDia.fecha || hoyLocalISO()); }
+function irDiaCarga(f){ if(!f) return; const hoy=hoyLocalISO(); if(f>hoy) f=hoy; cargarCargaDia(f); }
+
+// 3 o 2 recorridos: la planilla calcula los dos; se muestra el que se usó ese día
+function escPrincipalCarga(fecha, rec, suc){
+  const elegido = S.cargaDiaEsc && S.cargaDiaEsc[fecha]; if(elegido) return elegido;
+  const hay = e => rec.some(r=>_escCarga(r.escenario)===e) || suc.some(r=>_escCarga(r.escenario)===e);
+  const h3=hay("3_RECORRIDOS"), h2=hay("2_RECORRIDOS");
+  if(h3 && !h2) return "3_RECORRIDOS";
+  if(h2 && !h3) return "2_RECORRIDOS";
+  const arm = new Set((S.armados||[]).filter(a=>String(a.fecha||a.createdAt||"").slice(0,10)===fecha).map(a=>normNotif(a.recorrido)).filter(Boolean));
+  if(arm.size){
+    const puntaje = e => { const rs=[...new Set(rec.filter(r=>_escCarga(r.escenario)===e).map(r=>normNotif(r.recorrido)))]; const m=rs.filter(x=>arm.has(x)).length; return m*2-(rs.length-m); };
+    if(puntaje("2_RECORRIDOS") > puntaje("3_RECORRIDOS")) return "2_RECORRIDOS";
+  }
+  return "3_RECORRIDOS";
+}
+// Filas del día, ya filtradas por el escenario que se usó (los especiales van siempre)
+function filasCargaDia(fecha, recAll, sucAll){
+  const principal = escPrincipalCarga(fecha, recAll, sucAll);
+  const entra = e => { const x=_escCarga(e); return !ESC_PRINCIPALES_CARGA.includes(x) || x===principal; };
+  const recF = recAll.filter(r=>entra(r.escenario));
+  const verd = recF.filter(r=>_esVerdCarga(r.escenario));
+  const suc = sucAll.filter(r=>entra(r.escenario)).map(r=>({
+    recorrido: r.recorrido||"", sucursal: r.sucursal||"", escenario: r.escenario||"",
+    bultos: _nCarga(r.bultos), kg: r.kg==null||r.kg===""?null:_nCarga(r.kg),
+    cajones: _nCarga(r.cajones), docenas: _nCarga(r.docenas), media: _nCarga(r.media_docena),
+    seg: _nCarga(r.tiempo_est_seg) }));
+  // Verdulería viene por sucursal dentro de la carga por recorrido (una fila por sucursal)
+  verd.forEach(r=>{ if(!normNotif(r.recorrido) || _esVerdCarga(r.recorrido)) return;
+    if(suc.some(s=>_esVerdCarga(s.recorrido) && normNotif(s.sucursal)===normNotif(r.recorrido))) return;
+    suc.push({recorrido:"VERDULERÍA", sucursal:r.recorrido, escenario:r.escenario, bultos:_nCarga(r.bultos), kg:_nCarga(r.plan_kg), cajones:0, docenas:0, media:0, seg:0}); });
+  const porRec = recF.filter(r=>!_esVerdCarga(r.escenario)).map(r=>({
+    recorrido: r.recorrido||"", escenario: r.escenario||"", camion: r.camion_id||"", repartidor: r.nombre_repartidor||"",
+    bultos:_nCarga(r.bultos), kg:_nCarga(r.plan_kg), pallets:_nCarga(r.pallets),
+    cajones:_nCarga(r.cajones), docenas:_nCarga(r.docenas), media:_nCarga(r.media_docena) }));
+  if(verd.length) porRec.push({ recorrido:"VERDULERÍA", escenario:"VERDULERIA", camion:(verd.find(r=>r.camion_id)||{}).camion_id||"", repartidor:"",
+    bultos:verd.reduce((a,r)=>a+_nCarga(r.bultos),0), kg:verd.reduce((a,r)=>a+_nCarga(r.plan_kg),0), pallets:verd.reduce((a,r)=>a+_nCarga(r.pallets),0),
+    cajones:0, docenas:0, media:0, verd:true });
+  porRec.forEach(r=>{ const k=normNotif(r.recorrido); r.sucursales = suc.filter(s=>normNotif(s.recorrido)===k || (r.verd && _esVerdCarga(s.recorrido))).length; });
+  const ord=(a,b)=>String(a).localeCompare(String(b),"es");
+  porRec.sort((a,b)=>(a.verd?1:0)-(b.verd?1:0) || ord(a.recorrido,b.recorrido));
+  suc.sort((a,b)=>ord(a.recorrido,b.recorrido) || ord(a.sucursal,b.sucursal));
+  const ambos = ESC_PRINCIPALES_CARGA.every(e=>recAll.some(r=>_escCarga(r.escenario)===e) || sucAll.some(r=>_escCarga(r.escenario)===e));
+  return {principal, ambos, porRec, suc};
+}
+function _huevosTxt(o){ const p=[]; if(o.cajones) p.push(_fmtN(o.cajones)+" cajones"); if(o.docenas) p.push(_fmtN(o.docenas)+" cajas docena"); if(o.media) p.push(_fmtN(o.media)+" ½ doc."); return p.join(" · "); }
+function _ultimaActCarga(filas){ const t=filas.map(r=>r.updated_at).filter(Boolean).sort().pop(); if(!t) return ""; try{ return new Date(t).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"}); }catch(e){ return ""; } }
+
+function renderCargaDia(){
+  const cd = S.cargaDia || {fecha:hoyLocalISO(), loading:true};
+  const hoy = hoyLocalISO(), f = cd.fecha;
+  const agrupar = S.cargaDiaAgrupar || "recorrido";
+  const cab = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="S.flotaVista='';if(!S.flotaDash)cargarDashboardFlota();render()">← En vivo</button>
+        <button class="btn btn-ghost btn-sm" id="cd-ant" onclick="irDiaCarga('${_sumarDias(f,-1)}')" title="Día anterior">◀</button>
+        <input class="inp" id="cd-fecha" type="date" max="${hoy}" value="${escH(f)}" style="width:auto;padding:6px 10px;font-size:13px" onchange="irDiaCarga(this.value)"/>
+        <button class="btn btn-ghost btn-sm" id="cd-sig" onclick="irDiaCarga('${_sumarDias(f,1)}')" ${f>=hoy?"disabled":""} title="Día siguiente">▶</button>
+        ${f!==hoy?`<button class="btn btn-ghost btn-sm" onclick="irDiaCarga('${hoy}')">Hoy</button>`:""}
+      </div>
+      <button class="btn btn-success btn-sm" id="cd-excel" onclick="abrirCargaDiaXlsx()">⬇ Excel</button>
+    </div>`;
+  if(cd.loading) return cab+`<div style="text-align:center;padding:50px;color:var(--muted)"><span class="spinner"></span> Buscando la carga del ${escH(_fechaCargaTxt(f))}...</div>`;
+  if(cd.err) return cab+`<div class="card"><p style="color:var(--red);font-size:13px">⚠️ No se pudo leer la carga: ${escH(cd.err)}</p><button class="btn btn-ghost btn-sm" onclick="cargarCargaDia('${f}')">Reintentar</button></div>`;
+  const rec = cd.rec||[], sucAll = cd.suc||[];
+  const x = filasCargaDia(f, rec, sucAll);
+  const avisoTabla = cd.faltaTabla ? `<div class="card" id="cd-falta-sql" style="border-color:var(--amber);margin-bottom:14px;font-size:13px;color:var(--amber)">⚠️ Falta correr <strong>flota_08_carga_del_dia.sql</strong> en Supabase: hasta entonces se ve solo la carga por recorrido y la de cada sucursal no se guarda.</div>` : "";
+  if(!rec.length && !sucAll.length){
+    return cab+avisoTabla+`<div class="card" id="cd-vacio" style="text-align:center;padding:30px">
+      <div style="font-size:28px">📭</div>
+      <div style="font-weight:700;margin:6px 0">No hay carga guardada del ${escH(_fechaCargaTxt(f))}</div>
+      <div style="font-size:12px;color:var(--muted)">${f===hoy?"La planilla todavía no sincronizó la carga de hoy.":"Ese día la planilla no sincronizó nada."}</div>
+    </div>`;
+  }
+  const hora = _ultimaActCarga([...rec, ...sucAll]);
+  const totB = x.porRec.reduce((a,r)=>a+r.bultos,0), totKg = x.porRec.reduce((a,r)=>a+r.kg,0), totPal = x.porRec.reduce((a,r)=>a+r.pallets,0);
+  const nSuc = new Set(x.suc.map(s=>normNotif(s.sucursal))).size;
+  const hayKgSuc = x.suc.some(s=>s.kg!=null && s.kg>0), hayHuevosSuc = x.suc.some(s=>s.cajones||s.docenas||s.media), haySeg = x.suc.some(s=>s.seg>0);
+  const kpi = (v,l,id) => `<div class="stat-card" ${id?`id="${id}"`:""} style="padding:12px 14px"><div style="font-size:20px;font-weight:800;color:#fff">${v}</div><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">${l}</div></div>`;
+  const th = s => `<th>${s}</th>`;
+  const tablaRec = `
+    <div class="table-wrap"><table id="cd-tabla-rec">
+      <thead><tr>${th("Recorrido")}${th("Camión")}${th("Bultos")}${th("Kg")}${th("Pallets")}${th("Sucursales")}</tr></thead>
+      <tbody>${x.porRec.map(r=>{ const hv=_huevosTxt(r);
+        return `<tr>
+          <td><strong style="color:#fff">${r.verd?"🥦 ":""}${escH(r.recorrido)}</strong>${ESC_PRINCIPALES_CARGA.includes(_escCarga(r.escenario))||r.verd||normNotif(r.escenario)===normNotif(r.recorrido)?"":` <span style="font-size:11px;color:var(--faint)">${escH(String(r.escenario).replace(/_/g," ").toLowerCase())}</span>`}${r.repartidor?`<div style="font-size:11px;color:var(--faint)">${escH(r.repartidor)}</div>`:""}</td>
+          <td>${r.camion?escH(r.camion):"—"}</td>
+          <td><strong style="color:#fff">${_fmtN(r.bultos)}</strong>${hv?`<div style="font-size:11px;color:var(--faint)">${escH(hv)}</div>`:""}</td>
+          <td>${r.kg?_fmtN(r.kg)+"\u00a0kg":"—"}</td>
+          <td>${r.pallets?_fmtN(r.pallets,1):"—"}</td>
+          <td>${r.sucursales||"—"}</td>
+        </tr>`; }).join("")}</tbody>
+      <tfoot><tr><td><strong>Total</strong></td><td></td><td><strong>${_fmtN(totB)}</strong></td><td><strong>${totKg?_fmtN(totKg)+"\u00a0kg":"—"}</strong></td><td><strong>${totPal?_fmtN(totPal,1):"—"}</strong></td><td><strong>${nSuc||"—"}</strong></td></tr></tfoot>
+    </table></div>`;
+  const colsSuc = (agr) => `${agr==="sucursal"?th("Sucursal")+th("Recorridos"):th("Sucursal")}${th("Bultos")}${hayKgSuc?th("Kg"):""}${hayHuevosSuc?th("Huevos"):""}${haySeg&&agr!=="sucursal"?th("Descarga est."):""}`;
+  let cuerpoSuc = "";
+  if(agrupar==="sucursal"){
+    const m = {};
+    x.suc.forEach(s=>{ const k=normNotif(s.sucursal); const o=(m[k]=m[k]||{sucursal:s.sucursal, bultos:0, kg:0, cajones:0, docenas:0, media:0, recs:[]});
+      o.bultos+=s.bultos; o.kg+=s.kg||0; o.cajones+=s.cajones; o.docenas+=s.docenas; o.media+=s.media; o.recs.push(s); });
+    cuerpoSuc = Object.values(m).sort((a,b)=>String(a.sucursal).localeCompare(String(b.sucursal),"es")).map(o=>`<tr>
+      <td><strong style="color:#fff">${escH(o.sucursal)}</strong></td>
+      <td style="font-size:12px;color:var(--muted)">${o.recs.map(s=>`${escH(s.recorrido)} <strong style="color:var(--text)">${_fmtN(s.bultos)}</strong>`).join(" · ")}</td>
+      <td><strong style="color:#fff">${_fmtN(o.bultos)}</strong></td>
+      ${hayKgSuc?`<td>${o.kg?_fmtN(o.kg)+"\u00a0kg":"—"}</td>`:""}
+      ${hayHuevosSuc?`<td style="font-size:12px">${escH(_huevosTxt(o))||"—"}</td>`:""}
+    </tr>`).join("");
+  } else {
+    const grupos = {};
+    x.suc.forEach(s=>{ const k=normNotif(s.recorrido)||"-"; (grupos[k]=grupos[k]||{rec:s.recorrido, filas:[]}).filas.push(s); });
+    const nCols = 2+(hayKgSuc?1:0)+(hayHuevosSuc?1:0)+(haySeg?1:0);
+    cuerpoSuc = Object.values(grupos).map(g=>{
+      const sb_ = g.filas.reduce((a,s)=>a+s.bultos,0);
+      return `<tr class="cd-grupo"><td colspan="${nCols}" style="background:var(--s2);font-weight:700;color:var(--amber);font-size:12px;letter-spacing:.04em">${_esVerdCarga(g.rec)?"🥦 ":"🗺️ "}${escH(g.rec||"Sin recorrido")} · ${_fmtN(sb_)} bultos · ${g.filas.length} sucursal${g.filas.length!==1?"es":""}</td></tr>`+
+        g.filas.map(s=>`<tr>
+          <td>${escH(s.sucursal)}</td>
+          <td><strong style="color:#fff">${_fmtN(s.bultos)}</strong></td>
+          ${hayKgSuc?`<td>${s.kg?_fmtN(s.kg)+"\u00a0kg":"—"}</td>`:""}
+          ${hayHuevosSuc?`<td style="font-size:12px">${escH(_huevosTxt(s))||"—"}</td>`:""}
+          ${haySeg?`<td class="mono">${segsToMmSs(s.seg)}</td>`:""}
+        </tr>`).join("");
+    }).join("");
+  }
+  const totSucB = x.suc.reduce((a,s)=>a+s.bultos,0);
+  const tablaSuc = !x.suc.length
+    ? `<p id="cd-sin-suc" style="color:var(--muted);font-size:13px;text-align:center;padding:16px">${cd.faltaTabla?"La carga por sucursal se va a ver cuando se corra el SQL y la planilla vuelva a sincronizar.":"Ese día la planilla no guardó la carga por sucursal (se guarda desde que se actualizó el puente de Apps Script)."}</p>`
+    : `<div class="table-wrap"><table id="cd-tabla-suc">
+        <thead><tr>${colsSuc(agrupar)}</tr></thead>
+        <tbody>${cuerpoSuc}</tbody>
+        <tfoot><tr><td><strong>Total</strong></td>${agrupar==="sucursal"?"<td></td>":""}<td><strong>${_fmtN(totSucB)}</strong></td>${hayKgSuc?"<td></td>":""}${hayHuevosSuc?"<td></td>":""}${haySeg&&agrupar!=="sucursal"?"<td></td>":""}</tr></tfoot>
+      </table></div>`;
+  return cab+avisoTabla+`
+    <div style="font-size:13px;color:var(--muted);margin-bottom:12px" id="cd-info">📅 <strong style="color:var(--text)">${escH(_fechaCargaTxt(f))}</strong>${hora?` · guardada por la planilla a las ${hora}`:""}</div>
+    ${x.ambos?`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><span style="font-size:12px;color:var(--muted)">La planilla calculó las dos opciones:</span>
+      ${ESC_PRINCIPALES_CARGA.map(e=>`<button class="btn ${x.principal===e?"btn-primary":"btn-ghost"} btn-sm" id="cd-esc-${e.charAt(0)}" onclick="S.cargaDiaEsc={...(S.cargaDiaEsc||{}),'${f}':'${e}'};render()">${e.charAt(0)} recorridos</button>`).join("")}</div>`:""}
+    <div class="stats-grid" style="margin-bottom:16px">
+      ${kpi(_fmtN(totB),"Bultos","cd-tot-bultos")}
+      ${kpi(totKg?_fmtN(totKg)+"\u00a0kg":"—","Kg planificados")}
+      ${kpi(x.porRec.length,"Recorridos")}
+      ${kpi(nSuc||"—","Sucursales")}
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--amber);text-transform:uppercase;margin-bottom:10px">🗺️ Por recorrido</div>
+      ${x.porRec.length?tablaRec:`<p style="color:var(--muted);font-size:13px">Sin carga por recorrido ese día.</p>`}
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--amber);text-transform:uppercase">🏪 Por sucursal</div>
+        ${x.suc.length?`<div style="display:flex;gap:6px"><span style="font-size:12px;color:var(--muted);align-self:center">Agrupar por</span>
+          <button class="btn ${agrupar==="recorrido"?"btn-primary":"btn-ghost"} btn-sm" id="cd-agr-rec" onclick="S.cargaDiaAgrupar='recorrido';render()">Recorrido</button>
+          <button class="btn ${agrupar==="sucursal"?"btn-primary":"btn-ghost"} btn-sm" id="cd-agr-suc" onclick="S.cargaDiaAgrupar='sucursal';render()">Sucursal</button></div>`:""}
+      </div>
+      ${tablaSuc}
+    </div>`;
+}
+
+// ── Excel de la carga (un día o un rango) ──
+function abrirCargaDiaXlsx(){
+  const f = (S.cargaDia&&S.cargaDia.fecha) || hoyLocalISO();
+  S.cargaXlsx = {desde:f, hasta:f, loading:false, err:""};
+  S.modal="cargaDiaXlsx"; render();
+}
+function renderCargaDiaXlsxModal(){
+  const o = S.cargaXlsx||{}, hoy=hoyLocalISO();
+  return `
+  <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Se descarga un Excel con la carga que guardó la planilla: una hoja por recorrido y otra por sucursal, una fila por día.</p>
+  <div class="tes-2col">
+    <div class="field"><label>Desde</label><input class="inp" id="cx-desde" type="date" max="${hoy}" value="${escH(o.desde||"")}" onchange="S.cargaXlsx.desde=this.value;render()"/></div>
+    <div class="field"><label>Hasta</label><input class="inp" id="cx-hasta" type="date" max="${hoy}" value="${escH(o.hasta||"")}" onchange="S.cargaXlsx.hasta=this.value;render()"/></div>
+  </div>
+  ${o.err?`<p style="color:var(--red);font-size:12px;margin-top:6px">${escH(o.err)}</p>`:""}
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+    <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
+    <button class="btn btn-success btn-md" id="cx-bajar" onclick="descargarCargaDiaXlsx()" ${o.loading?"disabled":""}>${o.loading?'<span class="spinner"></span> Armando...':"⬇ Descargar Excel"}</button>
+  </div>`;
+}
+async function descargarCargaDiaXlsx(){
+  const o = S.cargaXlsx; if(!o) return;
+  let desde=o.desde, hasta=o.hasta;
+  if(!desde || !hasta){ o.err="Elegí las dos fechas."; render(); return; }
+  if(desde>hasta){ const t=desde; desde=hasta; hasta=t; }
+  if((new Date(hasta)-new Date(desde))/864e5 > 366){ o.err="Elegí hasta un año."; render(); return; }
+  o.loading=true; o.err=""; render();
+  let d;
+  try{ d = await _leerCargaRango(desde, hasta); }catch(e){ d={err:e.message||String(e), rec:[], suc:[]}; }
+  o.loading=false;
+  if(d.err){ o.err="No se pudo leer: "+d.err; render(); return; }
+  const fechas = [...new Set([...d.rec.map(r=>r.fecha), ...d.suc.map(r=>r.fecha)].map(x=>String(x).slice(0,10)))].sort();
+  if(!fechas.length){ o.err="No hay carga guardada entre esas fechas."; render(); return; }
+  const H=t=>({v:t,s:1}), fTxt=iso=>iso.split("-").reverse().join("/");
+  const hojaRec=[["Fecha","Recorrido","Tipo","Camión","Repartidor","Bultos","Kg","Pallets","Cajones","Cajas docena","½ docena","Sucursales"].map(H)];
+  const hojaSuc=[["Fecha","Recorrido","Sucursal","Bultos","Kg","Cajones","Cajas docena","½ docena","Descarga est. (min)"].map(H)];
+  fechas.forEach(fe=>{
+    const x = filasCargaDia(fe, d.rec.filter(r=>String(r.fecha).slice(0,10)===fe), d.suc.filter(r=>String(r.fecha).slice(0,10)===fe));
+    x.porRec.forEach(r=>hojaRec.push([fTxt(fe), r.recorrido, String(r.escenario||"").replace(/_/g," "), r.camion, r.repartidor, r.bultos, r.kg||"", r.pallets||"", r.cajones||"", r.docenas||"", r.media||"", r.sucursales||""]));
+    x.suc.forEach(s=>hojaSuc.push([fTxt(fe), s.recorrido, s.sucursal, s.bultos, s.kg||"", s.cajones||"", s.docenas||"", s.media||"", s.seg?Math.round(s.seg/6)/10:""]));
+  });
+  descargarBlob(crearXlsx([
+    {nombre:"Por recorrido", filas:hojaRec, anchos:[12,18,16,12,20,10,10,10,10,12,10,11]},
+    {nombre:"Por sucursal", filas:hojaSuc, anchos:[12,18,24,10,10,10,12,10,16]},
+  ]), desde===hasta?`carga_${desde}.xlsx`:`carga_${desde}_a_${hasta}.xlsx`);
+  toast(`⬇ Carga de ${fechas.length} día${fechas.length!==1?"s":""} descargada`);
+  closeModal();
+}
+
 function renderDashboardFlota(){
+  if(S.flotaVista==="carga") return renderCargaDia();
   if(S.flotaDashLoading || !S.flotaDash){
     return `<div style="text-align:center;padding:60px;color:var(--muted)"><span class="spinner"></span> Cargando dashboard de Flota...</div>`;
   }
@@ -11696,7 +11937,10 @@ function renderDashboardFlota(){
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${escenarios.map(([v,l])=>`<button class="btn ${esc===v?"btn-primary":"btn-ghost"} btn-sm" onclick="S.escFlotaDash='${v}';render()">${l}</button>`).join("")}
       </div>
-      <span style="font-size:12px;color:var(--faint)">🟢 En vivo · última actualización ${datos.ts.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}</span>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span style="font-size:12px;color:var(--faint)">🟢 En vivo · última actualización ${datos.ts.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})}</span>
+        <button class="btn btn-ghost btn-sm" id="btn-carga-dia" onclick="abrirCargaDia()">📅 Carga por día</button>
+      </div>
     </div>
 
     ${secTitle("Resumen del día")}
@@ -16803,6 +17047,7 @@ function renderModals(){
 
   if(S.modal==="pickeoDni") return wrapModal("m",S.pickeoDni?.titulo||"Confirmar",renderPickeoDniModal(),400);
   if(S.modal==="reporteBolsines") return wrapModal("m","⬇ Reporte de bolsines",renderReporteBolsinModal(),460);
+  if(S.modal==="cargaDiaXlsx") return wrapModal("m","⬇ Excel de la carga",renderCargaDiaXlsxModal(),440);
   if(S.modal==="rpEdit")        return wrapModal("m",S.rpEdit?.nuevo?"➕ Agregar producto":"✏️ Corregir producto",renderRpEditModal(),560);
   if(S.modal==="recordatorioCierre") return wrapModal("m","Recordatorio",renderRecordatorioCierreModal(),420);
   if(S.modal==="noSeHizo")      return wrapModal("m","⚠️ Esta transferencia no se hizo",renderNoSeHizoModal(),480);
@@ -21472,6 +21717,7 @@ function debounceRefrescarFlota(){
   _timerRefrescarFlota = setTimeout(()=>{
     cargarEstadoFlotaHoy(); // widget "Recorridos de hoy"
     if(S.tabLog==="flotaDash") cargarDashboardFlota(); // solo si están mirando esa pestaña
+    if(S.tabLog==="flotaDash" && S.flotaVista==="carga" && S.cargaDia && S.cargaDia.fecha===hoyLocalISO()) cargarCargaDia(S.cargaDia.fecha, true);
   }, 1500);
 }
 function stopAutoRefresh(){
