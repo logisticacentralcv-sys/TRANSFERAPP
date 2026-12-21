@@ -167,67 +167,6 @@ tr:hover td{background:var(--s2)}
 .trace-body{flex:1}
 .trace-title{font-size:14px;font-weight:600;margin-bottom:3px}
 .trace-meta{font-size:13px;color:var(--muted)}
-/* Cartel de seguimiento: los pasos en una línea que se va completando */
-.tz-card{background:var(--s2);border:1px solid var(--border);border-left:4px solid var(--tzc,var(--blue));border-radius:12px;padding:14px 16px 12px;margin:2px 0 8px}
-.tz-tit{display:flex;gap:10px;align-items:flex-start;font-size:15.5px;font-weight:700;line-height:1.3}
-.tz-ico{font-size:19px;line-height:1.1}
-.tz-sub{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.45}
-.tz-nota{font-size:12.5px;color:var(--amber);background:#f5a62314;border-radius:8px;padding:6px 10px;margin-top:8px}
-.tz-pasos{display:flex;margin:16px -8px 0;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin}
-.tz-p{flex:1 1 0;min-width:78px;position:relative;text-align:center;padding:0 4px}
-.tz-seg{position:absolute;top:14px;height:3px;left:0;right:50%;background:var(--border2);border-radius:2px}
-.tz-seg.r{left:50%;right:0}
-.tz-seg.hecho{background:var(--green)}
-.tz-seg.auto{background:#a78bfa}
-.tz-seg.mal{background:var(--red)}
-.tz-seg.aviso{background:#c98a1f}
-.tz-seg.pend,.tz-seg.salto{background:none;height:0;border-top:3px dotted var(--border2)}
-.tz-seg.andando{background:repeating-linear-gradient(90deg,var(--amber) 0 7px,transparent 7px 12px);background-size:12px 3px;animation:tzAnda .9s linear infinite}
-@keyframes tzAnda{from{background-position:0 0}to{background-position:12px 0}}
-.tz-dot{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;background:var(--s1);border:2px solid var(--border2);color:var(--faint)}
-.tz-p.hecho .tz-dot{background:var(--green);border-color:var(--green);color:#062414}
-.tz-p.auto .tz-dot{background:#a78bfa;border-color:#a78bfa;color:#1b1433}
-.tz-p.mal .tz-dot{background:var(--red);border-color:var(--red);color:#fff}
-.tz-p.aviso .tz-dot{background:#c98a1f;border-color:#c98a1f;font-size:12px}
-.tz-p.actual .tz-dot{border-color:var(--amber);background:#f5a62324;box-shadow:0 0 0 4px #f5a62320;animation:tzPulso 1.6s ease-in-out infinite}
-.tz-p.pend .tz-dot{opacity:.5;filter:grayscale(1)}
-.tz-p.salto .tz-dot{opacity:.4;border-style:dashed;filter:grayscale(1)}
-@keyframes tzPulso{50%{box-shadow:0 0 0 7px #f5a62308}}
-.tz-camion{position:absolute;top:2px;left:-6px;font-size:17px;z-index:2;transform:scaleX(-1);animation:tzBota .8s ease-in-out infinite}
-@keyframes tzBota{50%{margin-top:-2px}}
-.tz-lbl{font-size:12px;font-weight:700;margin-top:6px;line-height:1.25}
-.tz-p.hecho .tz-lbl{color:var(--text)}
-.tz-p.actual .tz-lbl{color:var(--amber)}
-.tz-p.auto .tz-lbl{color:#c4b5fd}
-.tz-p.mal .tz-lbl{color:var(--red)}
-.tz-p.pend .tz-lbl,.tz-p.salto .tz-lbl{color:var(--faint);font-weight:600}
-.tz-t{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono);white-space:nowrap}
-.tz-q{font-size:11px;color:var(--faint);margin-top:1px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-.tz-p{cursor:pointer;border-radius:10px;transition:background .15s}
-.tz-p:hover{background:#ffffff08}
-.tz-p.sel{background:#ffffff0f}
-.tz-p.sel .tz-dot{outline:2px solid var(--text);outline-offset:2px}
-.tz-p:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.tz-hint{font-size:11.5px;color:var(--faint);text-align:center;margin-top:8px}
-.tz-panel{margin-top:10px;background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-.tz-panel-tit{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;margin-bottom:6px}
-.tz-x{background:none;border:0;color:var(--muted);font-size:14px;cursor:pointer;padding:2px 6px}
-.tz-it{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--border)}
-.tz-it:first-of-type{border-top:0}
-.tz-it-dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex-shrink:0}
-.tz-it-t{font-size:13px;font-weight:600}
-.tz-it-m{font-size:12.5px;color:var(--muted);line-height:1.45}
-.dt-ruta{display:flex;align-items:center;gap:10px;background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px}
-.dt-l{flex:1 1 0;min-width:0}
-.dt-dest{text-align:right}
-.dt-k{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
-.dt-n{font-size:17px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
-.dt-dir{font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
-.dt-f{display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:0}
-.dt-ar{font-size:20px;color:var(--amber);line-height:1}
-.dt-por{font-size:11px;color:var(--teal);white-space:nowrap}
-.dt-que{font-size:13.5px;color:var(--muted);margin:0 2px 10px;overflow-wrap:anywhere}
-@media (max-width:520px){ .dt-n{font-size:15px} .dt-ruta{padding:10px 12px} }
 /* ── Menú lateral (árbol de categorías) ── */
 .nv-lateral{position:fixed;left:0;top:var(--nav-h,66px);bottom:0;width:256px;background:var(--s1);border-right:1px solid var(--border);overflow-y:auto;z-index:150;padding:10px 8px 28px;scrollbar-width:thin}
 .nv-lateral.oculto{display:none}
@@ -260,11 +199,87 @@ main.con-nav{margin:0 0 0 256px;max-width:none;width:calc(100% - 256px)}
   .nv-it{padding:11px 10px;font-size:14.5px}
 }
 @media (prefers-reduced-motion: reduce){ .nv-lateral,.nv-car{transition:none} }
+/* ── Detalle de la transferencia (diseño nuevo) ── */
+.modal-head h3 .ds-cab{display:flex;flex-direction:column;gap:5px;font-weight:400}
+.ds-cab-k{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#93a4c1}
+.ds-cab-id{font-size:21px;font-weight:600;color:#fff;letter-spacing:.01em}
+.ds-cab-est{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.ds-cab-pt{width:9px;height:9px;border-radius:50%;display:inline-block}
+.ds-chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#ffffff0d;color:#c9d5ec;border:1px solid #ffffff14}
+.ds-chip.ambar{color:#f5b43c}.ds-chip.rojo{color:#f87171}
+.ds{display:flex;flex-direction:column;gap:14px}
+.ds-card{background:#13203a;border:1px solid #263653;border-radius:14px;padding:6px;display:flex;flex-direction:column}
+.ds-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:0;border-radius:10px;cursor:pointer;background:transparent;color:inherit;font-family:var(--font);text-align:left;width:100%}
+.ds-fila:hover{background:#6cb6ff0f}
+.ds-fila.sel,.ds-paso.sel{background:#6cb6ff24}
+.ds-fila:focus-visible,.ds-paso:focus-visible{outline:2px solid #6cb6ff;outline-offset:-2px}
+.ds-lado{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 0}
+.ds-lado.der{align-items:flex-end;text-align:right}
+.ds-k{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#93a4c1}
+.ds-lugar{font-size:20px;font-weight:700;color:#fff;line-height:1.2;overflow-wrap:anywhere}
+.ds-flecha{display:flex;flex-direction:column;align-items:center;color:#f5a524;flex-shrink:0}
+.ds-por{font-size:11px;color:var(--teal);white-space:nowrap;margin-top:-2px}
+.ds-sep{height:1px;background:#263653;margin:2px 14px}
+.ds-prod-izq{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;color:#c9d5ec;min-width:0}
+.ds-prod-izq svg{color:#93a4c1;flex-shrink:0}
+.ds-prod-izq span{overflow-wrap:anywhere}
+.ds-prod-der{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#fff;white-space:nowrap}
+.ds-fila>svg,.ds-prod-der svg{color:#93a4c1;flex-shrink:0}
+.ds-est{justify-content:flex-start}
+.ds-tile{width:36px;height:36px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.ds-est-txt{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.ds-est-tit{font-size:15px;font-weight:600;color:#fff;line-height:1.35}
+.ds-est-sub{font-size:13px;color:#a9b8d3;line-height:1.45}
+.ds-cod{color:#6cb6ff;font-weight:600}
+.ds-pasos{display:flex;align-items:flex-start;padding:2px 6px 8px;overflow-x:auto;scrollbar-width:thin}
+.ds-paso{flex:0 0 auto;min-width:76px;max-width:96px;box-sizing:border-box;padding:8px 4px;border:0;border-radius:10px;cursor:pointer;background:transparent;color:inherit;font-family:var(--font);display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
+.ds-paso:hover{background:#6cb6ff0f}
+.ds-c{width:32px;height:32px;border-radius:50%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0}
+.ds-c.hecho{background:#2ecc8f;color:#06241a}
+.ds-c.auto{background:#a78bfa;color:#1b1433}
+.ds-c.mal{background:#f87171;color:#2a0b0b}
+.ds-c.aviso{background:#c98a1f;font-size:13px}
+.ds-c.actual{border:2px solid #f5a524;background:#f5a52429}
+.ds-c.actual i{width:10px;height:10px;border-radius:50%;background:#f5a524;animation:dsPulso 1.6s ease-in-out infinite}
+.ds-c.pend{border:2px solid #3a4b6b}
+.ds-c.salto{border:2px dashed #3a4b6b;opacity:.6}
+@keyframes dsPulso{50%{transform:scale(.6);opacity:.7}}
+.ds-pl{font-size:13px;font-weight:600;color:#e8eefc;line-height:1.2}
+.ds-ps{font-size:11px;color:#93a4c1;white-space:nowrap}
+.ds-paso.actual .ds-pl,.ds-paso.actual .ds-ps{color:#f5b43c}
+.ds-paso.pend .ds-pl,.ds-paso.salto .ds-pl{color:#93a4c1;font-weight:500}
+.ds-paso.auto .ds-pl{color:#c4b5fd}.ds-paso.mal .ds-pl{color:#f87171}
+.ds-l{flex:1 1 14px;min-width:14px;height:2px;margin-top:24px;background:#2ecc8f;position:relative}
+.ds-l.llega{background:linear-gradient(90deg,#2ecc8f,#f5a524)}
+.ds-l.andando{background:repeating-linear-gradient(90deg,#f5a524 0 7px,transparent 7px 12px);background-size:12px 2px;animation:dsAnda .9s linear infinite}
+.ds-l.pend,.ds-l.salto{background:repeating-linear-gradient(90deg,#3a4b6b 0 4px,transparent 4px 8px)}
+.ds-l.auto{background:#a78bfa}.ds-l.mal{background:#f87171}.ds-l.aviso{background:#c98a1f}
+@keyframes dsAnda{from{background-position:0 0}to{background-position:12px 0}}
+.ds-camion{position:absolute;left:50%;top:-19px;transform:translateX(-50%);color:#f5a524;display:flex}
+.ds-camion svg{width:18px;height:18px}
+.ds-nota{font-size:13px;color:#c9d5ec;background:#6cb6ff12;border-radius:10px;padding:8px 12px;margin:0 8px 8px;line-height:1.45}
+.ds-panel{background:#13203a;border:1px solid #6cb6ff73;border-radius:14px;padding:14px 18px 6px}
+.ds-panel-tit{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#6cb6ff;padding-bottom:8px}
+.ds-x{background:none;border:0;color:#93a4c1;cursor:pointer;font-size:14px;padding:2px 6px;border-radius:6px}
+.ds-x:hover{background:#ffffff10;color:#fff}
+.ds-fila-kv{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 0;border-top:1px solid #223250}
+.ds-kk{font-size:14px;color:#a9b8d3;flex-shrink:0}
+.ds-vv{font-size:14px;font-weight:600;color:#fff;text-align:right;overflow-wrap:anywhere}
+.ds-vv a{color:#6cb6ff}
+.ds-mini{max-width:120px;max-height:90px;border-radius:8px;cursor:zoom-in;display:block;margin-left:auto}
+.ds-panel-extra{padding:6px 0 10px}
+.ds-hint{font-size:12px;color:#93a4c1;text-align:center;margin-top:-4px}
+.ds-extra:not(:empty){margin-top:14px}
+.ds-gestionar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin-top:18px;background:#2a6df4;border:0;border-radius:12px;color:#fff;font-family:var(--font);font-size:15px;font-weight:600;cursor:pointer}
+.ds-gestionar:hover{background:#3b7bff}
+.ds-gestionar:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ds-pasos.muchos .ds-paso{min-width:56px;max-width:74px;padding:8px 2px}
+.ds-pasos.muchos .ds-pl{font-size:11.5px}
+.ds-pasos.muchos .ds-l{min-width:8px}
+@media (max-width:520px){ .ds-lugar{font-size:17px} .ds-fila{padding:11px 10px} .ds-paso{min-width:66px} .ds-pl{font-size:12px} .ds-flecha svg{width:22px;height:22px} }
+@media (prefers-reduced-motion: reduce){ .ds-l.andando,.ds-c.actual i{animation:none} }
 .tz-mas{background:none;border:0;color:var(--blue);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 0;margin:0 0 10px}
 .tz-det{border-left:2px solid var(--border);padding-left:12px;margin-bottom:6px}
-@media (max-width:520px){ .tz-card{padding:12px 12px 10px} .tz-pasos{margin:14px -6px 0} .tz-p{min-width:58px;padding:0 2px} .tz-dot{width:26px;height:26px;font-size:12px} .tz-seg{top:12px} .tz-camion{font-size:15px;top:1px;left:-7px}
-  .tz-lbl{font-size:11px;letter-spacing:-.01em} .tz-t,.tz-q{font-size:10px} .tz-tit{font-size:14.5px} .tz-sub{font-size:12.5px} }
-@media (prefers-reduced-motion: reduce){ .tz-seg.andando,.tz-p.actual .tz-dot,.tz-camion{animation:none} }
 
 /* DELIVERY CARDS */
 .del-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
@@ -1957,7 +1972,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261221-0745";
+const APP_VERSION = "20261221-0834";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -7129,11 +7144,11 @@ function aplicarRenderDOMInterno(){
 }
 // En el celular, si los pasos no entran, se corre la línea para que se vea el paso en el que está (una vez por solicitud)
 function centrarPasoActualTz(){
-  document.querySelectorAll(".tz-pasos").forEach(el=>{
+  document.querySelectorAll(".ds-pasos").forEach(el=>{
     if(el._tzId===el.dataset.sid) return;
     el._tzId=el.dataset.sid;
     if(el.scrollWidth<=el.clientWidth+2){ el.scrollLeft=0; return; }
-    const p=el.querySelector(".tz-p.actual")||el.querySelector(".tz-p:last-child");
+    const p=el.querySelector(".ds-paso.actual")||el.querySelector(".ds-paso:last-child");
     if(p) el.scrollLeft=Math.max(0,p.offsetLeft+p.offsetWidth/2-el.clientWidth/2);
   });
 }
@@ -10128,6 +10143,9 @@ function esSucursalReal(nombre){
   const n=normNotif(nombre||""); if(!n || _NO_SON_SUCURSAL.includes(n) || n==="otra direccion") return false;
   return (S.sucursales||[]).some(s=>normNotif(s)===n);
 }
+// Aprobada pero la sucursal todavía no la marcó «Lista para retirar» (y no está programada para otro día)
+const ESTADOS_SIN_PREPARAR=["Aprobada","Programada","Reprogramada"];
+const faltaPrepararEnOrigen = r => !!r && ESTADOS_SIN_PREPARAR.includes(r.estado) && r.tipoPedido!=="devolucion" && (!r.scheduledAt || String(r.scheduledAt).slice(0,10)<=hoyLocalISO());
 const loEntregaLaSucursal = r => !!r && !["En fábrica","No entregada"].includes(r.estado) && esSucursalReal(origenLabel(r));
 const paraEntregarEnSucursal = suc => S.requests.filter(r=>r.estado==="Lista para retirar" && r.tipoPedido!=="bolsin" && normNotif(origenLabel(r))===normNotif(suc));   // los bolsines no: los toma el repartidor
 // Si la sucursal está cerrada (ej: bolsines que quedan de noche), el repartidor puede retirar igual:
@@ -10294,7 +10312,7 @@ function _candidatosEntrega(d){
   if(d.modo==="deposito") return {trans:[...paraEntregarEnDeposito().filter(r=>!deOtroRecorrido(r)), ...bols], devs:[]};
   return d.modo==="fabrica"
     ? {trans:[...paraEntregarEnFabrica(), ...bols], devs:[]}
-    : {trans:[...paraEntregarEnSucursal(S.user.area).filter(r=>!deOtroRecorrido(r)), ...bols], devs:devolucionesParaEntregar(S.user.area)};   // en la sucursal: nada de otros recorridos
+    : {trans:[...paraEntregarEnSucursal(S.user.area), ...S.requests.filter(r=>faltaPrepararEnOrigen(r) && r.tipoPedido!=="bolsin" && normNotif(origenLabel(r))===normNotif(S.user.area))].filter(r=>!deOtroRecorrido(r)).concat(bols), devs:devolucionesParaEntregar(S.user.area)};   // en la sucursal: nada de otros recorridos; lo aprobado sin marcar lista también se puede dar
 }
 async function entregaRepSeguir(){
   const d=S.entregaRep; if(!d||d.loading) return;
@@ -10342,6 +10360,7 @@ function renderEntregaRepModal(){
         ${dirDestinoHtml(r,true)}
         <span class="er2-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</span>
         ${precintosHtml(r)}
+        ${faltaPrepararEnOrigen(r)&&r.tipoPedido!=="bolsin"?`<span class="er2-meta" style="color:#f5b43c">⏳ todavía no la marcaste lista (se la das igual)</span>`:""}
         <span class="er2-meta">#${escH(ult4(r.id))}${r.tipoPedido==="bolsin"?` · 🎒 bolsín${r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)?` · ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${bolsinSinMarcarListo(r)?" · ⏳ Tesorería no lo marcó listo":""}`:` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
     </label>`; };
   const cardDev=x=>{ const on=d.devSel.has(String(x.id));
@@ -13377,7 +13396,11 @@ function estadoSinRegistroTxt(r){
 }
 // Tarjeta simple para la pantalla del QR
 function cardQR(r, accion, cerrada){
-  const btn = accion==="tomar" && cerrada && loEntregaLaSucursal(r) && r.tipoPedido!=="bolsin"
+  const btn = accion==="preparar"
+    ? (requiereEntregaConDni(r)
+        ? `<div class="rep-entrega-suc">⏳ Todavía no la marcaron lista. Pedísela a ${escH(origenLabel(r))}: te la entrega con tu DNI</div>`
+        : `<button class="btn btn-warn btn-md" onclick="qrTomar(['${escH(r.id)}'])" ${S.qrOcupado?"disabled":""}>🤲 Tomar</button>`)
+    : accion==="tomar" && cerrada && loEntregaLaSucursal(r) && r.tipoPedido!=="bolsin"
     ? `<button class="btn btn-warn btn-md" onclick="qrTomarCerrada(['${escH(r.id)}'])" ${S.qrOcupado?"disabled":""}>🤲 Tomar</button>`
     : accion==="tomar" && requiereEntregaConDni(r)
     ? avisoEntregaSuc(r)
@@ -13394,6 +13417,7 @@ function cardQR(r, accion, cerrada){
     <div class="qr-card-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</div>
     ${precintosHtml(r)}
     ${bolsinSinMarcarListo(r)?`<div class="bq-espera" style="font-size:12.5px;margin-top:4px">⏳ Tesorería todavía no lo marcó listo: tomalo solo si te lo dieron</div>`:""}
+    ${accion==="preparar"&&!requiereEntregaConDni(r)&&!bolsinSinMarcarListo(r)?`<div class="bq-espera" style="font-size:12.5px;margin-top:4px">⏳ Todavía no la marcaron lista: tomala solo si te la dieron</div>`:""}
     ${accion==="entregar"&&_pasaPorFab(r)&&!r.fabricaAt&&accionEnLugar(r,lugarDelQR(S.estoyEn))==="entregar"?`<div class="ar-sub" style="margin-top:4px">Iba a pasar por ${pasaPorDeposito(r)?"el Depósito":"Fábrica"}: si la trajiste directo, entregala acá.</div>`:""}
     ${port&&port.dni&&mio&&port.dni!==mio?`<div class="ar-sub" style="margin-top:4px">👥 La lleva tu compañero ${escH(port.nombre||"")}</div>`:""}
     ${accion==="sinRegistro"?`<div class="bq-espera" style="font-size:12.5px;margin-top:4px">⚠️ ${escH(estadoSinRegistroTxt(r))}</div>`:""}
@@ -16695,7 +16719,13 @@ function estoyEnLista(){
     otrosRec=retirarFinal.length-mios.length;
     if(!e.verOtros) retirarFinal=mios;
   }
-  return {retirar:retirarFinal,dejar,devTomar,devFabrica,otrosRec,rec};
+  // En una sucursal: lo aprobado que sale de acá y todavía no marcaron «Lista para retirar» (para que sepa qué se tiene que llevar)
+  let porPreparar=[];
+  if(!e.fabrica && !e.base){
+    porPreparar=S.requests.filter(r=>faltaPrepararEnOrigen(r) && normNotif(origenLabel(r))===n && !retirarFinal.includes(r) && !(enArmadoAbierto(r) && r.armadoId!==e.armado?.id));
+    if(e.armado && noLlevaBolsines(e.armado)) porPreparar=porPreparar.filter(r=>r.tipoPedido!=="bolsin");
+  }
+  return {retirar:retirarFinal,dejar,devTomar,devFabrica,otrosRec,rec,porPreparar};
 }
 function cardDevolucionEstoy(d,accion){
   const prods=productosDeDevolucion(d);
@@ -16809,7 +16839,7 @@ function renderEstoyEn(){
   }
 
   // ── Sucursal ──
-  const total=L.retirar.length+L.dejar.length+L.devTomar.length;
+  const total=L.retirar.length+L.dejar.length+L.devTomar.length+(L.porPreparar||[]).length;
   return pagina(`
     ${e.viaje
       ? `<div class="qr-banner ok">✅ ${e.llegada?.yaEstaba?`Ya habías llegado a las <strong>${hm(e.llegada.ts)}</strong>`:`Llegada registrada a las <strong>${hm(e.llegada?.ts)}</strong>`} · ${escH(e.viaje.recorrido)}</div>`
@@ -16819,6 +16849,7 @@ function renderEstoyEn(){
     ${seccion("📥 Para retirar acá",L.retirar,L.retirar.map(r=>cardQR(r,"tomar",cerradaHor)).join(""),
       cerradaHor ? ((L.retirar.length+L.devTomar.length)>1?`<button class="btn btn-warn btn-sm" onclick="qrTomarCerrada(null)" ${S.qrOcupado?"disabled":""}>🤲 Tomar todo</button>`:"") : tomarTodo(L.retirar))}
     ${!cerradaHor && (L.retirar.some(r=>loEntregaLaSucursal(r)&&r.tipoPedido!=="bolsin")||devolucionesParaEntregar(lugar).length)?`<button class="qr-excepcion" onclick="abrirRetiroSinFirma()">¿La sucursal está cerrada o no hay nadie para firmar?</button>`:""}
+    ${seccion(`⏳ ${L.retirar.length?"También te llevás":"Te llevás"} · falta que la sucursal lo prepare`,L.porPreparar||[],(L.porPreparar||[]).map(r=>cardQR(r,"preparar",cerradaHor)).join(""))}
     ${seccion("📤 Para dejar acá",L.dejar,L.dejar.map(r=>cardQR(r,"entregar")).join(""),L.dejar.length>1?`<button class="btn btn-success btn-sm" onclick='abrirEntregaFirma(${JSON.stringify(L.dejar.map(r=>r.id)).replace(/'/g,"&#39;")})'>✅ Entregar todo</button>`:"")}
     ${seccionSinRegistro(e, lugar)}
     ${seccion("🔁 Devoluciones para levantar",L.devTomar,L.devTomar.map(d=>`<div class="qr-card"><div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">Dev. ${escH(String(d.id))}</span><span class="sk-chip">🔁 ${escH(d.tipoDevolucion||"Fresco")}</span></div><div class="qr-card-desc">${productosDeDevolucion(d).length} producto${productosDeDevolucion(d).length!==1?"s":""}</div><div class="qr-card-acc">${cerradaHor?`<button class="btn btn-warn btn-md" onclick="qrTomarCerrada([],['${escH(String(d.id))}'])" ${S.qrOcupado?"disabled":""}>🤲 Tomar</button>`:`<div class="rep-entrega-suc">🏪 Te la entrega ${escH(lugar)}: te va a pedir tu DNI</div>`}</div></div>`).join(""))}
@@ -17282,7 +17313,7 @@ function renderModals(){
   if(S.modal==="productoCatalogo")  return wrapModal("m",S.catModal?.id?"✏️ Editar producto":"+ Nuevo producto",renderProductoCatalogoModal(),520);
   if(S.modal==="importarCatalogo")  return wrapModal("m","⬆ Importar productos desde un CSV",renderImportarCatalogoModal(),640);
   if(S.modal==="nuevaSol")  return wrapModal("m",S.user?.rol==="logistica"?"Nueva transferencia":"Nueva Solicitud de Transferencia",renderFormNueva(),620);
-  if(S.modal==="detalle")   return wrapModal("m",`Detalle — ${escH(S.selId)}`,renderDetalle());
+  if(S.modal==="detalle")   return wrapModal("m",dsCabeceraHtml(S.requests.find(x=>x.id===S.selId)),renderDetalle(),540);
   if(S.modal==="gestionar") return wrapModal("m",`Gestionar — ${escH(S.selId)}`,renderGestionar());
   if(S.modal==="dniConfirm"){
     if(identidadSesion() && S.dniModal && S.dniModal.cb && !S.dniModal.loading){ setTimeout(autoConfirmarDni,0); return ""; }
@@ -17728,73 +17759,212 @@ function titularSolicitud(r){
     default: return {ico:"ℹ️", txt:est||"—", sub:"", c:C.espera};
   }
 }
-const ORDEN_ETAPAS=["pedida","apr","lista","lev","fab","sal","fin"];
-function tzVer(id,k){ S.tzSel = (S.tzSel && S.tzSel.id===id && S.tzSel.k===k) ? null : {id,k}; render(); }
-// Lo que falta en un paso que todavía no pasó
-function _tzQueFalta(r,e){
-  const lugarInt=pasaPorDeposito(r)?"Depósito":"Fábrica", dest=_lugarDestinoTxt(r);
-  if(e.st==="salto") return `No pasó por ${lugarInt}: la llevaron directo.`;
-  switch(e.k){
-    case "apr":  return r.estado==="Pendiente Tesorería"?"Falta que Tesorería la apruebe.":"Falta que Logística la apruebe.";
-    case "lev":  return `Falta que la levanten en ${origenLabel(r)}.`;
-    case "fab":  return e.mov?`Va en camino a ${lugarInt}.`:`Pasa por ${lugarInt} antes de seguir a ${dest}.`;
-    case "sal":  return `Falta que salga de ${lugarInt} hacia ${dest}.`;
-    case "fin":  return e.mov?`Va en camino a ${dest}.`:`Falta que llegue a ${dest}.`;
-    default:     return "Todavía no pasó.";
+// ══════════════════════════════════════════════════════════
+//  DETALLE DE LA TRANSFERENCIA (diseño nuevo): arriba el N° y el estado; una tarjeta con
+//  Origen → Destino y qué es; otra con dónde está, el próximo paso y la línea de pasos.
+//  Cada fila y cada punto se toca y muestra su detalle abajo. «Gestionar» al final.
+// ══════════════════════════════════════════════════════════
+const DS_SVG = {
+  check:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  okCirc:'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',
+  flecha:'<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M14 6l6 6-6 6"/></svg>',
+  caja:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>',
+  chev:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  camion:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2z"/><path d="M13 9h4l4 4v3h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>',
+  reloj:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  alerta:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/></svg>',
+  candado:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+  lapiz:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
+};
+const _DS_TONO = {verde:"#2ecc8f", ambar:"#f5a524", azul:"#6cb6ff", violeta:"#a78bfa", rojo:"#f87171"};
+function dsVer(id,k){ S.dsSel = (S.dsSel && S.dsSel.id===id && S.dsSel.k===k) ? null : {id,k}; render(); }
+const _cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : s;
+// Cabecera del modal: «SOLICITUD», el número y el estado
+function dsCabeceraHtml(r){
+  if(!r) return "Detalle";
+  const auto=cierreAutoDe(r);
+  const label=(r.tipoPedido==="bolsin" && r.estado==="Entregada (sin confirmar)") ? "En el buzón" : enDepositoEsperando(r) ? "En depósito" : (auto?"Entregada · se cerró sola":r.estado);
+  const col = auto ? _DS_TONO.violeta : (S_COLOR[r.estado]||"var(--muted)");
+  const ico = ["Entregada","Aprobada","Lista para retirar"].includes(r.estado)&&!auto ? DS_SVG.okCirc : `<span class="ds-cab-pt" style="background:${col}"></span>`;
+  const esRepro = r.reprogramada===true||r.reprogramada==="true"||r.reprogramada==="si";
+  const extra=[ r.estado==="Entregada" && r.cambioManualEstado==="Entregada" && !auto ? `<span class="ds-chip ambar">✎ marcada a mano</span>` : "",
+    esRepro ? `<span class="ds-chip" style="color:#ff8c6b">🔁 Reprogramada</span>` : "",
+    r.prioridad==="Urgente" ? `<span class="ds-chip rojo">Urgente</span>` : "",
+    r.tipoPedido==="bolsin" ? `<span class="ds-chip">🎒 Bolsín</span>` : (esRetiro(r) ? `<span class="ds-chip">📦 Retiro</span>` : "") ].join("");
+  return `<span class="ds-cab"><span class="ds-cab-k">Solicitud</span><span class="ds-cab-id mono">${escH(r.id)}</span>
+    <span class="ds-cab-est" style="color:${col}">${ico}${escH(label)}${extra}</span></span>`;
+}
+function _dsRecorridoTxt(r){
+  if(!(r.recorrido||r.armadoId) || !recorridoVisible(r)) return "";
+  const a=r.armadoId?armadoDe(r.armadoId):null;
+  return (a&&codigoArmado(a)) || r.recorrido || "";
+}
+// La tarjeta de estado: qué pasa ahora y cuál es el próximo paso
+function dsEstado(r){
+  const est=r.estado||"", t=titularSolicitud(r), auto=cierreAutoDe(r);
+  const fab=_pasaPorFab(r), lugarInt=pasaPorDeposito(r)?"Depósito":"Fábrica", dest=_lugarDestinoTxt(r);
+  const rec=_dsRecorridoTxt(r), a=r.armadoId?armadoDe(r.armadoId):null;
+  const recHtml = rec ? ` <span class="ds-cod mono">${escH(rec)}</span>` : "";
+  let tono="azul", ico=DS_SVG.reloj, tit=escH(t.txt), sub=t.sub||"";
+  let eta=null; try{ eta=etaDeSolicitud(r); }catch(e){}
+  const llega = eta && eta.eta ? ` · llega aprox. ${_hhmm2(eta.eta)}` : "";
+  switch(est){
+    case "Pendiente": case "En revisión": case "Pendiente Tesorería":
+      sub = `Próximo paso: que ${est==="Pendiente Tesorería"?"Tesorería":"Logística"} la apruebe.`; break;
+    case "Aprobada": case "Programada": case "Reprogramada": {
+      tono="ambar"; ico=DS_SVG.camion;
+      const fa=a&&a.fecha?String(a.fecha).slice(0,10):"", hoy=hoyLocalISO();
+      tit = rec ? `Sale ${!fa||fa===hoy?"hoy":"el "+fa.split("-").reverse().slice(0,2).join("/")} en el recorrido${recHtml}` : (est==="Programada"&&r.scheduledAt?`Programada para el ${escH(fd(r.scheduledAt))}`:"Aprobada · todavía sin recorrido");
+      sub = `Próximo paso: levantarla en ${origenLabel(r)}${fab?` y llevarla a ${lugarInt}`:""}.`; break; }
+    case "Lista para retirar":
+      tono="ambar"; ico=DS_SVG.camion;
+      tit = `Lista para retirar en ${escH(origenLabel(r))}`;
+      sub = `Próximo paso: que la levante el repartidor${rec?` del recorrido ${rec}`:""}.`; break;
+    case "En tránsito":
+      tono="ambar"; ico=DS_SVG.camion;
+      tit = `${escH(t.txt)}${rec?` ·${recHtml}`:""}`;
+      sub = `${t.sub||""}${llega}`; break;
+    case "En fábrica":
+      tono="ambar"; ico=DS_SVG.camion;
+      sub = `Próximo paso: que salga hacia ${dest}${r.recorridoEgreso?` en el recorrido ${r.recorridoEgreso}`:""}.${t.sub?" "+t.sub+".":""}`; break;
+    case "Entregada": tono=auto?"violeta":"verde"; ico=auto?DS_SVG.reloj:DS_SVG.check; break;
+    case "Entregada (sin confirmar)": tono="ambar"; ico=DS_SVG.candado; break;
+    case "En el buzón": tono=auto?"violeta":"verde"; ico=auto?DS_SVG.reloj:DS_SVG.check; break;
+    case "No entregada": case "No levantada": case "Rechazada": case "Cancelada": tono="rojo"; ico=DS_SVG.alerta; break;
+    case "Cerrada sin reclamos": tono="violeta"; ico=DS_SVG.reloj; break;
   }
+  return {tono, ico, tit, sub};
 }
-function cartelTrazabilidad(r, steps){
-  const E=etapasSolicitud(r), t=titularSolicitud(r);
-  const notaSR=(String(r.comentario||"").match(/⚠️ ([^\n]*(?:sin el registro completo|sin que el repartidor la registrara)[^\n]*)/)||[])[1];
-  const segDe = e => e.st==="actual" ? (e.mov?"andando":"pend") : e.st;   // cómo se ve el tramo que llega a ese paso
-  const marca = e => e.st==="hecho"?"✓" : e.st==="auto"?"⏱" : e.st==="mal"?"!" : e.st==="aviso"?"🔒" : e.ico;
-  // Cada movimiento del detalle va al punto de la línea que le corresponde (o al anterior que esté)
-  const keys=E.map(e=>e.k), porEtapa={};
-  (steps||[]).forEach(st=>{ let o=ORDEN_ETAPAS.indexOf(st.k||"fin"); let k=null;
-    for(let j=o;j>=0;j--){ if(keys.includes(ORDEN_ETAPAS[j])){ k=ORDEN_ETAPAS[j]; break; } }
-    k=k||keys[keys.length-1]; (porEtapa[k]=porEtapa[k]||[]).push(st); });
-  const sel = S.tzSel && S.tzSel.id===r.id && keys.includes(S.tzSel.k) ? S.tzSel.k : null;
-  const eSel = sel ? E.find(e=>e.k===sel) : null;
-  const rep = S.user?.rol==="repartidor";
-  const panel = eSel ? (()=>{
-    const items = porEtapa[sel]||[];
-    return `<div class="tz-panel" id="tz-panel">
-      <div class="tz-panel-tit"><span>${eSel.ico} ${escH(eSel.lbl)}</span><button class="tz-x" onclick="tzVer('${escH(r.id)}','${sel}')" aria-label="Cerrar">✕</button></div>
-      ${items.length ? items.map(st=>`<div class="tz-it"><span class="tz-it-dot" style="background:${st.dot}"></span><div>
-          <div class="tz-it-t">${escH(st.title)}</div>${st.meta?`<div class="tz-it-m">${escH(rep?sinFechas(st.meta):st.meta)}</div>`:""}</div></div>`).join("")
-        : `<div class="tz-it-m">${escH(["pend","actual","salto"].includes(eSel.st)?_tzQueFalta(r,eSel):"Sin más datos de este paso.")}</div>`}
-    </div>`; })() : "";
-  return `<div class="tz-card" id="tz-cartel" style="--tzc:${t.c}">
-    <div class="tz-tit"><span class="tz-ico">${t.ico}</span><span>${escH(t.txt)}</span></div>
-    ${t.sub?`<div class="tz-sub">${escH(t.sub)}</div>`:""}
-    ${notaSR&&["Entregada","Entregada (sin confirmar)"].includes(r.estado)?`<div class="tz-nota">⚠️ ${escH(notaSR)}</div>`:""}
-    <div class="tz-pasos" data-sid="${escH(r.id)}">
-      ${E.map((e,i)=>`<div class="tz-p ${e.st}${sel===e.k?" sel":""}" data-k="${e.k}" role="button" tabindex="0" aria-pressed="${sel===e.k}"
-          onclick="tzVer('${escH(r.id)}','${e.k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tzVer('${escH(r.id)}','${e.k}')}"
-          title="${escH([e.lbl,e.ts,e.quien].filter(Boolean).join(" · "))}">
-        ${i>0?`<span class="tz-seg l ${segDe(e)}"></span>`:""}${i<E.length-1?`<span class="tz-seg r ${segDe(E[i+1])}"></span>`:""}
-        ${e.mov?`<span class="tz-camion" aria-hidden="true">🚚</span>`:""}
-        <div class="tz-dot">${marca(e)}</div>
-        <div class="tz-lbl">${escH(e.lbl)}</div>
-        ${e.ts?`<div class="tz-t">${escH(e.ts)}</div>`:""}
-        ${e.quien?`<div class="tz-q">${escH(e.quien)}</div>`:""}
-      </div>`).join("")}
+// Lo que se ve al tocar cada fila o cada punto
+function dsFilas(r, k, E){
+  const rol=S.user?.rol, esLog=rol==="logistica", verTE=esLog||["admin","tesoreria"].includes(rol), rep=rol==="repartidor";
+  const esDest=!esLog && !!S.user?.area && normNotif(r.destino)===normNotif(S.user.area);
+  const H=(ts,ok)=> (ok && !rep && ts) ? fdt(ts) : "";
+  const lugarInt=pasaPorDeposito(r)?"Depósito":"Fábrica", dest=_lugarDestinoTxt(r), rec=_dsRecorridoTxt(r);
+  const e=(E||[]).find(x=>x.k===k);
+  const F=[]; const add=(kk,v,html)=>{ if((v!==undefined&&v!==null&&String(v).trim()!=="")||html) F.push({k:kk, v:v==null?"":String(v), html}); };
+  const pendiente = e && ["pend","actual"].includes(e.st);
+  const fotoRem=fotoRetiroDe(r);
+  switch(k){
+    case "ruta": {
+      const td=esDestinoOtraDireccion(r)?(textoDirDestino(r)||{}):null;
+      add("Origen", origenLabel(r)); add("Destino", r.destino); if(td&&td.dir) add("Dirección", td.dir);
+      if(_pasaPorFab(r)) add("Pasa por", lugarInt);
+      if(!rep) add("Fecha requerida", r.fechaRequerida?fd(r.fechaRequerida):"");
+      if(r.reprogramada===true||r.reprogramada==="true"||r.reprogramada==="si") add("Reprogramada","Sí");
+      return {tit:"Ruta", F}; }
+    case "producto": {
+      add("Producto", r.descripcion); add("Cantidad", `${r.cantidad??""} ${r.unidad||""}`.trim());
+      add("Tipo", r.tipoPedido==="bolsin"?"Bolsín":esRetiro(r)?"Retiro":"Transferencia");
+      add("Solicitante", solicitanteLabel(r));
+      if(r.observaciones) add("Observaciones", r.observaciones);
+      { const et=chipEtiqueta(r); if(et) add("Etiqueta", "", et); }
+      if(r.adjuntoUrl) add("Adjunto","",`<a href="${escH(r.adjuntoUrl)}" target="_blank" rel="noopener" onclick="event.preventDefault();verImagenAmpliada('${escH(r.adjuntoUrl)}')">📎 Ver</a>`);
+      const fp=filasPrecintoDe(r); if(fp.length) add("Precintos", `${fp.length} bolsín${fp.length!==1?"es":""} · ver la lista abajo`);
+      return {tit:"Producto", F}; }
+    case "estado": {
+      add("Estado", r.estado);
+      if(rec) add("Recorrido", rec);
+      if(r.recorridoEgreso && recorridoVisible(r)) add("Recorrido de salida", r.recorridoEgreso);
+      if(r.tipoPedido!=="bolsin" && !rep) add("Referencia", etiquetaPreparacion(r));
+      add("Prioridad", r.prioridad);
+      const p=r.estado==="En tránsito"?portadorSolicitud(r):null; if(p&&p.nombre) add("La lleva", p.nombre);
+      try{ const eta=etaDeSolicitud(r); if(eta&&eta.eta) add("Llega aprox.", `${_hhmm2(eta.eta)}${eta.lugar?` a ${eta.lugar}`:""}`); }catch(x){}
+      if(!rep && comentarioLogistica(r)) add("Comentario de Logística", comentarioLogistica(r));
+      if((rep||esLog) && r.comentarioRepartidor) add("Para el repartidor", r.comentarioRepartidor);
+      return {tit:"Estado", F, extra: esLog ? historialRecorridosHtml(r) : ""}; }
+    case "pedida":
+      add("Por", r.solicitante||solicitanteLabel(r)); add("Desde", origenLabel(r)); add("Cuándo", rep?"":fdt(r.createdAt));
+      if(!rep && r.fechaRequerida) add("Para el", fd(r.fechaRequerida));
+      return {tit:"Pedida", F};
+    case "apr":
+      if(r.estado==="Rechazada"){ add("Estado","Rechazada"); add("Por", r.nombreLogistica||"Logística"); add("Motivo", comentarioLogistica(r)); return {tit:"Rechazada", F}; }
+      if(pendiente){ add("Estado","Pendiente"); add("Falta", r.estado==="Pendiente Tesorería"?"Que Tesorería la apruebe":"Que Logística la apruebe"); return {tit:"Aprobación", F}; }
+      add("Por", r.nombreLogistica==="Asignación automática"?"Sola, al asignarle recorrido":(r.nombreLogistica||"Logística"));
+      add("Cuándo", H(r.approvedAt, esLog));
+      if(rec) add("Recorrido", rec);
+      if(!rep && comentarioLogistica(r)) add("Comentario", comentarioLogistica(r));
+      return {tit:"Aprobada", F};
+    case "lista":
+      add("Por", r.nombreListoPor||r.nombrePreparoPor); add("Cuándo", H(r.listoAt||r.preparadoAt, esLog)); add("Aclaración", r.aclaracionListo);
+      return {tit:"Lista para retirar", F};
+    case "lev":
+      if(r.estado==="No levantada"){ add("Estado","No se pudo levantar"); add("Motivo", _ultimaNotaPropia(r)); return {tit:"No se levantó", F}; }
+      if(pendiente){ add("Estado","Pendiente"); add("Dónde", origenLabel(r)); add("Recorrido", rec||"Sin asignar"); return {tit:"Levantada", F}; }
+      add("La levantó", r.nombreQuienLevanto);
+      add("Se la dio", r.nombreEntregoOrigen===ORIGEN_CERRADA?"Nadie: la sucursal estaba cerrada (sin firma)":r.nombreEntregoOrigen);
+      add("Cuándo", H(r.levantadoAt, verTE)); if(rec) add("Recorrido", rec);
+      if(fotoRem) add("Remito", "", /\.pdf($|\?)/i.test(fotoRem)?`<a href="${escH(fotoRem)}" target="_blank" rel="noopener">📄 Ver PDF</a>`:`<img class="ds-mini" src="${escH(fotoRem)}" alt="Remito" onclick="verImagenAmpliada('${escH(fotoRem)}')"/>`);
+      return {tit:"Levantada", F};
+    case "fab":
+      if(e && e.st==="salto"){ add("No pasó", `La llevaron directo, sin pasar por ${lugarInt}`); return {tit:lugarInt, F}; }
+      if(pendiente){ add("Estado", e.mov?"En camino":"Pendiente"); add("Dónde", lugarInt); return {tit:`En ${lugarInt}`, F}; }
+      add("Llegó", H(r.fabricaAt, verTE)||"Sí");
+      add("La recibió", llegoAFabricaAuto(r)?"No registraron que la dejaron (se pasó sola)":(recibioEnFabricaDe(r)||"No se registró quién"));
+      return {tit:`En ${lugarInt}`, F};
+    case "sal":
+      if(pendiente){ add("Estado","Pendiente"); add("Hacia", dest); return {tit:`Salida de ${lugarInt}`, F}; }
+      add("Salió", H(r.salidaFabricaAt, verTE)||"Sí"); add("La lleva", r.nombreQuienEntrego); if(r.recorridoEgreso && recorridoVisible(r)) add("Recorrido", r.recorridoEgreso);
+      return {tit:`Salió de ${lugarInt}`, F};
+    case "fin": {
+      const est=r.estado, auto=cierreAutoDe(r), notaSR=(String(r.comentario||"").match(/⚠️ ([^\n]*(?:sin el registro completo|sin que el repartidor la registrara)[^\n]*)/)||[])[1];
+      const rec2 = r.nombreQuienRecibio && !["Fábrica","— (automática)"].includes(r.nombreQuienRecibio) ? r.nombreQuienRecibio : "";
+      const llevo = (r.nombreQuienEntrego && !String(r.nombreQuienEntrego).startsWith(FIRMA_AUTO) ? r.nombreQuienEntrego : "") || r.nombreQuienLevanto || "";
+      if(pendiente){ add("Estado", e.mov?"En camino":"Pendiente"); add("Destino", dest); if(!rep && r.fechaRequerida) add("Fecha requerida", fd(r.fechaRequerida)); return {tit:"Entregada", F}; }
+      if(est==="Entregada" && auto){
+        const t=titularSolicitud(r); add("Estado","Se cerró sola"); add("Por qué", t.sub); add("Cuándo", H(r.cambioManualAt||r.deliveredAt, verTE)); return {tit:"Cerrada sola", F}; }
+      if(est==="Entregada"){
+        add("Dónde", dest); add("Cuándo", H(r.deliveredAt, verTE||esDest));
+        if(rec2) add("La recibió", `${rec2}${r.dniQuienRecibio?" (firmó con su DNI)":""}`);
+        add("La llevó", llevo);
+        if(r.cambioManualEstado==="Entregada" && r.cambioManualPor) add("Marcada a mano por", r.cambioManualPor);
+        if(r.confirmadaSucursalAt && r.deliveredAt && r.confirmadaSucursalAt!==r.deliveredAt) add("Confirmada por la sucursal", H(r.confirmadaSucursalAt, verTE||esDest)||"Sí");
+        if(esLog && r.codigoEntrega) add("Código de recepción", r.codigoEntrega);
+        if(notaSR) add("Aviso", notaSR);
+        return {tit:"Entregada", F}; }
+      if(est==="Entregada (sin confirmar)"){ add("Estado","Dejada con la sucursal cerrada"); add("La dejó", llevo); add("Cuándo", H(r.deliveredAt, verTE||esDest)); add("Aclaración", r.aclaracionCerrado); add("Falta","Que la sucursal confirme que la recibió"); return {tit:"Dejada", F}; }
+      if(est==="En el buzón"){ add("Estado","En el buzón"); add("Lo dejó", llevo); add("Cuándo", H(r.deliveredAt, verTE||esDest)); add("Falta", auto?"Se dio por dejado solo":"Que lo retire Tesorería"); return {tit:"En el buzón", F}; }
+      if(est==="No entregada"){ add("Estado","No se pudo entregar"); add("Motivo", _ultimaNotaPropia(r)); add("La llevaba", llevo); return {tit:"No se entregó", F}; }
+      if(est==="Cancelada"){ add("Estado","Cancelada"); add("Por", r.cambioManualEstado==="Cancelada"?r.cambioManualPor:"Quien la pidió"); add("Motivo", (String(r.comentario||"").match(/🗂️ Cerrada por [^:]+: ([^\n]+)/)||[])[1]); add("Cuándo", H(r.cambioManualAt||r.updatedAt, verTE)); return {tit:"Cancelada", F}; }
+      if(est==="Cerrada sin reclamos"){ add("Estado","Cerrada sin reclamos"); add("Qué quiere decir","Pasaron días y nadie reclamó: no se sabe si se hizo"); add("Cuándo", H(r.cambioManualAt||r.updatedAt, verTE)); return {tit:"Cerrada sin reclamos", F}; }
+      return {tit:"Entregada", F}; }
+  }
+  return {tit:"", F};
+}
+function dsDetalleHtml(r){
+  // Logística: se trae el historial de recorridos aunque no esté abierto (sirve para saber si se cerró sola)
+  if(S.user?.rol==="logistica"){ S.histSol=S.histSol||{}; if(!S.histSol[r.id]) setTimeout(()=>cargarHistorialSol(r.id),0); }
+  const E=etapasSolicitud(r), st=dsEstado(r), tono=_DS_TONO[st.tono]||_DS_TONO.azul;
+  const sel = S.dsSel && S.dsSel.id===r.id ? S.dsSel.k : null;
+  const btn = (k, cls, inner) => `<button type="button" class="${cls} ${sel===k?"sel":""}" data-k="${k}" aria-pressed="${sel===k}" onclick="dsVer('${escH(r.id)}','${k}')">${inner}</button>`;
+  const segDe = e => e.st==="actual" ? (e.mov?"andando":"llega") : e.st;   // el tramo que llega a ese paso
+  const circ = e => e.st==="hecho" ? `<span class="ds-c hecho">${DS_SVG.check}</span>`
+    : e.st==="auto" ? `<span class="ds-c auto">⏱</span>` : e.st==="mal" ? `<span class="ds-c mal">!</span>` : e.st==="aviso" ? `<span class="ds-c aviso">🔒</span>`
+    : e.st==="actual" ? `<span class="ds-c actual"><i></i></span>` : `<span class="ds-c ${e.st==="salto"?"salto":"pend"}"></span>`;
+  const subPaso = e => e.st==="actual" ? (e.mov?"En camino":"Pendiente") : e.st==="salto" ? "No pasó" : (_cap(e.ts)||"&nbsp;");
+  const pasos = E.map((e,i)=>`${i>0?`<span class="ds-l ${segDe(e)}">${e.mov?`<span class="ds-camion" aria-hidden="true">${DS_SVG.camion}</span>`:""}</span>`:""}${btn(e.k, `ds-paso ${e.st}`, `${circ(e)}<span class="ds-pl">${escH(e.lbl)}</span><span class="ds-ps">${subPaso(e)==="&nbsp;"?"&nbsp;":escH(subPaso(e))}</span>`)}`).join("");
+  const panel = sel ? (()=>{ const d=dsFilas(r, sel, E); if(!d.F.length && !d.extra) return "";
+    return `<div class="ds-panel" id="ds-panel"><div class="ds-panel-tit"><span>${escH(d.tit)}</span><button type="button" class="ds-x" aria-label="Cerrar" onclick="dsVer('${escH(r.id)}','${sel}')">✕</button></div>
+      ${d.F.map(f=>`<div class="ds-fila-kv"><span class="ds-kk">${escH(f.k)}</span><span class="ds-vv">${f.html||escH(f.v)}</span></div>`).join("")}
+      ${d.extra?`<div class="ds-panel-extra">${d.extra}</div>`:""}</div>`; })() : "";
+  const nota = S.user?.rol!=="logistica" && comentarioLogistica(r) && S.user?.rol!=="repartidor" ? `<div class="ds-nota">💬 <strong>Logística:</strong> ${escH(comentarioLogistica(r))}</div>`
+    : S.user?.rol==="repartidor" && r.comentarioRepartidor ? `<div class="ds-nota">💬 <strong>Para vos:</strong> ${escH(r.comentarioRepartidor)}</div>` : "";
+  return `<div class="ds" id="ds-detalle">
+    <div class="ds-card">
+      ${btn("ruta","ds-fila ds-ruta",`<span class="ds-lado"><span class="ds-k">Origen</span><span class="ds-lugar">${escH(origenLabel(r))}</span></span>
+        <span class="ds-flecha">${DS_SVG.flecha}${_pasaPorFab(r)?`<span class="ds-por">por ${pasaPorDeposito(r)?"Depósito":"Fábrica"}</span>`:""}</span>
+        <span class="ds-lado der"><span class="ds-k">Destino</span><span class="ds-lugar">${escH(esDestinoOtraDireccion(r)&&/^otra direcci[oó]n$/i.test(String(r.destino||"").trim())?"Otra dirección":(r.destino||"—"))}</span></span>`)}
+      <div class="ds-sep"></div>
+      ${btn("producto","ds-fila ds-prod",`<span class="ds-prod-izq">${DS_SVG.caja}<span>${escH(r.descripcion||"")}</span></span><span class="ds-prod-der">${escH(`${r.cantidad??""} ${r.unidad||""}`.trim())}${DS_SVG.chev}</span>`)}
     </div>
-    ${panel || `<div class="tz-hint">👆 Tocá un punto para ver el detalle</div>`}
+    <div class="ds-card">
+      ${btn("estado","ds-fila ds-est",`<span class="ds-tile" style="color:${tono};background:${tono}24">${st.ico}</span>
+        <span class="ds-est-txt"><span class="ds-est-tit">${st.tit}</span>${st.sub?`<span class="ds-est-sub">${escH(st.sub)}</span>`:""}</span>${DS_SVG.chev}`)}
+      <div class="ds-pasos ${E.length>5?"muchos":""}" data-sid="${escH(r.id)}">${pasos}</div>
+      ${nota}
+    </div>
+    ${panel || `<div class="ds-hint">Tocá cualquier parte para ver el detalle</div>`}
   </div>`;
-}
-// Arriba de todo en el detalle: de dónde a dónde va
-function rutaDetalleHtml(r){
-  const por = _pasaPorFab(r) ? (pasaPorDeposito(r)?"🏬 por Depósito":"🏭 por Fábrica") : "";
-  const td = esDestinoOtraDireccion(r) ? (textoDirDestino(r)||{}) : null;
-  const generico = !String(r.destino||"").trim() || /^otra direcci[oó]n$/i.test(String(r.destino||"").trim());
-  const nomDest = td ? (generico ? "Otra dirección" : r.destino) : (r.destino||"—");
-  return `<div class="dt-ruta" id="dt-ruta">
-    <div class="dt-l"><div class="dt-k">Desde</div><div class="dt-n">${escH(origenLabel(r))}</div></div>
-    <div class="dt-f">${por?`<span class="dt-por">${por}</span>`:""}<span class="dt-ar">➜</span></div>
-    <div class="dt-l dt-dest"><div class="dt-k">Hasta</div><div class="dt-n">${escH(nomDest)}</div>${td&&td.dir?`<div class="dt-dir">📍 ${escH(td.dir)}</div>`:""}</div>
-  </div>
-  <div class="dt-que">📦 ${escH(r.descripcion||"")} <span class="mono">· ${escH(String(r.cantidad??""))} ${escH(r.unidad||"")}</span></div>`;
 }
 function renderDetalle(){
   const r=S.requests.find(x=>x.id===S.selId);
@@ -18040,30 +18210,8 @@ function renderDetalle(){
   const puedeReprogramar = esLogistica && r.estado==="No entregada" && !yaReprogramada;
 
   return `
-  ${rutaDetalleHtml(r)}
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-    ${estadoBadges(r)} ${badge(r.prioridad,P_COLOR[r.prioridad])} ${badge(r.id,"var(--blue)")}
-    ${r.recorrido&&recorridoVisible(r)?badge(r.recorrido,"var(--teal)"):""}
-    ${chipEtiqueta(r)}
-    ${avisoRecorridoHoy(r)}
-    ${_pasaPorFab(r) && !r.fabricaAt && ["Entregada","Entregada (sin confirmar)"].includes(r.estado)?badge("Directo, sin pasar por Fábrica","var(--amber)"):""}
-  </div>
-  ${cartelTrazabilidad(r, steps)}
-  <button class="tz-mas" id="tz-mas" onclick="S.trazaDet=!S.trazaDet;render()">${S.trazaDet?"▴ Ocultar todos los movimientos":"▾ Ver todos los movimientos juntos"}</button>
-  ${S.trazaDet?`<div class="tz-det">${steps.map((s,i)=>`
-    <div class="trace-step">
-      <div style="display:flex;flex-direction:column;align-items:center">
-        <div class="trace-dot" style="background:${s.dot}"></div>
-        ${i<steps.length-1?`<div class="trace-line" style="height:30px"></div>`:""}
-      </div>
-      <div class="trace-body">
-        <div class="trace-title">${escH(s.title)}</div>
-        <div class="trace-meta">${escH(S.user?.rol==="repartidor"?sinFechas(s.meta):s.meta)}</div>
-      </div>
-    </div>`).join("")}</div>`:""}
-  ${S.user?.rol==="logistica"?`<div style="margin:4px 0 6px">${historialRecorridosHtml(r)}</div>`:""}
-  ${divider("DATOS")}
-  ${drow("Solicitante",solicitanteLabel(r))}
+  ${dsDetalleHtml(r)}
+  <div class="ds-extra">
   ${(r.tipoPedido==="bolsin" && r.destino==="Tesorería" && !filasPrecintoDe(r).length)?`
   <div class="alert-info" style="margin-bottom:10px;border-left-color:var(--amber)">🔒 Este envío es anterior a la carga de precintos: no tiene números de precinto registrados.</div>`:""}
   ${r.detalleCajas?(()=>{
@@ -18104,16 +18252,19 @@ function renderDetalle(){
       </div>
     </div>`;
   })():""}
-  ${(S.user?.rol==="repartidor"?"":drow("Fecha requerida",fd(r.fechaRequerida),true))}
-  ${r.observaciones?drow("Observaciones",r.observaciones):""}
-  ${r.adjuntoUrl?`<div class="field"><label>Adjunto</label><a href="${escH(r.adjuntoUrl)}" target="_blank" rel="noopener">
-    <img src="${escH(r.adjuntoUrl)}" style="max-width:220px;border-radius:8px;margin-top:4px;display:block;cursor:zoom-in" onclick="event.preventDefault();verImagenAmpliada('${escH(r.adjuntoUrl)}')" onerror="this.style.display='none';this.nextSibling.style.display='inline'"/>
-    <span style="display:none;color:var(--blue)">📎 Ver archivo adjunto</span>
-  </a></div>`:""}
-  ${fotoRetiroDe(r)?`<div class="field"><label>🧾 Factura / remito del retiro</label>${/\.pdf($|\?)/i.test(fotoRetiroDe(r))
-      ?`<a href="${escH(fotoRetiroDe(r))}" target="_blank" rel="noopener">📄 Ver el remito (PDF)</a>`
-      :`<img class="rt-det" src="${escH(fotoRetiroDe(r))}" alt="Remito" onclick="verImagenAmpliada('${escH(fotoRetiroDe(r))}')"/>`}</div>`:""}
-  ${comentarioLogistica(r)&&!esLogistica?`<div class="alert-info" style="margin-top:8px"><strong>💬 Logística:</strong> ${escH(comentarioLogistica(r))}</div>`:""}
+  </div>
+  <button class="tz-mas" id="tz-mas" onclick="S.trazaDet=!S.trazaDet;render()">${S.trazaDet?"▴ Ocultar todos los movimientos":"▾ Ver todos los movimientos"}</button>
+  ${S.trazaDet?`<div class="tz-det">${steps.map((s,i)=>`
+    <div class="trace-step">
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div class="trace-dot" style="background:${s.dot}"></div>
+        ${i<steps.length-1?`<div class="trace-line" style="height:30px"></div>`:""}
+      </div>
+      <div class="trace-body">
+        <div class="trace-title">${escH(s.title)}</div>
+        <div class="trace-meta">${escH(S.user?.rol==="repartidor"?sinFechas(s.meta):s.meta)}</div>
+      </div>
+    </div>`).join("")}</div>`:""}
   ${puedeReprogramar?`
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
       <button class="btn btn-warn btn-md btn-full" onclick="closeModal();openReprogramarCopia('${escH(r.id)}')">
@@ -18160,9 +18311,7 @@ function renderDetalle(){
       <button class="btn btn-warn btn-md btn-full" onclick="abrirNoSeHizo('${escH(r.id)}')">⚠️ No se hizo (aunque figure cerrada)</button>
     </div>`:""}
   ${esLogistica && !["Entregada","Cerrada sin reclamos","Rechazada","Cancelada"].includes(r.estado)?`
-    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
-      <button class="btn btn-primary btn-md btn-full" id="dt-gestionar" onclick="openGestionar('${escH(r.id)}')">✏️ Gestionar esta solicitud</button>
-    </div>`:""}`;
+    <button type="button" class="ds-gestionar" id="dt-gestionar" onclick="openGestionar('${escH(r.id)}')">${DS_SVG.lapiz} Gestionar esta solicitud</button>`:""}`;
 }
 
 // ── Gestionar (Logística) ────────────────────────────────
