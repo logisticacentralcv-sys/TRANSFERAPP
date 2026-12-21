@@ -1979,7 +1979,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261221-1142";
+const APP_VERSION = "20261221-1406";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2390,7 +2390,7 @@ let S = {
 
   // UI – filtros logística
   fEstado:"", fSucursal:"", fDestino:"", fPrioridad:"", fFecha:fechaISO(), fRecorrido:"", fSolicitante:"",
-  fFechaRequerida:"", fTexto:"", fSoloActivas:false,
+  fFechaRequerida:"", fTexto:"",
   fSucFecha:"", fPlanFecha:"",
   logSeleccion: new Set(),
   modoSeleccion: false,
@@ -7470,7 +7470,9 @@ function renderPlanificacion(){
   const open  = mine.filter(r=>!estaCerradaParaSucursal(r));
   const hist  = mine.filter(r=>estaCerradaParaSucursal(r));
   const list  = S.tabSuc==="historial" ? hist : open;
-  const listF = S.fPlanFecha ? list.filter(r=>r.createdAt && r.createdAt.startsWith(S.fPlanFecha)) : list;
+  S.fPlan = S.fPlan || {fFecha:S.fPlanFecha||""};
+  const listF = list.filter(r=>pasaFiltrosSol(r,S.fPlan));
+  const verLista = !(verMetDev||verReclamo||verMant);
 
   return `
   <div style="animation:fadeUp .3s ease">
@@ -7505,8 +7507,8 @@ function renderPlanificacion(){
         ${puedeVerReclamos()?`<button class="tab ${verReclamo?"active":""}" onclick="S.tabSuc='reclamo';render()">🔁 Reclamos</button>`:""}
         ${puedePedirMant()?`<button class="tab ${verMant?"active":""}" onclick="S.tabSuc='mant';render()">🔧 Mantenimiento${S.mant?(()=>{ const n=misPedidosMant().filter(mantAbierto).length; return n?`<span class="tab-n">${n}</span>`:""; })():""}</button>`:""}
       </div>
-      ${(verMetDev||verReclamo||verMant)?"":datePill(S.fPlanFecha,"fPlanFecha")}
     </div>
+    ${verLista?panelFiltrosSolHtml(S.fPlan,"S.fPlan",listF.length):""}
     ${verMant ? `<div class="vt-content">${renderMisPedidosMant()}</div>` : verMetDev ? `<div class="vt-content">${renderMetricasDevoluciones()}</div>` : verReclamo ? `<div class="vt-content">${renderReclamoProveedor()}</div>` : solicitudesLista(listF,"plan-"+(S.tabSuc||"abiertas"),r=>{
       // Planificación/RRHH/etc puede confirmar recepción cuando destino es fábrica/depósito
       const esDestinoFab = ["fábrica","fabrica","depósito","deposito","deposito central"].includes((r.destino||"").trim().toLowerCase());
@@ -7518,7 +7520,7 @@ function renderPlanificacion(){
         ${["Aprobada","Programada"].includes(r.estado) && !esOrigenOtraDireccion(r)?`<button class="btn btn-success btn-sm" onclick="openListo('${escH(r.id)}')">✅ Marcar lista</button>`:""}
         ${puedeDarEntregada(r)?`<button class="btn btn-ghost btn-sm" onclick="abrirDarEntregada('${escH(r.id)}')" title="Si sabés que se entregó y no quedó registrado">📦✅ Dar como entregada</button>`:""}`.trim();
       return solicitudCard(r, `${escH(origenLabel(r))} <span style="color:var(--faint)">→</span> ${escH(r.destino)}`, botones);
-    }, S.fPlanFecha?"No hay solicitudes en esa fecha":S.tabSuc==="abiertas"?"No hay solicitudes abiertas":"Sin historial")}
+    }, hayFiltrosSol(S.fPlan)?"No hay solicitudes con esos filtros":S.tabSuc==="abiertas"?"No hay solicitudes abiertas":"Sin historial")}
   </div>`;
 }
 
@@ -11220,28 +11222,92 @@ function botonVerMas(clave, total, estilo){
   return `<div class="ver-mas" style="${estilo||""}"><button class="btn btn-ghost btn-md" onclick="S.pag['${clave}'].n+=${PAGINA_LISTA};render()">Ver ${Math.min(PAGINA_LISTA,resto)} más</button><span>Mostrando ${fmtNum(n)} de ${fmtNum(total)}</span></div>`;
 }
 
+// ══ Filtros de transferencias: los mismos para Logística y Planificación ══
+// f = dónde están guardados (S para Logística, S.fPlan para Planificación); ruta = cómo se escribe desde el HTML
+const CLAVES_FILTRO_SOL=["fEstado","fSucursal","fDestino","fPrioridad","fFecha","fFechaRequerida","fRecorrido","fSolicitante","fTexto","fRepartidor","fTipo"];
+function pasaFiltrosSol(r, f){
+  if(f.fEstado    && r.estado    !==f.fEstado)    return false;
+  if(f.fSucursal  && r.sucursal!==f.fSucursal && r.area!==f.fSucursal && origenLabel(r)!==f.fSucursal) return false;
+  if(f.fDestino   && r.destino   !==f.fDestino)   return false;
+  if(f.fPrioridad && r.prioridad !==f.fPrioridad) return false;
+  if(f.fFecha     && !String(r.createdAt||"").startsWith(f.fFecha)) return false;
+  if(f.fFechaRequerida && !(r.fechaRequerida||"").startsWith(f.fFechaRequerida)) return false;
+  if(f.fRecorrido && r.recorrido !==f.fRecorrido) return false;
+  if(!filtroRepTipo(r,f)) return false;
+  if(f.fSolicitante && !(solicitanteLabel(r)||"").toLowerCase().includes(f.fSolicitante.trim().toLowerCase())) return false;
+  if(f.fTexto){
+    const q = f.fTexto.trim().toLowerCase();
+    const campos = [r.id,r.descripcion,r.sucursal,r.area,r.destino,solicitanteLabel(r),r.observaciones,r.comentario,r.recorrido,r.unidad]
+      .map(v=>(v||"").toString().toLowerCase());
+    if(!campos.some(v=>v.includes(q))) return false;
+  }
+  return true;
+}
+const hayFiltrosSol = f => CLAVES_FILTRO_SOL.some(k=>f[k]);
+const firmaFiltrosSol = f => CLAVES_FILTRO_SOL.map(k=>f[k]||"").join("|");
+function limpiarFiltrosSol(ruta){ const f=ruta==="S"?S:S.fPlan; CLAVES_FILTRO_SOL.forEach(k=>f[k]=""); render(); }
+function panelFiltrosSolHtml(f, ruta, nResultados){
+  const recOpts=S.recorridos.length?S.recorridos:["SUR","CENTRO","NORTE"];
+  return `<div class="card" style="margin-bottom:20px;padding:14px 16px">
+    <div class="filter-grid">
+      <div class="field" style="margin-bottom:0"><label>Estado</label>
+        <select onchange="${ruta}.fEstado=this.value;render()">
+          <option value="">Todos</option>${ESTADOS.map(s=>`<option ${f.fEstado===s?"selected":""}>${escH(s)}</option>`).join("")}
+        </select></div>
+      <div class="field" style="margin-bottom:0"><label>Origen</label>
+        <select onchange="${ruta}.fSucursal=this.value;render()">
+          <option value="">Todos los orígenes</option>
+          ${[...getSucursales(),...(S.destinos.length?S.destinos:["Compras","RRHH","Logística"])].filter((v,i,a)=>a.indexOf(v)===i).map(s=>`<option ${f.fSucursal===s?"selected":""}>${escH(s)}</option>`).join("")}
+        </select></div>
+      <div class="field" style="margin-bottom:0"><label>Destino</label>
+        <select onchange="${ruta}.fDestino=this.value;render()">
+          <option value="">Todos los destinos</option>
+          ${getDestinos().map(s=>`<option ${f.fDestino===s?"selected":""}>${escH(s)}</option>`).join("")}
+        </select></div>
+      <div class="field" style="margin-bottom:0"><label>Prioridad</label>
+        <select onchange="${ruta}.fPrioridad=this.value;render()">
+          <option value="">Todas</option>${PRIORIDADES.map(p=>`<option ${f.fPrioridad===p?"selected":""}>${p}</option>`).join("")}
+        </select></div>
+      <div class="field" style="margin-bottom:0"><label>Recorrido</label>
+        <select onchange="${ruta}.fRecorrido=this.value;render()">
+          <option value="">Todos</option>${recOpts.map(r=>`<option ${f.fRecorrido===r?"selected":""}>${escH(r)}</option>`).join("")}
+        </select></div>
+      <div class="field" style="margin-bottom:0"><label>Repartidor</label>
+        <select onchange="${ruta}.fRepartidor=this.value;render()">
+          <option value="">Todos</option>${(()=>{ const vistos=new Set(), ns=[];
+            [...(S.usuarios||[]).filter(u=>u.tipo==="REPARTIDOR" && u.activo!=="no").map(u=>u.nombre), ...S.requests.map(r=>r.nombreQuienLevanto)].forEach(n=>{ const k=normNotif(n||""); if(n && !vistos.has(k)){ vistos.add(k); ns.push(n); } });
+            return ns.sort((a,b)=>a.localeCompare(b)).map(n=>`<option ${normNotif(f.fRepartidor||"")===normNotif(n)?"selected":""}>${escH(n)}</option>`).join(""); })()}
+        </select></div>
+      <div class="field" style="margin-bottom:0"><label>Tipo</label>
+        <select onchange="${ruta}.fTipo=this.value;render()">
+          <option value="">Todos</option>
+          <option value="transferencia" ${f.fTipo==="transferencia"?"selected":""}>Transferencias</option>
+          <option value="bolsin" ${f.fTipo==="bolsin"?"selected":""}>🎒 Bolsines</option>
+          <option value="retiro" ${f.fTipo==="retiro"?"selected":""}>📦 Retiros</option>
+        </select></div>
+      <div class="field" style="margin-bottom:0"><label>Fecha (creación)</label>
+        <input type="date" class="inp" value="${escH(f.fFecha||"")}" onchange="${ruta}.fFecha=this.value;render()"/>
+      </div>
+      <div class="field" style="margin-bottom:0"><label>Fecha requerida</label>
+        <input type="date" class="inp" value="${escH(f.fFechaRequerida||"")}" onchange="${ruta}.fFechaRequerida=this.value;render()"/>
+      </div>
+      <div class="field" style="margin-bottom:0"><label>Solicitante</label>
+        <input type="text" id="f-solicitante" class="inp" placeholder="Buscar por nombre... (Enter)" value="${escH(f.fSolicitante||"")}"
+          onkeydown="if(event.key==='Enter'){${ruta}.fSolicitante=this.value;render();}"
+          onblur="${ruta}.fSolicitante=this.value;render();"/>
+      </div>
+      <div class="field" style="margin-bottom:0;grid-column:1/-1"><label>🔎 Buscar en todo (N°, descripción, origen, destino, comentario...)</label>
+        <input type="text" id="f-texto" class="inp" placeholder="Escribí y aparece todo lo que coincida..." value="${escH(f.fTexto||"")}"
+          oninput="${ruta}.fTexto=this.value;render()"/>
+      </div>
+    </div>
+    ${hayFiltrosSol(f)?`<div class="filter-bar"><span>${nResultados} resultado${nResultados!==1?"s":""}</span><button class="btn btn-ghost btn-sm" onclick="limpiarFiltrosSol('${ruta}')">✕ Limpiar</button></div>`:""}
+  </div>`;
+}
 function renderLogTabla(){
   const f=S;
-  const filtered=S.requests.filter(r=>{
-    if(f.fSoloActivas && !["Aprobada","Programada","Lista para retirar","En tránsito","En fábrica"].includes(r.estado)) return false;
-    if(f.fEstado    && r.estado    !==f.fEstado)    return false;
-    if(f.fSucursal  && r.sucursal!==f.fSucursal && r.area!==f.fSucursal && origenLabel(r)!==f.fSucursal) return false;
-    if(f.fDestino   && r.destino   !==f.fDestino)   return false;
-    if(f.fPrioridad && r.prioridad !==f.fPrioridad) return false;
-    if(f.fFecha     && !r.createdAt.startsWith(f.fFecha)) return false;
-    if(f.fFechaRequerida && !(r.fechaRequerida||"").startsWith(f.fFechaRequerida)) return false;
-    if(f.fRecorrido && r.recorrido !==f.fRecorrido) return false;
-    if(!filtroRepTipo(r,f)) return false;
-    if(f.fSolicitante && !(solicitanteLabel(r)||"").toLowerCase().includes(f.fSolicitante.trim().toLowerCase())) return false;
-    if(f.fTexto){
-      const q = f.fTexto.trim().toLowerCase();
-      const campos = [r.id,r.descripcion,r.sucursal,r.area,r.destino,solicitanteLabel(r),r.observaciones,r.comentario,r.recorrido,r.unidad]
-        .map(v=>(v||"").toString().toLowerCase());
-      if(!campos.some(v=>v.includes(q))) return false;
-    }
-    return true;
-  });
-  const hasF=f.fEstado||f.fSucursal||f.fDestino||f.fPrioridad||f.fFecha||f.fFechaRequerida||f.fRecorrido||f.fSolicitante||f.fTexto||f.fSoloActivas||f.fRepartidor||f.fTipo;
+  const filtered=S.requests.filter(r=>pasaFiltrosSol(r,f));
+  const hasF=hayFiltrosSol(f);
   const reqs=S.requests;
   const recOpts=S.recorridos.length?S.recorridos:["SUR","CENTRO","NORTE"];
 
@@ -11270,66 +11336,7 @@ function renderLogTabla(){
         </div>`).join("")}
     </div>
   </div>`:""}
-  <div class="card" style="margin-bottom:20px;padding:14px 16px">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
-      <button class="btn ${S.fSoloActivas?"btn-primary":"btn-ghost"} btn-sm" onclick="S.fSoloActivas=!S.fSoloActivas;render()">
-        🚚 Solo activas ${S.fSoloActivas?"✓":""}
-      </button>
-    </div>
-    <div class="filter-grid">
-      <div class="field" style="margin-bottom:0"><label>Estado</label>
-        <select onchange="S.fEstado=this.value;render()">
-          <option value="">Todos</option>${ESTADOS.map(s=>`<option ${f.fEstado===s?"selected":""}>${escH(s)}</option>`).join("")}
-        </select></div>
-      <div class="field" style="margin-bottom:0"><label>Origen</label>
-        <select onchange="S.fSucursal=this.value;render()">
-          <option value="">Todos los orígenes</option>
-          ${[...getSucursales(),...(S.destinos.length?S.destinos:["Compras","RRHH","Logística"])].filter((v,i,a)=>a.indexOf(v)===i).map(s=>`<option ${f.fSucursal===s?"selected":""}>${escH(s)}</option>`).join("")}
-        </select></div>
-      <div class="field" style="margin-bottom:0"><label>Destino</label>
-        <select onchange="S.fDestino=this.value;render()">
-          <option value="">Todos los destinos</option>
-          ${getDestinos().map(s=>`<option ${f.fDestino===s?"selected":""}>${escH(s)}</option>`).join("")}
-        </select></div>
-      <div class="field" style="margin-bottom:0"><label>Prioridad</label>
-        <select onchange="S.fPrioridad=this.value;render()">
-          <option value="">Todas</option>${PRIORIDADES.map(p=>`<option ${f.fPrioridad===p?"selected":""}>${p}</option>`).join("")}
-        </select></div>
-      <div class="field" style="margin-bottom:0"><label>Recorrido</label>
-        <select onchange="S.fRecorrido=this.value;render()">
-          <option value="">Todos</option>${recOpts.map(r=>`<option ${f.fRecorrido===r?"selected":""}>${escH(r)}</option>`).join("")}
-        </select></div>
-      <div class="field" style="margin-bottom:0"><label>Repartidor</label>
-        <select onchange="S.fRepartidor=this.value;render()">
-          <option value="">Todos</option>${(()=>{ const vistos=new Set(), ns=[];
-            [...(S.usuarios||[]).filter(u=>u.tipo==="REPARTIDOR" && u.activo!=="no").map(u=>u.nombre), ...S.requests.map(r=>r.nombreQuienLevanto)].forEach(n=>{ const k=normNotif(n||""); if(n && !vistos.has(k)){ vistos.add(k); ns.push(n); } });
-            return ns.sort((a,b)=>a.localeCompare(b)).map(n=>`<option ${normNotif(f.fRepartidor||"")===normNotif(n)?"selected":""}>${escH(n)}</option>`).join(""); })()}
-        </select></div>
-      <div class="field" style="margin-bottom:0"><label>Tipo</label>
-        <select onchange="S.fTipo=this.value;render()">
-          <option value="">Todos</option>
-          <option value="transferencia" ${f.fTipo==="transferencia"?"selected":""}>Transferencias</option>
-          <option value="bolsin" ${f.fTipo==="bolsin"?"selected":""}>🎒 Bolsines</option>
-          <option value="retiro" ${f.fTipo==="retiro"?"selected":""}>📦 Retiros</option>
-        </select></div>
-      <div class="field" style="margin-bottom:0"><label>Fecha (creación)</label>
-        <input type="date" class="inp" value="${f.fFecha}" onchange="S.fFecha=this.value;render()"/>
-      </div>
-      <div class="field" style="margin-bottom:0"><label>Fecha requerida</label>
-        <input type="date" class="inp" value="${f.fFechaRequerida}" onchange="S.fFechaRequerida=this.value;render()"/>
-      </div>
-      <div class="field" style="margin-bottom:0"><label>Solicitante</label>
-        <input type="text" id="f-solicitante" class="inp" placeholder="Buscar por nombre... (Enter)" value="${escH(f.fSolicitante)}"
-          onkeydown="if(event.key==='Enter'){S.fSolicitante=this.value;render();}"
-          onblur="S.fSolicitante=this.value;render();"/>
-      </div>
-      <div class="field" style="margin-bottom:0;grid-column:1/-1"><label>🔎 Buscar en todo (N°, descripción, origen, destino, comentario...)</label>
-        <input type="text" id="f-texto" class="inp" placeholder="Escribí y aparece todo lo que coincida..." value="${escH(f.fTexto)}"
-          oninput="S.fTexto=this.value;render()"/>
-      </div>
-    </div>
-    ${hasF?`<div class="filter-bar"><span>${filtered.length} resultado${filtered.length!==1?"s":""}</span><button class="btn btn-ghost btn-sm" onclick="clearFilters()">✕ Limpiar</button></div>`:""}
-  </div>
+  ${panelFiltrosSolHtml(f,"S",filtered.length)}
   <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
     ${puede("cambioMasivo")?`<button class="btn ${S.modoSeleccion?"btn-primary":"btn-ghost"} btn-sm" onclick="S.modoSeleccion=!S.modoSeleccion; if(!S.modoSeleccion) S.logSeleccion=new Set(); render()">
       ${S.modoSeleccion?"✕ Cancelar selección":"◯ Seleccionar"}
@@ -11365,7 +11372,7 @@ function renderLogTabla(){
         </tr></thead>
         <tbody>
           ${filtered.length===0?`<tr class="empty-row"><td colspan="${S.modoSeleccion?10:9}">Sin resultados</td></tr>`:""}
-          ${paginar("log",filtered,[f.fSoloActivas,f.fEstado,f.fSucursal,f.fDestino,f.fPrioridad,f.fFecha,f.fFechaRequerida,f.fRecorrido,f.fSolicitante,f.fTexto,f.fRepartidor,f.fTipo].join("|")).map(r=>`<tr onclick="openDetalle('${escH(r.id)}')" style="cursor:pointer">
+          ${paginar("log",filtered,firmaFiltrosSol(f)).map(r=>`<tr onclick="openDetalle('${escH(r.id)}')" style="cursor:pointer">
             ${S.modoSeleccion?`<td onclick="event.stopPropagation()"><input type="checkbox" class="chk-round" ${S.logSeleccion.has(r.id)?"checked":""} onchange="toggleLogSeleccion('${escH(r.id)}',this.checked)"/></td>`:""}
             <td><div class="id-cell">${escH(r.id)}</div><div class="lt-sub">${fdt(r.createdAt)}</div></td>
             <td><div class="lt-ruta"><strong>${escH(origenLabel(r))}</strong> → ${escH(r.destino||"—")}</div><div class="lt-sub sol">${escH(solicitanteLabel(r))}</div></td>
@@ -19267,7 +19274,7 @@ function checkOtraDireccion(){
   if(mark) mark.style.display = show ? "inline" : "none";
 }
 
-function clearFilters(){ S.fEstado=S.fSucursal=S.fDestino=S.fPrioridad=S.fFecha=S.fFechaRequerida=S.fRecorrido=S.fSolicitante=S.fTexto=S.fRepartidor=S.fTipo=""; S.fSoloActivas=false; render(); }
+function clearFilters(){ limpiarFiltrosSol("S"); }
 // Repartidores que llevaron o tienen una transferencia (en cualquier tramo)
 function repartidoresDe(r){
   const p=portadorSolicitud(r)||{};
@@ -19585,21 +19592,11 @@ function toggleLogSeleccion(id, checked){
   render();
 }
 function toggleLogSeleccionTodos(checked){
-  // Aplica solo sobre lo que está filtrado/visible en este momento
+  // Aplica solo sobre lo que está filtrado/visible en este momento (mismos filtros que la tabla)
   const f=S;
-  const filtered=S.requests.filter(r=>{
-    if(f.fEstado    && r.estado    !==f.fEstado)    return false;
-    if(f.fSucursal  && r.sucursal!==f.fSucursal && r.area!==f.fSucursal && origenLabel(r)!==f.fSucursal) return false;
-    if(f.fDestino   && r.destino   !==f.fDestino)   return false;
-    if(f.fPrioridad && r.prioridad !==f.fPrioridad) return false;
-    if(f.fFecha     && !r.createdAt.startsWith(f.fFecha)) return false;
-    if(f.fRecorrido && r.recorrido !==f.fRecorrido) return false;
-    if(!filtroRepTipo(r,f)) return false;
-    if(f.fSolicitante && !(solicitanteLabel(r)||"").toLowerCase().includes(f.fSolicitante.trim().toLowerCase())) return false;
-    return true;
-  });
+  const filtered=S.requests.filter(r=>pasaFiltrosSol(r,f));
   // Solo lo que está a la vista (las primeras 50); si querés más, tocá "Ver más" y volvé a marcar
-  const visibles=paginar("log",filtered,[f.fSoloActivas,f.fEstado,f.fSucursal,f.fDestino,f.fPrioridad,f.fFecha,f.fFechaRequerida,f.fRecorrido,f.fSolicitante,f.fTexto,f.fRepartidor,f.fTipo].join("|"));
+  const visibles=paginar("log",filtered,firmaFiltrosSol(f));
   if(checked) visibles.forEach(r=>S.logSeleccion.add(r.id));
   else visibles.forEach(r=>S.logSeleccion.delete(r.id));
   render();
