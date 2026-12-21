@@ -228,6 +228,38 @@ tr:hover td{background:var(--s2)}
 .dt-por{font-size:11px;color:var(--teal);white-space:nowrap}
 .dt-que{font-size:13.5px;color:var(--muted);margin:0 2px 10px;overflow-wrap:anywhere}
 @media (max-width:520px){ .dt-n{font-size:15px} .dt-ruta{padding:10px 12px} }
+/* ── Menú lateral (árbol de categorías) ── */
+.nv-lateral{position:fixed;left:0;top:var(--nav-h,66px);bottom:0;width:256px;background:var(--s1);border-right:1px solid var(--border);overflow-y:auto;z-index:150;padding:10px 8px 28px;scrollbar-width:thin}
+.nv-lateral.oculto{display:none}
+main.con-nav{margin:0 0 0 256px;max-width:none;width:calc(100% - 256px)}
+.nv-cab{display:flex;align-items:center;justify-content:space-between;padding:2px 6px 8px 10px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.nv-btn{background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px;padding:3px 9px;border-radius:6px;font-family:var(--font)}
+.nv-btn:hover{background:var(--s2);color:var(--text)}
+.nv-it{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:none;border:0;color:var(--muted);font-family:var(--font);font-size:13.5px;padding:8px 10px;border-radius:8px;cursor:pointer;line-height:1.3;margin:1px 0}
+.nv-it:hover{background:var(--s2);color:var(--text)}
+.nv-it:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.nv-cat{font-weight:700;color:var(--text)}
+.nv-hijos .nv-cat{font-weight:600;color:var(--muted)}
+.nv-cat.act>.nv-t{color:var(--amber)}
+.nv-car{display:inline-block;width:12px;flex-shrink:0;font-size:10px;color:var(--faint);transition:transform .15s}
+.nv-cat.ab .nv-car{transform:rotate(90deg)}
+.nv-hijos{margin:0 0 4px 15px;padding-left:8px;border-left:1px solid var(--border2)}
+.nv-hoja.on{background:#f5a6231c;color:var(--amber);font-weight:700}
+.nv-hoja.on::before{content:"";width:3px;align-self:stretch;border-radius:2px;background:var(--amber);margin:-2px 4px -2px -6px}
+.nv-migas{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:36px}
+.nv-donde{font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nv-donde strong{color:var(--text);font-size:15px}
+.nv-sep{color:var(--faint)}
+.nv-solo-cel{display:none}
+@media (max-width:1000px){
+  main.con-nav{margin:0 auto;width:100%}
+  .nv-lateral,.nv-lateral.oculto{display:block;top:0;z-index:400;width:min(300px,86vw);transform:translateX(-102%);transition:transform .22s ease,visibility 0s linear .22s;box-shadow:0 0 40px rgba(0,0,0,.5);visibility:hidden}
+  .nv-lateral.abierto{transform:none;visibility:visible;transition:transform .22s ease}
+  .nv-fondo{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:390}
+  .nv-solo-cel{display:inline-flex} .nv-solo-compu{display:none}
+  .nv-it{padding:11px 10px;font-size:14.5px}
+}
+@media (prefers-reduced-motion: reduce){ .nv-lateral,.nv-car{transition:none} }
 .tz-mas{background:none;border:0;color:var(--blue);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 0;margin:0 0 10px}
 .tz-det{border-left:2px solid var(--border);padding-left:12px;margin-bottom:6px}
 @media (max-width:520px){ .tz-card{padding:12px 12px 10px} .tz-pasos{margin:14px -6px 0} .tz-p{min-width:58px;padding:0 2px} .tz-dot{width:26px;height:26px;font-size:12px} .tz-seg{top:12px} .tz-camion{font-size:15px;top:1px;left:-7px}
@@ -1925,7 +1957,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261221-0721";
+const APP_VERSION = "20261221-0745";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -7332,7 +7364,8 @@ function renderApp(){
       <button class="btn btn-ghost btn-sm" onclick="doLogout()" title="Cerrar sesión">🚪<span class="nav-lbl">Salir</span></button>
     </div>
   </nav>
-  <main>${mainContent}${avisoHistorialHtml()}</main>
+  ${navLateralHtml()}
+  <main class="${navLateralVisible()&&!S.navOculta?"con-nav":""}">${mainContent}${avisoHistorialHtml()}</main>
   ${S.toast?renderToast():""}`;
 }
 
@@ -7874,6 +7907,100 @@ function vistasDevoluciones(fresco, carne){
     ...(fresco?[["dif","📏 Diferencias: lo declarado vs. lo que llegó"]]:[]),
   ];
 }
+// ══════════════════════════════════════════════════════════
+//  MENÚ LATERAL (Logística y Admin): categorías → subcategorías → pantallas,
+//  como un árbol que se va abriendo. En la compu queda fijo a la izquierda
+//  (se puede esconder); en el celular se abre con «☰ Menú».
+// ══════════════════════════════════════════════════════════
+// Convierte el menú de una pestaña (grupos + opciones) en ramas del árbol
+function _ramaMenuTab(ctx, menuId, tabActivo){
+  const out=[]; let grupo=null, gi=0;
+  itemsMenuTab(menuId).forEach((it,i)=>{
+    if(it.g){ grupo={key:`${ctx}:${menuId}:g${gi++}`, t:it.g, hijos:[]}; out.push(grupo); return; }
+    const hoja={key:`${ctx}:${menuId}:${i}`, t:it.t, on:!!(tabActivo&&it.on), fn:()=>{ const act=ACTIVAR_TAB[ctx]&&ACTIVAR_TAB[ctx][menuId]; if(act) act(); it.fn(); }};
+    (grupo?grupo.hijos:out).push(hoja);
+  });
+  // un grupo con una sola opción no necesita abrirse: queda la opción sola
+  return out.map(n=>n.hijos&&n.hijos.length===1?{...n.hijos[0], t:n.hijos[0].t}:n);
+}
+function arbolNav(){
+  const u=S.user||{};
+  if(S.vista && S.vista!=="main") return null;   // pantallas completas (Quejas, Devoluciones, pickeo…) siguen igual
+  if(u.rol==="logistica"){
+    const T=[];
+    T.push({key:"log:sol", t:"📋 Solicitudes", on:S.tabLog==="solicitudes", fn:()=>{ S.tabLog="solicitudes"; }});
+    if(puede("metricas")) T.push({key:"log:kpi", t:"📊 KPI's Logística", hijos:_ramaMenuTab("log","kpi",S.tabLog==="metricas")});
+    if(puede("recorridos")) T.push({key:"log:rec", t:"🗺️ Recorridos", on:S.tabLog==="recorridos", fn:()=>{ S.tabLog="recorridos"; }});
+    if(puede("flota")) T.push({key:"log:flota", t:"🚚 Dashboard", hijos:[
+      {key:"log:flota:vivo", t:"🟢 En vivo", on:S.tabLog==="flotaDash"&&S.flotaVista!=="carga", fn:()=>{ S.tabLog="flotaDash"; S.flotaVista=""; if(!S.flotaDash) cargarDashboardFlota(); }},
+      {key:"log:flota:carga", t:"📅 Carga por día", on:S.tabLog==="flotaDash"&&S.flotaVista==="carga", fn:()=>{ S.tabLog="flotaDash"; abrirCargaDia(); }}]});
+    if(puede("devMetricas")) T.push({key:"log:devmet", t:"📉 Métricas de devoluciones", hijos:_ramaMenuTab("log","devmet",S.tabLog==="devMetricas")});
+    if(puede("mantenimiento")) T.push({key:"log:mant", t:"🔧 Mantenimiento", hijos:_ramaMenuTab("log","mant",S.tabLog==="mantenimiento")});
+    else if(puedePedirMant()) T.push({key:"log:pmant", t:"🔧 Pedidos de mantenimiento", on:S.tabLog==="pedidosMant", fn:()=>{ S.tabLog="pedidosMant"; }});
+    return T;
+  }
+  if(u.rol==="admin"){
+    const t=S.adminTab||"solicitudes";
+    return [
+      {key:"adm:sol", t:"📋 Solicitudes", on:t==="solicitudes", fn:()=>{ S.adminTab="solicitudes"; }},
+      {key:"adm:usu", t:"👤 Usuarios", on:t==="usuarios", fn:()=>{ S.adminTab="usuarios"; }},
+      {key:"adm:devmet", t:"📉 Métricas de devoluciones", hijos:_ramaMenuTab("admin","devmet",t==="devmet")},
+      {key:"adm:cat", t:"📚 Catálogo", on:t==="catalogo", fn:()=>{ S.adminTab="catalogo"; }},
+      {key:"adm:rec", t:"🚛 Recorridos", on:t==="recorridos", fn:()=>{ S.adminTab="recorridos"; S.subTabRec="armar"; S.armadosCargados=false; }},
+      {key:"adm:mant", t:"🔧 Mantenimiento", hijos:_ramaMenuTab("admin","mant",t==="mant")},
+      {key:"adm:conf", t:"⚙️ Configuración", on:t==="config", fn:()=>{ S.adminTab="config"; }},
+    ];
+  }
+  return null;
+}
+const _navTieneActivo = n => n.hijos ? n.hijos.some(_navTieneActivo) : !!n.on;
+function _navAbierta(n){ const v=(S.navAb||{})[n.key]; return v===undefined ? _navTieneActivo(n) : v; }
+function _navBuscar(nodos, key){ for(const n of nodos||[]){ if(n.key===key) return n; const h=n.hijos&&_navBuscar(n.hijos,key); if(h) return h; } return null; }
+function _navCamino(nodos){ for(const n of nodos||[]){ if(n.hijos){ const c=_navCamino(n.hijos); if(c) return [n,...c]; } else if(n.on) return [n]; } return null; }
+function navToggle(key){ const n=_navBuscar(arbolNav(),key); if(!n) return; S.navAb={...(S.navAb||{}), [key]:!_navAbierta(n)}; render(); }
+function navIr(key){
+  const n=_navBuscar(arbolNav(),key); if(!n||!n.fn) return;
+  S.menuTab=null; S.navMovil=false;
+  n.fn();
+  try{ _navAnim="tab"; }catch(e){}
+  render(); window.scrollTo({top:0,behavior:"smooth"});
+}
+function navAbrir(){ if(window.innerWidth<=1000){ S.navMovil=true; render(); } else navOcultar(false); }
+function navOcultar(v){ S.navOculta=!!v; try{ localStorage.setItem("tl_nav_oculta", v?"1":""); }catch(e){} render(); }
+function navLateralVisible(){ return !!arbolNav() && !S.loading && S.view==="app"; }
+function _navNodosHtml(nodos, nivel){
+  return nodos.map(n=>{
+    if(n.hijos){
+      const ab=_navAbierta(n), act=_navTieneActivo(n);
+      return `<div class="nv-rama">
+        <button class="nv-it nv-cat ${act?"act":""} ${ab?"ab":""}" data-k="${escH(n.key)}" aria-expanded="${ab}" onclick="navToggle('${escH(n.key)}')"><span class="nv-car" aria-hidden="true">▸</span><span class="nv-t">${escH(n.t)}</span></button>
+        ${ab?`<div class="nv-hijos">${_navNodosHtml(n.hijos, nivel+1)}</div>`:""}
+      </div>`;
+    }
+    return `<button class="nv-it nv-hoja ${n.on?"on":""}" data-k="${escH(n.key)}" ${n.on?'aria-current="page"':""} onclick="navIr('${escH(n.key)}')">${nivel===0?`<span class="nv-car" aria-hidden="true"></span>`:""}<span class="nv-t">${escH(n.t)}</span></button>`;
+  }).join("");
+}
+function navLateralHtml(){
+  const T=arbolNav(); if(!T || !navLateralVisible()) return "";
+  return `<aside class="nv-lateral ${S.navMovil?"abierto":""} ${S.navOculta?"oculto":""}" id="nv-lateral" aria-label="Menú">
+      <div class="nv-cab"><span>Menú</span>
+        <button class="nv-btn nv-solo-compu" onclick="navOcultar(true)" title="Esconder el menú (más lugar para ver)">«</button>
+        <button class="nv-btn nv-solo-cel" onclick="S.navMovil=false;render()" aria-label="Cerrar el menú">✕</button></div>
+      <nav class="nv-arbol">${_navNodosHtml(T,0)}</nav>
+    </aside>
+    ${S.navMovil?`<div class="nv-fondo" onclick="S.navMovil=false;render()"></div>`:""}`;
+}
+// Arriba del contenido: dónde estoy (Mantenimiento › Resumen › Gasto por equipo) y el botón del menú
+function navMigasHtml(){
+  const T=arbolNav(); if(!T) return "";
+  const c=_navCamino(T)||[];
+  return `<div class="nv-migas" id="nv-migas">
+    <button class="btn btn-ghost btn-sm nv-abrir ${S.navOculta?"":"nv-solo-cel"}" onclick="navAbrir()" aria-label="Abrir el menú">☰ Menú</button>
+    <span class="nv-donde">${c.map((n,i)=>i===c.length-1?`<strong>${escH(n.t)}</strong>`:`<span>${escH(n.t)}</span><span class="nv-sep">›</span>`).join("")}</span>
+  </div>`;
+}
+try{ S.navOculta = localStorage.getItem("tl_nav_oculta")==="1"; }catch(e){}
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && typeof S!=="undefined" && S.navMovil){ S.navMovil=false; render(); } });
 function menuTabHtml(){
   const m=S.menuTab; if(!m) return "";
   let n=0;
@@ -7883,7 +8010,7 @@ function menuTabHtml(){
       : `<button class="tm-it ${it.on?"on":""}" role="menuitem" onclick="elegirMenuTab(${n++})"><span>${escH(it.t)}</span>${it.on?`<span class="tm-ok">✓</span>`:""}</button>`).join("")}</div>`;
 }
 // Dónde estoy (en vez de un desplegable adentro de la pantalla)
-const tituloSeccion = (...partes) => `<div class="tm-titulo">${partes.filter(Boolean).map((p,i)=>i?`<span class="tm-sep">›</span><strong>${escH(p)}</strong>`:`<span>${escH(p)}</span>`).join("")}</div>`;
+const tituloSeccion = (...partes) => navLateralVisible() ? "" : `<div class="tm-titulo">${partes.filter(Boolean).map((p,i)=>i?`<span class="tm-sep">›</span><strong>${escH(p)}</strong>`:`<span>${escH(p)}</span>`).join("")}</div>`;
 // se cierra si la página se mueve de verdad (no por un roce al tocar) o si cambia el ancho
 window.addEventListener("resize", ()=>{ if(typeof S!=="undefined" && S.menuTab && Math.abs(window.innerWidth-(S.menuTab.ww||0))>40) cerrarMenuTab(); });
 window.addEventListener("scroll", ()=>{ if(typeof S!=="undefined" && S.menuTab && Math.abs(window.scrollY-(S.menuTab.sy||0))>60) cerrarMenuTab(); }, {passive:true});
@@ -8603,17 +8730,7 @@ function renderAdmin(){
   return `
   <div style="animation:fadeUp .3s ease">
     ${pageHead("🔑 Administrador","Acceso total — solicitudes y usuarios",accesosRapidosHtml())}
-    <div class="toolbar">
-      <div class="tabs">
-        <button class="tab ${S.adminTab==="solicitudes"?"active":""}" onclick="S.adminTab='solicitudes';render()">📋 Solicitudes</button>
-        <button class="tab ${S.adminTab==="usuarios"?"active":""}" onclick="S.adminTab='usuarios';render()">👤 Usuarios</button>
-        ${tabConMenu("admin","devmet","📉 Métricas de devoluciones",S.adminTab==="devmet")}
-        <button class="tab ${S.adminTab==="catalogo"?"active":""}" onclick="S.adminTab='catalogo';render()">📚 Catálogo</button>
-        <button class="tab ${S.adminTab==="recorridos"?"active":""}" onclick="S.adminTab='recorridos';S.subTabRec='armar';S.armadosCargados=false;render()">🚛 Recorridos</button>
-        ${tabConMenu("admin","mant","🔧 Mantenimiento",S.adminTab==="mant")}
-        <button class="tab ${S.adminTab==="config"?"active":""}" onclick="S.adminTab='config';render()">⚙️ Configuración</button>
-      </div>
-    </div>
+    <div class="toolbar">${navMigasHtml()}</div>
     <div class="vt-content">${S.adminTab==="solicitudes"?renderAdminSolicitudes():S.adminTab==="usuarios"?renderAdminUsuarios():S.adminTab==="devmet"?renderMetricasDevoluciones():S.adminTab==="catalogo"?renderAdminCatalogo():S.adminTab==="recorridos"?renderRecorridosTab():S.adminTab==="mant"?renderMantenimiento():renderAdminConfig()}</div>
   </div>`;
 }
@@ -11008,11 +11125,7 @@ function renderLogistica(){
     ${puede("flota")?`<div id="flota-slot">${renderWidgetFlotaHoy()}</div>`:""}
     ${S.user?.perfil==="encargadoFresco"?renderEntregarAlRepartidorBanner():""}
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
-      <div class="tabs" style="margin-bottom:0">
-        ${tabs.map(([k,txt])=>{ const menu={metricas:"kpi",devMetricas:"devmet",mantenimiento:"mant"}[k];
-          return menu ? tabConMenu("log", menu, txt, S.tabLog===k)
-            : `<button class="tab ${S.tabLog===k?"active":""}" onclick="S.menuTab=null;S.tabLog='${k}';${k==="flotaDash"?"if(!S.flotaDash)cargarDashboardFlota();":""}render()">${txt}</button>`; }).join("")}
-      </div>
+      ${navMigasHtml()}
       <div class="actions-bar">
         ${!["recorridos","flotaDash","devMetricas","mantenimiento","pedidosMant"].includes(S.tabLog) && puede("nuevaTransferencia")?`<button class="btn btn-success btn-md" onclick="openModal('nuevaSol')">+ Nueva transferencia</button>`:""}
         ${accesosRapidosHtml()}
