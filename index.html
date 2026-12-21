@@ -203,6 +203,31 @@ tr:hover td{background:var(--s2)}
 .tz-p.pend .tz-lbl,.tz-p.salto .tz-lbl{color:var(--faint);font-weight:600}
 .tz-t{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono);white-space:nowrap}
 .tz-q{font-size:11px;color:var(--faint);margin-top:1px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.tz-p{cursor:pointer;border-radius:10px;transition:background .15s}
+.tz-p:hover{background:#ffffff08}
+.tz-p.sel{background:#ffffff0f}
+.tz-p.sel .tz-dot{outline:2px solid var(--text);outline-offset:2px}
+.tz-p:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tz-hint{font-size:11.5px;color:var(--faint);text-align:center;margin-top:8px}
+.tz-panel{margin-top:10px;background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.tz-panel-tit{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;margin-bottom:6px}
+.tz-x{background:none;border:0;color:var(--muted);font-size:14px;cursor:pointer;padding:2px 6px}
+.tz-it{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--border)}
+.tz-it:first-of-type{border-top:0}
+.tz-it-dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.tz-it-t{font-size:13px;font-weight:600}
+.tz-it-m{font-size:12.5px;color:var(--muted);line-height:1.45}
+.dt-ruta{display:flex;align-items:center;gap:10px;background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.dt-l{flex:1 1 0;min-width:0}
+.dt-dest{text-align:right}
+.dt-k{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.dt-n{font-size:17px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.dt-dir{font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.dt-f{display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:0}
+.dt-ar{font-size:20px;color:var(--amber);line-height:1}
+.dt-por{font-size:11px;color:var(--teal);white-space:nowrap}
+.dt-que{font-size:13.5px;color:var(--muted);margin:0 2px 10px;overflow-wrap:anywhere}
+@media (max-width:520px){ .dt-n{font-size:15px} .dt-ruta{padding:10px 12px} }
 .tz-mas{background:none;border:0;color:var(--blue);font-family:var(--font);font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 0;margin:0 0 10px}
 .tz-det{border-left:2px solid var(--border);padding-left:12px;margin-bottom:6px}
 @media (max-width:520px){ .tz-card{padding:12px 12px 10px} .tz-pasos{margin:14px -6px 0} .tz-p{min-width:58px;padding:0 2px} .tz-dot{width:26px;height:26px;font-size:12px} .tz-seg{top:12px} .tz-camion{font-size:15px;top:1px;left:-7px}
@@ -1900,7 +1925,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261219-0852";
+const APP_VERSION = "20261221-0721";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -7408,7 +7433,7 @@ function renderPlanificacion(){
 const puedeDarEntregada = r => !!r && esEncargadoDeposito() && puede("marcarEntregada") && !estaCerradaParaSucursal(r) && r.tipoPedido!=="devolucion";
 function abrirDarEntregada(id){
   const r=S.requests.find(x=>x.id===id); if(!puedeDarEntregada(r)) return;
-  S.darEntregada={id, nota:"", err:"", loading:false}; S.modal="darEntregada"; render();
+  S.darEntregada={id, nota:"", err:"", loading:false, repEntrego:repSugerido(r), repOtro:"", errRep:""}; S.modal="darEntregada"; render();
 }
 function renderDarEntregadaModal(){
   const d=S.darEntregada, r=d&&S.requests.find(x=>x.id===d.id); if(!r) return "";
@@ -7416,6 +7441,7 @@ function renderDarEntregadaModal(){
   return `<p style="font-size:14px;line-height:1.5;margin-bottom:10px">¿Se entregó la <strong>${escH(r.id)}</strong>?<br>
     <span style="color:var(--muted)">${escH(origenLabel(r))} → ${escH(r.destino)} · ${escH(r.descripcion||"")} · hoy está <strong>${escH(r.estado)}</strong></span></p>
     <div class="alert-info" style="margin-bottom:12px">Usalo solo si sabés que se entregó y no quedó registrado. Queda a tu nombre (<strong>${escH(quien)}</strong>) como un cambio hecho a mano.</div>
+    ${campoRepEntrego(d,"S.darEntregada")}
     <div class="field"><label>Comentario (opcional)</label><input class="inp" placeholder="Ej: la recibió Marta, me avisó por teléfono" value="${escH(d.nota)}" oninput="S.darEntregada.nota=this.value"/></div>
     ${d.err?`<div class="err-msg" style="display:block">${escH(d.err)}</div>`:""}
     <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
@@ -7426,7 +7452,9 @@ async function confirmarDarEntregada(){
   const d=S.darEntregada; if(!d||d.loading) return;
   const r=S.requests.find(x=>x.id===d.id); if(!puedeDarEntregada(r)){ closeModal(); return; }
   const quien=identidadSesion()?.nombre||S.user?.nombre||"Encargado de Depósito";
+  const rp=leerRepEntrego(d); if(!rp.ok){ d.errRep=rp.err; render(); return; }
   const ch=cambiosEstadoManual(r, "Entregada", `${quien} (Encargado de Depósito)`);
+  aplicarRepEntrego(r, ch, rp);
   const nota=String(d.nota||"").trim();
   ch.comentario=[String(r.comentario||"").trim(), `✅ Dada por entregada por ${quien} (Encargado de Depósito)${nota?`: ${nota}`:""}`].filter(Boolean).join("\n");
   ch.updatedAt=now();
@@ -10857,7 +10885,7 @@ function renderBuzon(e, pagina){
 // ═══ La sucursal recibe algo que la app no muestra en camino (el repartidor no lo registró en el QR) ═══
 // Para no trabar: la sucursal confirma que ya lo tiene, con el DNI de quien recibe. Queda anotado y se avisa a Logística.
 const ESTADOS_YA_LLEGO = ["Aprobada","Programada","Lista para retirar","En fábrica","No entregada","No levantada"];
-function openYaLlego(id){ S.yaLlego={id, dni:"", rep:"", err:"", loading:false}; S.modal="yaLlego"; render(); setTimeout(()=>$("yl-dni")?.focus(),120); }
+function openYaLlego(id){ const r=S.requests.find(x=>x.id===id); S.yaLlego={id, dni:"", repEntrego:repSugerido(r), repOtro:"", errRep:"", err:"", loading:false}; S.modal="yaLlego"; render(); setTimeout(()=>$("yl-dni")?.focus(),120); }
 function renderYaLlegoModal(){
   const d=S.yaLlego||{}, r=S.requests.find(x=>x.id===d.id); if(!r) return "";
   const reps=(S.usuarios||[]).filter(u=>u.tipo==="REPARTIDOR" && u.activo!=="no").sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),"es"));
@@ -10868,8 +10896,7 @@ function renderYaLlegoModal(){
     <div class="field"><label>DNI de quien la recibe <span class="req">*</span></label>
       <input id="yl-dni" class="inp ${d.err?"err":""}" type="number" inputmode="numeric" value="${escH(d.dni)}" oninput="S.yaLlego.dni=this.value;S.yaLlego.err=''" onkeydown="if(event.key==='Enter')confirmarYaLlego()"/>
       ${d.err?`<span class="err-msg">${escH(d.err)}</span>`:""}</div>
-    <div class="field"><label>¿Quién la trajo?</label>
-      <select class="inp" onchange="S.yaLlego.rep=this.value"><option value="">No sé</option>${reps.map(u=>`<option value="${escH(_dniLimpio(u.dni))}" ${d.rep===_dniLimpio(u.dni)?"selected":""}>${escH(u.nombre)}</option>`).join("")}</select></div>
+    ${campoRepEntrego(d,"S.yaLlego").replace("¿Qué repartidor la entregó?","¿Qué repartidor la trajo?")}
     <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
       <button class="btn btn-success btn-md" onclick="confirmarYaLlego()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Guardando…`:"📦 Ya la tengo"}</button></div>
   </div>`;
@@ -10880,11 +10907,12 @@ async function confirmarYaLlego(){
   const dni=_dniLimpio(d.dni); if(!dni){ d.err="Ingresá el DNI de quien la recibe."; render(); return; }
   const chk=validarDNI(dni); if(!chk.ok){ d.err=chk.msg; render(); return; }
   if(S.usuarios.some(u=>_dniLimpio(u.dni)===dni && u.activo!=="no" && u.tipo==="REPARTIDOR")){ d.err=`Ese DNI es de ${chk.nombre}, que es repartidor: tiene que firmar alguien de la sucursal.`; render(); return; }
+  const rep=leerRepEntrego(d); if(!rep.ok){ d.errRep=rep.err; render(); return; }
   d.loading=true; renderNow();
-  const rep=d.rep?S.usuarios.find(u=>_dniLimpio(u.dni)===d.rep):null, ts=now();
+  const ts=now();
   const ch={estado:"Entregada", deliveredAt:ts, confirmadaSucursalAt:ts, nombreQuienRecibio:chk.nombre, dniQuienRecibio:dni, updatedAt:ts,
-    ...(rep?{nombreQuienEntrego:rep.nombre, dniEntrega:_dniLimpio(rep.dni), ...(r.nombreQuienLevanto?{}:{nombreQuienLevanto:rep.nombre, dniRepartidor:_dniLimpio(rep.dni), levantadoAt:r.levantadoAt||ts})}:{}),
-    comentario:[String(r.comentario||"").trim(), `⚠️ La recibió ${chk.nombre} en ${r.destino} sin que el repartidor la registrara${rep?` (la trajo ${rep.nombre})`:""}: figuraba «${r.estado}»`].filter(Boolean).join("\n")};
+    comentario:[String(r.comentario||"").trim(), `⚠️ La recibió ${chk.nombre} en ${r.destino} sin que el repartidor la registrara (la trajo ${rep.nombre}): figuraba «${r.estado}»`].filter(Boolean).join("\n")};
+  aplicarRepEntrego(r, ch, rep);
   const res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",r.id));
   d.loading=false;
   if(!res.ok){ d.err=MSG_NO_QUEDO; render(); return; }
@@ -17536,7 +17564,8 @@ function etapasSolicitud(r){
   const rec = r.nombreQuienRecibio && !["Fábrica","— (automática)"].includes(r.nombreQuienRecibio) ? r.nombreQuienRecibio : "";
   const tEnt = T(r.confirmadaSucursalAt||r.deliveredAt, verTE||esDest);
   if(est==="Entregada" && auto)            E.push({k:"fin", ico:"⏱️", lbl:"Cerrada sola", ts:T(r.cambioManualAt||r.deliveredAt,verTE), quien:"nadie registró la entrega", st:"auto"});
-  else if(est==="Entregada")               E.push({k:"fin", ico:"✅", lbl:"Entregada", ts:tEnt, quien:rec?`recibió ${rec}`:"", st:"hecho"});
+  else if(est==="Entregada"){ const llevo=r.nombreQuienEntrego&&!String(r.nombreQuienEntrego).startsWith(FIRMA_AUTO)?r.nombreQuienEntrego:"";
+                                           E.push({k:"fin", ico:"✅", lbl:"Entregada", ts:tEnt, quien:rec?`recibió ${rec}`:(llevo?`la llevó ${llevo}`:""), st:"hecho"}); }
   else if(est==="Entregada (sin confirmar)") E.push({k:"fin", ico:"🔒", lbl:"Dejada", ts:T(r.deliveredAt,verTE||esDest), quien:"falta que confirmen", st:"aviso"});
   else if(est==="En el buzón")             E.push({k:"fin", ico:"📫", lbl:"En el buzón", ts:T(r.deliveredAt,verTE||esDest), quien:auto?"se dio por dejado solo":"", st:auto?"auto":"hecho"});
   else if(est==="No entregada")            E.push({k:"fin", ico:"⚠️", lbl:"No se entregó", ts:T(r.updatedAt,verTE), quien:_ultimaNotaPropia(r), st:"mal"});
@@ -17573,7 +17602,9 @@ function titularSolicitud(r){
       if(auto){ const h=_horasEntre(iniT, r.cambioManualAt||r.deliveredAt);
         return {ico:"⏱️", txt:"Se cerró sola: nadie registró la entrega", sub:`Estuvo ${h?_durTransito(h)+" ":""}en tránsito${lleva?` con ${lleva}, que`:" y nadie"} no registró que la dejó en ${dest}. Pasadas 3 h se da por entregada sola.`, c:C.auto}; }
       { const llevo=(r.nombreQuienEntrego&&!String(r.nombreQuienEntrego).startsWith(FIRMA_AUTO)?r.nombreQuienEntrego:"")||r.nombreQuienLevanto||"";
-        return {ico:"✅", txt:`Entregada en ${dest}`, sub:rec?`La recibió ${rec}${llevo?` · la llevó ${llevo}`:""}`:(llevo?`La llevó ${llevo}`:""), c:C.ok}; }
+        const manual = r.cambioManualEstado==="Entregada" && r.cambioManualPor ? `marcada entregada a mano por ${r.cambioManualPor}` : "";
+        const sub=[rec?`La recibió ${rec}`:"", llevo?`${rec?"la":"La"} llevó ${llevo}`:"", manual].filter(Boolean).join(" · ");
+        return {ico:"✅", txt:`Entregada en ${dest}`, sub:sub.charAt(0).toUpperCase()+sub.slice(1), c:C.ok}; }
     case "Entregada (sin confirmar)": return {ico:"🔒", txt:`Dejada en ${dest} con la sucursal cerrada`, sub:"Falta que la sucursal confirme que la recibió.", c:C.aviso};
     case "En el buzón": return {ico:"📫", txt:"En el buzón", sub:auto?"Se dio por dejado solo: nadie registró que lo dejó.":"Falta que lo retire Tesorería.", c:auto?C.auto:C.ok};
     case "No entregada": return {ico:"⚠️", txt:"No se pudo entregar", sub:_ultimaNotaPropia(r), c:C.mal};
@@ -17584,17 +17615,50 @@ function titularSolicitud(r){
     default: return {ico:"ℹ️", txt:est||"—", sub:"", c:C.espera};
   }
 }
-function cartelTrazabilidad(r){
+const ORDEN_ETAPAS=["pedida","apr","lista","lev","fab","sal","fin"];
+function tzVer(id,k){ S.tzSel = (S.tzSel && S.tzSel.id===id && S.tzSel.k===k) ? null : {id,k}; render(); }
+// Lo que falta en un paso que todavía no pasó
+function _tzQueFalta(r,e){
+  const lugarInt=pasaPorDeposito(r)?"Depósito":"Fábrica", dest=_lugarDestinoTxt(r);
+  if(e.st==="salto") return `No pasó por ${lugarInt}: la llevaron directo.`;
+  switch(e.k){
+    case "apr":  return r.estado==="Pendiente Tesorería"?"Falta que Tesorería la apruebe.":"Falta que Logística la apruebe.";
+    case "lev":  return `Falta que la levanten en ${origenLabel(r)}.`;
+    case "fab":  return e.mov?`Va en camino a ${lugarInt}.`:`Pasa por ${lugarInt} antes de seguir a ${dest}.`;
+    case "sal":  return `Falta que salga de ${lugarInt} hacia ${dest}.`;
+    case "fin":  return e.mov?`Va en camino a ${dest}.`:`Falta que llegue a ${dest}.`;
+    default:     return "Todavía no pasó.";
+  }
+}
+function cartelTrazabilidad(r, steps){
   const E=etapasSolicitud(r), t=titularSolicitud(r);
   const notaSR=(String(r.comentario||"").match(/⚠️ ([^\n]*(?:sin el registro completo|sin que el repartidor la registrara)[^\n]*)/)||[])[1];
   const segDe = e => e.st==="actual" ? (e.mov?"andando":"pend") : e.st;   // cómo se ve el tramo que llega a ese paso
   const marca = e => e.st==="hecho"?"✓" : e.st==="auto"?"⏱" : e.st==="mal"?"!" : e.st==="aviso"?"🔒" : e.ico;
+  // Cada movimiento del detalle va al punto de la línea que le corresponde (o al anterior que esté)
+  const keys=E.map(e=>e.k), porEtapa={};
+  (steps||[]).forEach(st=>{ let o=ORDEN_ETAPAS.indexOf(st.k||"fin"); let k=null;
+    for(let j=o;j>=0;j--){ if(keys.includes(ORDEN_ETAPAS[j])){ k=ORDEN_ETAPAS[j]; break; } }
+    k=k||keys[keys.length-1]; (porEtapa[k]=porEtapa[k]||[]).push(st); });
+  const sel = S.tzSel && S.tzSel.id===r.id && keys.includes(S.tzSel.k) ? S.tzSel.k : null;
+  const eSel = sel ? E.find(e=>e.k===sel) : null;
+  const rep = S.user?.rol==="repartidor";
+  const panel = eSel ? (()=>{
+    const items = porEtapa[sel]||[];
+    return `<div class="tz-panel" id="tz-panel">
+      <div class="tz-panel-tit"><span>${eSel.ico} ${escH(eSel.lbl)}</span><button class="tz-x" onclick="tzVer('${escH(r.id)}','${sel}')" aria-label="Cerrar">✕</button></div>
+      ${items.length ? items.map(st=>`<div class="tz-it"><span class="tz-it-dot" style="background:${st.dot}"></span><div>
+          <div class="tz-it-t">${escH(st.title)}</div>${st.meta?`<div class="tz-it-m">${escH(rep?sinFechas(st.meta):st.meta)}</div>`:""}</div></div>`).join("")
+        : `<div class="tz-it-m">${escH(["pend","actual","salto"].includes(eSel.st)?_tzQueFalta(r,eSel):"Sin más datos de este paso.")}</div>`}
+    </div>`; })() : "";
   return `<div class="tz-card" id="tz-cartel" style="--tzc:${t.c}">
     <div class="tz-tit"><span class="tz-ico">${t.ico}</span><span>${escH(t.txt)}</span></div>
     ${t.sub?`<div class="tz-sub">${escH(t.sub)}</div>`:""}
     ${notaSR&&["Entregada","Entregada (sin confirmar)"].includes(r.estado)?`<div class="tz-nota">⚠️ ${escH(notaSR)}</div>`:""}
     <div class="tz-pasos" data-sid="${escH(r.id)}">
-      ${E.map((e,i)=>`<div class="tz-p ${e.st}" data-k="${e.k}" title="${escH([e.lbl,e.ts,e.quien].filter(Boolean).join(" · "))}">
+      ${E.map((e,i)=>`<div class="tz-p ${e.st}${sel===e.k?" sel":""}" data-k="${e.k}" role="button" tabindex="0" aria-pressed="${sel===e.k}"
+          onclick="tzVer('${escH(r.id)}','${e.k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tzVer('${escH(r.id)}','${e.k}')}"
+          title="${escH([e.lbl,e.ts,e.quien].filter(Boolean).join(" · "))}">
         ${i>0?`<span class="tz-seg l ${segDe(e)}"></span>`:""}${i<E.length-1?`<span class="tz-seg r ${segDe(E[i+1])}"></span>`:""}
         ${e.mov?`<span class="tz-camion" aria-hidden="true">🚚</span>`:""}
         <div class="tz-dot">${marca(e)}</div>
@@ -17603,7 +17667,21 @@ function cartelTrazabilidad(r){
         ${e.quien?`<div class="tz-q">${escH(e.quien)}</div>`:""}
       </div>`).join("")}
     </div>
+    ${panel || `<div class="tz-hint">👆 Tocá un punto para ver el detalle</div>`}
   </div>`;
+}
+// Arriba de todo en el detalle: de dónde a dónde va
+function rutaDetalleHtml(r){
+  const por = _pasaPorFab(r) ? (pasaPorDeposito(r)?"🏬 por Depósito":"🏭 por Fábrica") : "";
+  const td = esDestinoOtraDireccion(r) ? (textoDirDestino(r)||{}) : null;
+  const generico = !String(r.destino||"").trim() || /^otra direcci[oó]n$/i.test(String(r.destino||"").trim());
+  const nomDest = td ? (generico ? "Otra dirección" : r.destino) : (r.destino||"—");
+  return `<div class="dt-ruta" id="dt-ruta">
+    <div class="dt-l"><div class="dt-k">Desde</div><div class="dt-n">${escH(origenLabel(r))}</div></div>
+    <div class="dt-f">${por?`<span class="dt-por">${por}</span>`:""}<span class="dt-ar">➜</span></div>
+    <div class="dt-l dt-dest"><div class="dt-k">Hasta</div><div class="dt-n">${escH(nomDest)}</div>${td&&td.dir?`<div class="dt-dir">📍 ${escH(td.dir)}</div>`:""}</div>
+  </div>
+  <div class="dt-que">📦 ${escH(r.descripcion||"")} <span class="mono">· ${escH(String(r.cantidad??""))} ${escH(r.unidad||"")}</span></div>`;
 }
 function renderDetalle(){
   const r=S.requests.find(x=>x.id===S.selId);
@@ -17625,7 +17703,7 @@ function renderDetalle(){
 
   // Paso 1: Creación
   const metaCreacion = `${fdt(r.createdAt)} · ${solicitanteLabel(r)}`;
-  steps.push({dot:S_COLOR["Pendiente"], title:"Solicitud creada", meta:metaCreacion});
+  steps.push({k:"pedida", dot:S_COLOR["Pendiente"], title:"Solicitud creada", meta:metaCreacion});
 
   // Paso 2: Acción de Logística (aprobación, rechazo, o marcado pasa por fábrica)
   // ── PASO 2: Acción de Logística ─────────────────────────
@@ -17653,7 +17731,7 @@ function renderDetalle(){
         ? r.comentarioRepartidor || ""
         // Sucursal/Planificación: solo el comentario de logística para ellos
         : comentarioLogistica(r);
-    steps.push({dot:esRechazada?S_COLOR["Rechazada"]:esCancelada?S_COLOR["Cancelada"]:S_COLOR["Aprobada"], title:tituloLog, meta:metaLog});
+    steps.push({k:esCancelada?"fin":"apr", dot:esRechazada?S_COLOR["Rechazada"]:esCancelada?S_COLOR["Cancelada"]:S_COLOR["Aprobada"], title:tituloLog, meta:metaLog});
   }
 
 
@@ -17661,12 +17739,12 @@ function renderDetalle(){
   const esFabFlow = r.pasaPorFabrica===true||r.pasaPorFabrica==="true"||r.pasaPorFabrica==="si";
   if(r.recorrido && recorridoVisible(r) && r.estado!=="Rechazada" && r.estado!=="Cancelada"){
     const titleRec = esFabFlow ? `Recorrido de ingreso: ${r.recorrido}` : `Asignada a recorrido ${r.recorrido}`;
-    steps.push({dot:S_COLOR["Programada"], title:titleRec,
+    steps.push({k:"apr", dot:S_COLOR["Programada"], title:titleRec,
       meta:[r.scheduledAt?`Programado para ${fd(r.scheduledAt)}`:"", verHoraTomaEntrega?viajeResponsablesTxt(r):""].filter(Boolean).join(" · ")});
   }
   // Recorrido de EGRESO — se guarda cuando logística asigna el recorrido de salida desde fábrica
   if(esFabFlow && r.recorridoEgreso && recorridoVisible(r) && r.estado!=="Rechazada" && r.estado!=="Cancelada"){
-    steps.push({dot:S_COLOR["Programada"], title:`Recorrido de egreso: ${r.recorridoEgreso}`,
+    steps.push({k:"apr", dot:S_COLOR["Programada"], title:`Recorrido de egreso: ${r.recorridoEgreso}`,
       meta:"Recorrido asignado para llevar al destino final"});
   }
 
@@ -17675,7 +17753,7 @@ function renderDetalle(){
     const metaPrep = verHoraTomaEntrega
       ? `${r.preparadoAt?fdt(r.preparadoAt)+" · ":""}${r.nombrePreparoPor||"—"}`
       : r.nombrePreparoPor ? `Por ${r.nombrePreparoPor}` : "";
-    steps.push({dot:"var(--amber)", title:"📝 Preparado", meta:metaPrep});
+    steps.push({k:"lista", dot:"var(--amber)", title:"📝 Preparado", meta:metaPrep});
   }
 
   // ── PASO 3b: Sucursal origen confirmó que está lista ────
@@ -17687,7 +17765,7 @@ function renderDetalle(){
       // Repartidor ve el nombre para poder llamar
       : quienListo ? `${quienListo}${aclaracion}`
       : `Confirmada lista${aclaracion}`;
-    steps.push({dot:"#34d399", title:"✅ Lista para retirar", meta:metaListo});
+    steps.push({k:"lista", dot:"#34d399", title:"✅ Lista para retirar", meta:metaListo});
   }
 
   // ── PASO 4a: Primer levantamiento ───────────────────────
@@ -17700,7 +17778,7 @@ function renderDetalle(){
     const metaLev  = verHoraTomaEntrega
       ? `${tsLev?fdt(tsLev)+" · ":""}${quien||"—"}`
       : quien ? `Por ${quien}` : "En camino";
-    steps.push({dot:S_COLOR["En tránsito"], title:titleLev, meta:metaLev+(r.nombreEntregoOrigen===ORIGEN_CERRADA?" · 🔒 retirada con la sucursal cerrada (sin firma)":r.nombreEntregoOrigen===ORIGEN_CERRADA_HORARIO?" · 🔒 retirada con la sucursal cerrada (fuera de horario)":r.nombreEntregoOrigen?` · se la entregó ${r.nombreEntregoOrigen}`:"")+(r.armadoId&&recorridoVisible(r)?` · recorrido armado ${r.recorrido||""}`:"")});
+    steps.push({k:"lev", dot:S_COLOR["En tránsito"], title:titleLev, meta:metaLev+(r.nombreEntregoOrigen===ORIGEN_CERRADA?" · 🔒 retirada con la sucursal cerrada (sin firma)":r.nombreEntregoOrigen===ORIGEN_CERRADA_HORARIO?" · 🔒 retirada con la sucursal cerrada (fuera de horario)":r.nombreEntregoOrigen?` · se la entregó ${r.nombreEntregoOrigen}`:"")+(r.armadoId&&recorridoVisible(r)?` · recorrido armado ${r.recorrido||""}`:"")});
   }
 
   // ── PASO 4b: Llegó a fábrica ────────────────────────────
@@ -17711,9 +17789,9 @@ function renderDetalle(){
       ? `${fdt(ts)} · ${quien||"—"}`
       : quien || "";
     if(llegoAFabricaAuto(r))
-      steps.push({dot:"#a78bfa", title:"⏱️ Pasó a fábrica por cierre automático", meta:`${verHoraTomaEntrega?fdt(ts)+" · ":""}${quien?`${quien} no registró que la dejó`:"No se registró que la dejaran"}`});
+      steps.push({k:"fab", dot:"#a78bfa", title:"⏱️ Pasó a fábrica por cierre automático", meta:`${verHoraTomaEntrega?fdt(ts)+" · ":""}${quien?`${quien} no registró que la dejó`:"No se registró que la dejaran"}`});
     else { const recF=recibioEnFabricaDe(r);
-      steps.push({dot:S_COLOR["En fábrica"], title:`🏭 Llegó a fábrica${recF?` · la recibió ${recF}`:""}`, meta:metaFab}); }
+      steps.push({k:"fab", dot:S_COLOR["En fábrica"], title:`🏭 Llegó a fábrica${recF?` · la recibió ${recF}`:""}`, meta:metaFab}); }
   }
 
   // ── PASO 4c: Salió de fábrica hacia destino ─────────────
@@ -17722,7 +17800,7 @@ function renderDetalle(){
     const metaSal = verHoraTomaEntrega
       ? `${tsSal?fdt(tsSal)+" · ":""}${r.nombreQuienEntrego}`
       : `Por ${r.nombreQuienEntrego}`;
-    steps.push({dot:S_COLOR["En tránsito"], title:"🚚 Salió de fábrica → destino final", meta:metaSal});
+    steps.push({k:"sal", dot:S_COLOR["En tránsito"], title:"🚚 Salió de fábrica → destino final", meta:metaSal});
   }
 
   // ── PASO 5a: No levantada ───────────────────────────────
@@ -17730,7 +17808,7 @@ function renderDetalle(){
     const meta = esLogistica
       ? `${fdt(r.updatedAt)} · ${r.comentario||""}`
       : r.comentario || "El repartidor no pudo levantar la transferencia";
-    steps.push({dot:"#ff6b35", title:"⚠️ No pudo levantarse", meta});
+    steps.push({k:"lev", dot:"#ff6b35", title:"⚠️ No pudo levantarse", meta});
   }
 
   // ── PASO 5b: No entregada ───────────────────────────────
@@ -17738,7 +17816,7 @@ function renderDetalle(){
     const meta = esLogistica
       ? `${fdt(r.updatedAt)} · ${r.comentario||""}`
       : r.comentario || "No se pudo entregar";
-    steps.push({dot:S_COLOR["No entregada"], title:"⚠️ No pudo entregarse", meta});
+    steps.push({k:"fin", dot:S_COLOR["No entregada"], title:"⚠️ No pudo entregarse", meta});
   }
 
   // ── PASO 5c: Dejada con sucursal cerrada (pendiente de confirmar) ──
@@ -17748,27 +17826,27 @@ function renderDetalle(){
     const metaDejo = verHoraTomaEntrega
       ? `${fdt(r.deliveredAt)} · ${quienDejo||"—"}${r.aclaracionCerrado?" · "+r.aclaracionCerrado:""}`
       : `${quienDejo?"Por "+quienDejo:""}${r.aclaracionCerrado?" · "+r.aclaracionCerrado:""}`;
-    steps.push({dot:S_COLOR["Entregada (sin confirmar)"], title:esBuzonBound?"📫 Dejado en el buzón":"🔒 Dejada — sucursal cerrada", meta:metaDejo});
+    steps.push({k:"fin", dot:S_COLOR["Entregada (sin confirmar)"], title:esBuzonBound?"📫 Dejado en el buzón":"🔒 Dejada — sucursal cerrada", meta:metaDejo});
   }
 
   // ── PASO 5c-bis: Bolsín dejado en el buzón (estado propio, distinto
   // de "Entregada (sin confirmar)" para no mezclarlo en filtros) ──
   const _auto = cierreAutoDe(r);
   if(r.estado==="En el buzón" && _auto){
-    steps.push({dot:"#a78bfa", title:"⏱️ Dado por dejado en el buzón (cierre automático)", meta:`${verHoraTomaEntrega?fdt(r.deliveredAt)+" · ":""}${r.nombreQuienLevanto?`${r.nombreQuienLevanto} no registró que lo dejó`:"No se registró que lo dejaran"}`});
+    steps.push({k:"fin", dot:"#a78bfa", title:"⏱️ Dado por dejado en el buzón (cierre automático)", meta:`${verHoraTomaEntrega?fdt(r.deliveredAt)+" · ":""}${r.nombreQuienLevanto?`${r.nombreQuienLevanto} no registró que lo dejó`:"No se registró que lo dejaran"}`});
   } else if(r.estado==="En el buzón"){
     const quienDejo = r.nombreQuienEntrego || r.nombreQuienLevanto || "";
     const metaDejo = verHoraTomaEntrega
       ? `${fdt(r.deliveredAt)} · ${quienDejo||"—"}`
       : `${quienDejo?"Por "+quienDejo:""}`;
-    steps.push({dot:S_COLOR["En el buzón"], title:"📫 Dejado en el buzón", meta:metaDejo});
+    steps.push({k:"fin", dot:S_COLOR["En el buzón"], title:"📫 Dejado en el buzón", meta:metaDejo});
   }
 
   // ── Cerrada sin reclamos: pasaron días y nadie reclamó (no se sabe si se hizo) ──
   if(r.estado==="Cerrada sin reclamos"){
     const nota=(String(r.comentario||"").match(/🗂️ Cerrada sin reclamos[^\n]*/)||[])[0]||"";
     const extra=(nota.match(/ — (.+)$/)||[])[1]||"";
-    steps.push({dot:S_COLOR["Cerrada sin reclamos"], title:"🗂️ Cerrada sin reclamos",
+    steps.push({k:"fin", dot:S_COLOR["Cerrada sin reclamos"], title:"🗂️ Cerrada sin reclamos",
       meta:`${verHoraTomaEntrega?fdt(r.cambioManualAt||r.updatedAt)+" · ":""}${r.cambioManualPor?`la cerró ${r.cambioManualPor} · `:""}nadie reclamó, no se sabe si se hizo${diasDesdePedido(r,r.cambioManualAt)!=null?` (a los ${diasDesdePedido(r,r.cambioManualAt)} días de pedida)`:""}${extra?` · ${extra}`:""}`});
   }
   // ── PASO 5d: Entregada ──────────────────────────────────
@@ -17779,17 +17857,19 @@ function renderDetalle(){
     const iniT = (_pasaPorFab(r) && r.salidaFabricaAt) ? r.salidaFabricaAt : r.levantadoAt, finT = r.cambioManualAt || r.deliveredAt;
     if(/^3 h en tránsito/.test(porque) && iniT && finT){ const h=(new Date(finT)-new Date(iniT))/3600e3; if(h>=3.5) porque=porque.replace(/^3 h en tránsito/, `${_durTransito(h)} en tránsito`); }
     if(/en tránsito/.test(porque)) porque += " (pasadas 3 h se da por entregada sola)";
-    steps.push({dot:"#a78bfa", title:"⏱️ Cerrada automáticamente", meta:`${verHoraTomaEntrega?fdt(r.cambioManualAt||r.deliveredAt)+" · ":""}${porque}${quienLlevaba&&!porque.includes(quienLlevaba)?` · la llevaba ${quienLlevaba}`:""}`});
+    steps.push({k:"fin", dot:"#a78bfa", title:"⏱️ Cerrada automáticamente", meta:`${verHoraTomaEntrega?fdt(r.cambioManualAt||r.deliveredAt)+" · ":""}${porque}${quienLlevaba&&!porque.includes(quienLlevaba)?` · la llevaba ${quienLlevaba}`:""}`});
     if(r.confirmadaSucursalAt && r.nombreQuienRecibio && r.nombreQuienRecibio!=="— (automática)")
-      steps.push({dot:"#34d399", title:"✅ Confirmada por la sucursal", meta:verHoraTomaEntrega?`${fdt(r.confirmadaSucursalAt)} · ${r.nombreQuienRecibio}`:`Confirmada por ${r.nombreQuienRecibio}`});
+      steps.push({k:"fin", dot:"#34d399", title:"✅ Confirmada por la sucursal", meta:verHoraTomaEntrega?`${fdt(r.confirmadaSucursalAt)} · ${r.nombreQuienRecibio}`:`Confirmada por ${r.nombreQuienRecibio}`});
   } else if(r.estado==="Entregada" && r.cambioManualEstado==="Entregada"){
     // No la entregó un repartidor: alguien la pasó a "Entregada" a mano
+    const llevoM = r.nombreQuienEntrego && !String(r.nombreQuienEntrego).startsWith(FIRMA_AUTO) ? r.nombreQuienEntrego : "";
+    const notaM = String(r.comentario||"").split("\n").filter(l=>l.trim() && !/^🧾 Factura\/remito/.test(l)).join(" · ").trim();
     const metaManual = verHoraTomaEntrega
-      ? `${fdt(r.cambioManualAt||r.deliveredAt)} · cambio manual${r.comentario?" · "+r.comentario:""}`
-      : "Cambio manual";
-    steps.push({dot:S_COLOR["Entregada"], title:`✅ Cambiado a Entregada por ${r.cambioManualPor||"—"}`, meta:metaManual});
+      ? `${fdt(r.cambioManualAt||r.deliveredAt)} · ${llevoM?`la llevó ${llevoM} · `:""}cambio manual${notaM?" · "+notaM:""}`
+      : `${llevoM?`La llevó ${llevoM} · `:""}Cambio manual`;
+    steps.push({k:"fin", dot:S_COLOR["Entregada"], title:`✅ Cambiado a Entregada por ${r.cambioManualPor||"—"}`, meta:metaManual});
     if(r.nombreQuienRecibio){
-      steps.push({dot:"#a371f7", title:"🔑 Confirmado por la sucursal destino", meta:verHoraTomaEntrega?r.nombreQuienRecibio:`Recibido por ${r.nombreQuienRecibio}`});
+      steps.push({k:"fin", dot:"#a371f7", title:"🔑 Confirmado por la sucursal destino", meta:verHoraTomaEntrega?r.nombreQuienRecibio:`Recibido por ${r.nombreQuienRecibio}`});
     }
   } else if(r.estado==="Entregada"){
     const quienEntrego = r.nombreQuienEntrego || r.nombreQuienLevanto || "";
@@ -17800,37 +17880,37 @@ function renderDetalle(){
       const metaDejo = verHoraTomaEntrega
         ? `${fdt(r.deliveredAt)} · ${quienEntrego||"—"}${r.aclaracionCerrado?" · "+r.aclaracionCerrado:""}`
         : `${quienEntrego?"Por "+quienEntrego:""}${r.aclaracionCerrado?" · "+r.aclaracionCerrado:""}`;
-      steps.push({dot:"#c98a1f", title:esBuzonBound?"📫 Dejado en el buzón":"🔒 Dejada — sucursal cerrada", meta:metaDejo});
+      steps.push({k:"fin", dot:"#c98a1f", title:esBuzonBound?"📫 Dejado en el buzón":"🔒 Dejada — sucursal cerrada", meta:metaDejo});
       const metaConf = verHoraTomaEntrega
         ? `${fdt(r.confirmadaSucursalAt)} · ${r.nombreQuienRecibio||"—"}`
         : `Confirmada${r.nombreQuienRecibio?" por "+r.nombreQuienRecibio:""}`;
-      steps.push({dot:"#34d399", title:esBuzonBound?"✅ Retirado del buzón por Tesorería":"✅ Confirmada por la sucursal", meta:metaConf});
+      steps.push({k:"fin", dot:"#34d399", title:esBuzonBound?"✅ Retirado del buzón por Tesorería":"✅ Confirmada por la sucursal", meta:metaConf});
     } else if(_esLugarFabrica(r.destino) || esDestinoOtraDireccion(r)){
       // Fábrica u otra dirección: no hay «sucursal destino» que confirme; se muestra a quién se la dio
       const enFab=_esLugarFabrica(r.destino), rec=r.nombreQuienRecibio && r.nombreQuienRecibio!=="Fábrica" && r.nombreQuienRecibio!=="— (automática)" ? r.nombreQuienRecibio : "";
       const lugar=enFab ? (normNotif(r.destino)==="fabrica"?"Fábrica":r.destino) : (((textoDirDestino(r)||{}).txt)||r.destino||"la dirección");
-      steps.push({dot:S_COLOR["Entregada"], title:`✅ Entregada en ${lugar}${rec?` a ${rec}`:""}`,
+      steps.push({k:"fin", dot:S_COLOR["Entregada"], title:`✅ Entregada en ${lugar}${rec?` a ${rec}`:""}`,
         meta:`${verHoraTomaEntrega?fdt(r.deliveredAt)+" · ":""}${quienEntrego?`la llevó ${quienEntrego}`:""}${rec?(enFab&&r.dniQuienRecibio?" · firmó con su DNI":!enFab?" · nombre que dio al recibir":""):` · ${quienEntrego?"no":"No"} se registró quién la recibió`}`});
     } else {
       const metaEntr = verHoraTomaEntrega
         ? `${fdt(r.deliveredAt)} · ${quienEntrego||"—"}`
         : `Entregada${quienEntrego?" por "+quienEntrego:""}`;
-      steps.push({dot:S_COLOR["Entregada"], title:"✅ Entregada en destino", meta:metaEntr});
+      steps.push({k:"fin", dot:S_COLOR["Entregada"], title:"✅ Entregada en destino", meta:metaEntr});
       // Quién recibió (sucursal destino) — solo nombre
       if(r.nombreQuienRecibio){
         const metaRec = verHoraTomaEntrega
           ? r.nombreQuienRecibio
           : `Recibido por ${r.nombreQuienRecibio}`;
-        steps.push({dot:"#a371f7", title:"🔑 Confirmado por la sucursal destino", meta:metaRec});
+        steps.push({k:"fin", dot:"#a371f7", title:"🔑 Confirmado por la sucursal destino", meta:metaRec});
       }
       if(r.codigoEntrega && esLogistica){
-        steps.push({dot:"#a371f7", title:"Código de recepción", meta:`Palabra: ${r.codigoEntrega}`});
+        steps.push({k:"fin", dot:"#a371f7", title:"Código de recepción", meta:`Palabra: ${r.codigoEntrega}`});
       }
     }
   }
   // Entregada sin el registro completo (el repartidor no la tenía en sus manos en la app, o la sucursal la recibió sin que la registrara)
   { const notaSR=(String(r.comentario||"").match(/⚠️ ([^\n]*(?:sin el registro completo|sin que el repartidor la registrara)[^\n]*)/)||[])[1];
-    if(notaSR && ["Entregada","Entregada (sin confirmar)"].includes(r.estado)) steps.push({dot:"#f5a623", title:"⚠️ Entregada sin el registro completo", meta:notaSR}); }
+    if(notaSR && ["Entregada","Entregada (sin confirmar)"].includes(r.estado)) steps.push({k:"fin", dot:"#f5a623", title:"⚠️ Entregada sin el registro completo", meta:notaSR}); }
 
   // El botón "Confirmar entrega" aparece en el detalle para repartidores
   // cuando la solicitud está Aprobada o Programada (no solo En tránsito)
@@ -17847,28 +17927,30 @@ function renderDetalle(){
   const puedeReprogramar = esLogistica && r.estado==="No entregada" && !yaReprogramada;
 
   return `
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+  ${rutaDetalleHtml(r)}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
     ${estadoBadges(r)} ${badge(r.prioridad,P_COLOR[r.prioridad])} ${badge(r.id,"var(--blue)")}
     ${r.recorrido&&recorridoVisible(r)?badge(r.recorrido,"var(--teal)"):""}
     ${chipEtiqueta(r)}
     ${avisoRecorridoHoy(r)}
-    ${S.user?.rol==="logistica"?historialRecorridosHtml(r):""}
     ${_pasaPorFab(r) && !r.fabricaAt && ["Entregada","Entregada (sin confirmar)"].includes(r.estado)?badge("Directo, sin pasar por Fábrica","var(--amber)"):""}
   </div>
-  ${esLogistica && !["Entregada","Cerrada sin reclamos","Rechazada","Cancelada"].includes(r.estado)?`
-  <button class="btn btn-primary btn-md btn-full" style="margin-bottom:16px" onclick="openGestionar('${escH(r.id)}')">
-    ✏️ Gestionar esta solicitud
-  </button>`:""}
-  ${drow("Origen",origenLabel(r))}
+  ${cartelTrazabilidad(r, steps)}
+  <button class="tz-mas" id="tz-mas" onclick="S.trazaDet=!S.trazaDet;render()">${S.trazaDet?"▴ Ocultar todos los movimientos":"▾ Ver todos los movimientos juntos"}</button>
+  ${S.trazaDet?`<div class="tz-det">${steps.map((s,i)=>`
+    <div class="trace-step">
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div class="trace-dot" style="background:${s.dot}"></div>
+        ${i<steps.length-1?`<div class="trace-line" style="height:30px"></div>`:""}
+      </div>
+      <div class="trace-body">
+        <div class="trace-title">${escH(s.title)}</div>
+        <div class="trace-meta">${escH(S.user?.rol==="repartidor"?sinFechas(s.meta):s.meta)}</div>
+      </div>
+    </div>`).join("")}</div>`:""}
+  ${S.user?.rol==="logistica"?`<div style="margin:4px 0 6px">${historialRecorridosHtml(r)}</div>`:""}
+  ${divider("DATOS")}
   ${drow("Solicitante",solicitanteLabel(r))}
-  ${drow("Destino",r.destino)}
-  ${(r.pasaPorFabrica===true||r.pasaPorFabrica==="true")?`
-  <div style="background:#2de0c412;border-radius:6px;padding:8px 12px;margin:6px 0;font-size:13px;border-left:3px solid var(--teal)">
-    🏭 Esta transferencia pasa por fábrica antes de llegar al destino.
-    ${r.estado==="En fábrica"?" Actualmente en fábrica — esperando salida.":""}
-  </div>`:""}
-  ${drow("Descripción",r.descripcion)}
-  ${drow("Cantidad",r.cantidad+" "+r.unidad,true)}
   ${(r.tipoPedido==="bolsin" && r.destino==="Tesorería" && !filasPrecintoDe(r).length)?`
   <div class="alert-info" style="margin-bottom:10px;border-left-color:var(--amber)">🔒 Este envío es anterior a la carga de precintos: no tiene números de precinto registrados.</div>`:""}
   ${r.detalleCajas?(()=>{
@@ -17919,20 +18001,6 @@ function renderDetalle(){
       ?`<a href="${escH(fotoRetiroDe(r))}" target="_blank" rel="noopener">📄 Ver el remito (PDF)</a>`
       :`<img class="rt-det" src="${escH(fotoRetiroDe(r))}" alt="Remito" onclick="verImagenAmpliada('${escH(fotoRetiroDe(r))}')"/>`}</div>`:""}
   ${comentarioLogistica(r)&&!esLogistica?`<div class="alert-info" style="margin-top:8px"><strong>💬 Logística:</strong> ${escH(comentarioLogistica(r))}</div>`:""}
-  ${divider("TRAZABILIDAD")}
-  ${cartelTrazabilidad(r)}
-  <button class="tz-mas" id="tz-mas" onclick="S.trazaDet=!S.trazaDet;render()">${S.trazaDet?"▴ Ocultar el detalle":"▾ Ver el detalle paso a paso"}</button>
-  ${S.trazaDet?`<div class="tz-det">${steps.map((s,i)=>`
-    <div class="trace-step">
-      <div style="display:flex;flex-direction:column;align-items:center">
-        <div class="trace-dot" style="background:${s.dot}"></div>
-        ${i<steps.length-1?`<div class="trace-line" style="height:30px"></div>`:""}
-      </div>
-      <div class="trace-body">
-        <div class="trace-title">${escH(s.title)}</div>
-        <div class="trace-meta">${escH(S.user?.rol==="repartidor"?sinFechas(s.meta):s.meta)}</div>
-      </div>
-    </div>`).join("")}</div>`:""}
   ${puedeReprogramar?`
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
       <button class="btn btn-warn btn-md btn-full" onclick="closeModal();openReprogramarCopia('${escH(r.id)}')">
@@ -17977,6 +18045,10 @@ function renderDetalle(){
   ${puedeMarcarNoSeHizo(r)?`
     <div style="margin-top:12px;padding-top:14px;border-top:1px solid var(--border)">
       <button class="btn btn-warn btn-md btn-full" onclick="abrirNoSeHizo('${escH(r.id)}')">⚠️ No se hizo (aunque figure cerrada)</button>
+    </div>`:""}
+  ${esLogistica && !["Entregada","Cerrada sin reclamos","Rechazada","Cancelada"].includes(r.estado)?`
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+      <button class="btn btn-primary btn-md btn-full" id="dt-gestionar" onclick="openGestionar('${escH(r.id)}')">✏️ Gestionar esta solicitud</button>
     </div>`:""}`;
 }
 
@@ -18027,6 +18099,7 @@ function renderGestionar(){
       ${ESTADOS.map(s=>`<option ${a.estado===s?"selected":""}>${escH(s)}</option>`).join("")}
     </select>
   </div>
+  ${pideRepEntrego(estadoManualCorregido(r,a.estado), r.estado)?campoRepEntrego(a,"S.action"):""}
   <!-- Por dónde pasa: directo, por Fábrica o por el Depósito -->
   ${(()=>{ const pp=(a.pasaPorFabrica??_pasaPorFab(r)) ? (normNotif(a.pasaPor??r.pasaPor??"")==="deposito" ? "dep" : "fab") : "no";
     const hub = pp==="dep" ? "el Depósito" : "Fábrica", esp = r.estado==="En fábrica";
@@ -19249,6 +19322,8 @@ function renderCambioEstadoMasivoModal(){
       :esAprobar?`✅ Vas a aprobar <strong>${d.ids.length} solicitudes</strong> de una sola vez.`
       :`⚠️ Vas a cambiar <strong>${d.ids.length} solicitudes</strong> a <strong>${escH(d.estado)}</strong> de una sola vez.`}
   </div>
+  ${!soloRecorrido && _ENTREGA_MANUAL.includes(d.estado) && d.ids.some(id=>{ const x=S.requests.find(r=>r.id===id); return x && pideRepEntrego(estadoManualCorregido(x,d.estado), x.estado); })
+    ? campoRepEntrego(d,"S.cambioEstadoMasivoModal").replace("¿Qué repartidor la entregó?",`¿Qué repartidor ${d.ids.length>1?"las":"la"} entregó?`) : ""}
   ${!soloRecorrido?`
   <div class="field">
     <label>Recorrido a asignar ${esAprobar?"":"(opcional)"}</label>
@@ -19289,6 +19364,10 @@ async function submitCambioEstadoMasivo(){
     nombre = check.nombre;
   }
 
+  const _pideRep = _ENTREGA_MANUAL.includes(d.estado) && d.ids.some(id=>{ const x=S.requests.find(r=>r.id===id); return x && pideRepEntrego(estadoManualCorregido(x,d.estado), x.estado); });
+  const repM = _pideRep ? leerRepEntrego(d) : null;
+  if(repM && !repM.ok){ d.errRep=repM.err; render(); return; }
+
   d.loading = true; renderNow();
 
   try{
@@ -19303,6 +19382,7 @@ async function submitCambioEstadoMasivo(){
       const changes = {updatedAt:nowTs, dniLogistica:dni, nombreLogistica:nombre};
       if(estadoRealmenteCambia){
         Object.assign(changes, cambiosEstadoManual(x, d.estado, nombre));   // misma regla que Gestionar
+        if(repM && x && pideRepEntrego(changes.estado, x.estado)) aplicarRepEntrego(x, changes, repM);
         const corregido = changes.estado!==d.estado;
         const nota = esAprobar ? `Aprobada por ${nombre}` : `Cambio a "${changes.estado}" por ${nombre}${corregido?" (bolsín para Tesorería: queda en el buzón hasta que Tesorería lo confirme)":""}`;
         changes.comentario = x && x.comentario ? x.comentario+" · "+nota : nota;
@@ -19372,6 +19452,7 @@ function openGestionar(id){
     pasaPorFabrica:       r.pasaPorFabrica===true||r.pasaPorFabrica==="true"||r.pasaPorFabrica==="si",
     reprogramando:        false,
     nuevaFechaRequerida:  String(r.fechaRequerida||""),
+    repEntrego:           repSugerido(r), repOtro:"", errRep:"",
   };
   S.modal="gestionar";
   render();
@@ -21477,6 +21558,41 @@ function estadoManualCorregido(r, estado){
   if(estado==="Entregada" && r && r.tipoPedido==="bolsin" && esDestinoBuzon(r.destino) && S.user?.rol!=="tesoreria") return "En el buzón";
   return estado;
 }
+// ── Quién la entregó: obligatorio cada vez que alguien la pone «Entregada» a mano (queda registro del repartidor) ──
+const REP_OTRA="__otra";
+const _ENTREGA_MANUAL=["Entregada","En el buzón"];
+function pideRepEntrego(estadoNuevo, estadoAntes){ return _ENTREGA_MANUAL.includes(estadoNuevo) && !_ENTREGA_MANUAL.includes(estadoAntes||""); }
+function repartidoresActivos(){ return (S.usuarios||[]).filter(u=>u.tipo==="REPARTIDOR" && u.activo!=="no").sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),"es")); }
+// El que ya la tenía en la app (si hay), para sugerirlo
+function repSugerido(r){ const p=r?portadorSolicitud(r):null; const d=_dniLimpio((p&&p.dni)||(r&&(r.dniEntrega||r.dniRepartidor))||""); return d && repartidoresActivos().some(u=>_dniLimpio(u.dni)===d) ? d : ""; }
+// estado: objeto del modal (guarda repEntrego / repOtro / errRep); ruta: cómo se llama desde el HTML (ej. "S.action")
+function campoRepEntrego(o, ruta){
+  const reps=repartidoresActivos(), v=o.repEntrego||"";
+  return `<div class="field" id="campo-rep-entrego">
+    <label>¿Qué repartidor la entregó? <span class="req">*</span></label>
+    <select class="inp ${o.errRep?"err":""}" id="rep-entrego" onchange="${ruta}.repEntrego=this.value;${ruta}.errRep='';render()">
+      <option value="">Elegí quién la llevó…</option>
+      ${reps.map(u=>`<option value="${escH(_dniLimpio(u.dni))}" ${v===_dniLimpio(u.dni)?"selected":""}>${escH(u.nombre)}</option>`).join("")}
+      <option value="${REP_OTRA}" ${v===REP_OTRA?"selected":""}>Otra persona (no es repartidor)</option>
+    </select>
+    ${v===REP_OTRA?`<input class="inp" id="rep-entrego-otro" style="margin-top:6px" placeholder="Nombre y apellido de quien la llevó" value="${escH(o.repOtro||"")}" oninput="${ruta}.repOtro=this.value;${ruta}.errRep=''"/>`:""}
+    ${o.errRep?`<span class="err-msg">${escH(o.errRep)}</span>`:`<div style="font-size:11.5px;color:var(--faint);margin-top:4px">Queda registrado en la transferencia.</div>`}
+  </div>`;
+}
+function leerRepEntrego(o){
+  const v=(o&&o.repEntrego)||"";
+  if(v===REP_OTRA){ const n=String(o.repOtro||"").trim(); return n.length>=3 ? {ok:true, nombre:n, dni:""} : {ok:false, err:"Escribí el nombre de quien la llevó."}; }
+  const u=v && (S.usuarios||[]).find(x=>_dniLimpio(x.dni)===v);
+  return u ? {ok:true, nombre:u.nombre, dni:_dniLimpio(u.dni)} : {ok:false, err:"Elegí qué repartidor la entregó."};
+}
+// Lo deja anotado en los cambios: quién la entregó (y quién la levantó, si no figuraba nadie)
+function aplicarRepEntrego(r, ch, rep){
+  if(!rep) return ch;
+  ch.nombreQuienEntrego=rep.nombre; ch.dniEntrega=rep.dni||"";
+  const lev = ch.nombreQuienLevanto!==undefined ? ch.nombreQuienLevanto : (r&&r.nombreQuienLevanto);
+  if(!lev){ ch.nombreQuienLevanto=rep.nombre; ch.dniRepartidor=rep.dni||""; if(!(r&&r.levantadoAt)) ch.levantadoAt=ch.deliveredAt||now(); }
+  return ch;
+}
 function cambiosEstadoManual(r, estadoPedido, nombre){
   const estado = estadoManualCorregido(r, estadoPedido), ts = now(), ch = {estado};
   if(!r || r.estado===estado) return ch;
@@ -22345,6 +22461,10 @@ async function confirmarCerrarSolicitud(){
 }
 async function submitGestionar(){
   if(!S.action.estado){ toast("Seleccioná un estado","warn"); return; }
+  { const r=S.requests.find(x=>x.id===S.selId);
+    if(r && pideRepEntrego(estadoManualCorregido(r,S.action.estado), r.estado)){
+      const rp=leerRepEntrego(S.action); if(!rp.ok){ S.action.errRep=rp.err; render(); setTimeout(()=>$("rep-entrego")?.scrollIntoView({block:"center"}),60); return; }
+    } }
 
   // El login "logística" lo usa una sola persona — pedirle DNI en cada
   // acción es fricción sin sentido (a diferencia de repartidores/sucursales,
@@ -22396,6 +22516,7 @@ async function aplicarGestionar(dniVal, usuario){
       // asignarla a un recorrido = aprobarla (no puede quedar «Pendiente» en un recorrido); los avisos salen abajo
       if(aprobarAlAsignar(r, changes, nombreFirmante, dniVal, false)) a.estado=changes.estado;
       if(a.estado==="Aprobada"&&!r.approvedAt) changes.approvedAt=now();
+      if(pideRepEntrego(a.estado, r.estado)) aplicarRepEntrego(r, changes, (()=>{ const rp=leerRepEntrego(a); return rp.ok?rp:null; })());
       if(a.estado==="Entregada"){
         changes.deliveredAt=now();
         // Si no la entregó un repartidor sino que alguien la pasó a "Entregada" a mano,
