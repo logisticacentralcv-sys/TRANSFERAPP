@@ -1987,7 +1987,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261222-0720";
+const APP_VERSION = "20261222-0738";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -9733,7 +9733,7 @@ function renderCuentaFormModal(){
   <div class="g3">
     <div class="field"><label>Nombre <span class="req">*</span></label><input id="cf-nombre" class="inp" value="${escH(f.nombre)}" oninput="S.usuarioForm.nombre=this.value"/></div>
     <div class="field"><label>Apellido <span class="req">*</span></label><input id="cf-apellido" class="inp" value="${escH(f.apellido)}" oninput="S.usuarioForm.apellido=this.value"/></div>
-    <div class="field"><label>DNI <span class="req">*</span></label><input id="cf-dni" class="inp" inputmode="numeric" value="${escH(f.dni)}" placeholder="Sin puntos" oninput="S.usuarioForm.dni=this.value"/></div>
+    <div class="field"><label>DNI <span class="req">*</span></label><input id="cf-dni" data-dni-otro class="inp" inputmode="numeric" value="${escH(f.dni)}" placeholder="Sin puntos" oninput="S.usuarioForm.dni=this.value"/></div>
   </div>`:""}
   ${f.err?`<div class="err-msg" style="display:block;margin-top:10px">${escH(f.err)}</div>`:""}
   <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
@@ -9850,7 +9850,7 @@ function renderFirmaFormModal(){
     <div class="field"><label>Apellido <span class="req">*</span></label><input id="ff-apellido" class="inp" value="${escH(f.apellido)}" placeholder="Ej: Gómez" oninput="S.firmaForm.apellido=this.value"/></div>
   </div>
   <div class="g2" style="margin-top:10px">
-    <div class="field"><label>DNI <span class="req">*</span></label><input id="ff-dni" class="inp" inputmode="numeric" value="${escH(f.dni)}" placeholder="Sin puntos" oninput="S.firmaForm.dni=this.value"/></div>
+    <div class="field"><label>DNI <span class="req">*</span></label><input id="ff-dni" data-dni-otro class="inp" inputmode="numeric" value="${escH(f.dni)}" placeholder="Sin puntos" oninput="S.firmaForm.dni=this.value"/></div>
     <div class="field"><label>Activo</label>
       <select id="ff-activo" class="inp" onchange="S.firmaForm.activo=this.value"><option value="si" ${f.activo!=="no"?"selected":""}>Sí, puede firmar</option><option value="no" ${f.activo==="no"?"selected":""}>No</option></select></div>
   </div>
@@ -22763,11 +22763,12 @@ function cambiarIdentidadSesion(){
   S.modal="identidadRep"; render();
 }
 // Los campos "Tu DNI" de cualquier ventana se completan solos con la persona identificada y se ocultan
-const _DNI_NO_TOCAR=new Set(["uf-dni","idlog-dni","idrep-dni","ef-dni","er-dni","qrdni","login-dni-rep"]);
+// (no se tocan los que piden el DNI de OTRA persona: registrar a alguien en Firmas, el responsable de un usuario nuevo…)
+const _DNI_NO_TOCAR=new Set(["uf-dni","idlog-dni","idrep-dni","ef-dni","er-dni","qrdni","login-dni-rep","ff-dni","cf-dni"]);
 function rellenarDniIdentificado(){
   const id=identidadSesion(); if(!id || !id.dni) return;
   document.querySelectorAll('#app-modal input[id$="-dni"], #app-modal input#dni-inp, #app input[id$="-dni"]').forEach(inp=>{
-    if(_DNI_NO_TOCAR.has(inp.id)) return;
+    if(_DNI_NO_TOCAR.has(inp.id) || inp.hasAttribute("data-dni-otro")) return;
     if(!inp.value){ inp.value=id.dni; inp.dispatchEvent(new Event("input",{bubbles:true})); }
     const cont=inp.closest(".field")||inp.parentElement;
     if(cont && cont.style.display!=="none"){
