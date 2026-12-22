@@ -1980,7 +1980,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261221-1426";
+const APP_VERSION = "20261222-0628";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2704,6 +2704,7 @@ async function sheetsLoadUsuarios(){
   try{
     // Antes era una sola consulta: Supabase devuelve como máximo 1.000 filas, así que con más
     // personas cargadas algunas quedaban afuera y su DNI "no existía" (fallaba a veces sí y a veces no).
+    const pFirmas=cargarFirmas();   // personas registradas para firmar (no corta nada si falla)
     const [usTodas,sucs,cfg]=await Promise.all([
       fetchTodasLasFilas("usuarios", q=>q.order("dni").order("usuario")),
       sb.from("sucursales").select("*"),
@@ -2711,6 +2712,7 @@ async function sheetsLoadUsuarios(){
     ]);
     if(sucs.error) throw sucs.error;
     S.usuarios = toCamelRows(usTodas||[]).filter(u=>u.activo!=="no");
+    await pFirmas;
     if(S.view==="app") aplicarDepositosEncargado();   // si Admin le cambió los depósitos, se ve al recargar
     if(!cfg.error && cfg.data){
       const c = {};
@@ -6645,9 +6647,14 @@ async function validarDNIConRespaldo(dni){
   if(r.ok || !/no encontrado/i.test(r.msg||"")) return r;
   try{
     const limpio=String(dni).replace(/\D/g,"");
-    const { data } = await sb.from("usuarios").select("*").eq("dni",limpio);
-    const nuevas=toCamelRows(data||[]).filter(u=>u.activo!=="no" && !S.usuarios.some(x=>String(x.dni)===String(u.dni) && _mismaCuenta(x.usuario,u.usuario)));
+    const [ru, rf] = await Promise.all([
+      sb.from("usuarios").select("*").eq("dni",limpio),
+      S.firmasFalta ? Promise.resolve({data:null}) : sb.from("firmas").select("*").eq("dni",limpio),
+    ]);
+    const nuevas=toCamelRows(ru.data||[]).filter(u=>u.activo!=="no" && !S.usuarios.some(x=>String(x.dni)===String(u.dni) && _mismaCuenta(x.usuario,u.usuario)));
     if(nuevas.length) S.usuarios=[...S.usuarios,...nuevas];
+    const fs=toCamelRows((rf&&rf.data)||[]).filter(f=>!firmaDeDni(f.dni));
+    if(fs.length) S.firmas=[...(S.firmas||[]),...fs];
   }catch(e){}
   return validarDNI(dni);
 }
@@ -6664,7 +6671,14 @@ function validarDNI(dni){
     return {ok:true, nombre:"Usuario demo", dni:dniLimpio};
   }
 
-  // Buscar en la lista completa de usuarios (incluye sucursales, logística, etc.)
+  // 1) Personas registradas en Firmas (firman en cualquier sucursal). Si está, manda esto.
+  const fi = firmaDeDni(dniLimpio);
+  if(fi){
+    if(fi.activo === "no") return {ok:false, msg:"Este DNI está deshabilitado. Consultá con logística."};
+    const nom = nombreFirma(fi) || "Sin nombre";
+    return {ok:true, nombre:nom, dni:dniLimpio, usuario:{nombre:nom, dni:dniLimpio, firma:true}};
+  }
+  // 2) Personas cargadas dentro de un usuario (sucursales, logística, etc.)
   const lista = S.usuarios;
   // Si la persona está en varias cuentas, vale cualquiera que esté activa
   const coinciden = lista.filter(u => String(u.dni||"").replace(/\D/g,"") === dniLimpio);
@@ -9595,9 +9609,10 @@ function renderUsuarioFormModal(){
 // ══════════════════════════════════════════════════════════
 //  USUARIOS y FIRMAS, por separado
 //  · Usuario = la cuenta para entrar a la app (login, contraseña, tipo, área). Ej: «Alsina», «LOGÍSTICA».
-//  · Firma   = una persona con su DNI, que firma en esa cuenta. Ej: Juan Pérez firma en «Alsina».
-//  En la base sigue siendo la misma tabla (cada fila = esta persona en esta cuenta): acá solo se
-//  muestran y se cargan por separado. Una cuenta tiene que tener al menos una persona que firme.
+//  · Firma   = una persona registrada (nombre, apellido y DNI) que puede firmar con su DNI en
+//    cualquier sucursal o área. No está atada a ningún usuario. Tabla «firmas» (firmas_01.sql).
+//  Las personas cargadas dentro de un usuario (tabla usuarios) siguen pudiendo firmar como siempre;
+//  si esa misma persona está en «firmas», manda lo que diga «firmas» (por ejemplo, si está inactiva).
 // ══════════════════════════════════════════════════════════
 const TIPO_TXT={SUCURSAL:"Sucursal",LOGISTICA:"Logística",ENCARGADO_FRESCO:"Encargado de Fresco",ENCARGADA_FRESCO:"Encargado de Fresco",ENCARGADO_DEPOSITO:"Encargado de Depósito",
   REPARTIDOR:"Repartidor",AREA:"Área",PLANIFICACION:"Planificación",ADMINISTRACION:"Administración",COMPRAS:"Compras",TESORERIA:"Tesorería",CALIDAD:"Calidad",
@@ -9611,19 +9626,46 @@ function cuentasUsuarios(){
     if(!m.has(k)) m.set(k,{usuario:String(u.usuario).trim(), filas:[]}); m.get(k).filas.push(u); });
   return [...m.values()].map(c=>{ const base=c.filas.find(f=>f.authUserId)||c.filas[0];
     return {usuario:c.usuario, tipo:base.tipo||"", area:base.area||"", email:(c.filas.find(f=>f.email)||{}).email||"",
-      activo:c.filas.some(f=>f.activo!=="no")?"si":"no", acceso:c.filas.some(f=>f.authUserId), firmas:c.filas.filter(_esFirma), base, filas:c.filas}; })
+      activo:c.filas.some(f=>f.activo!=="no")?"si":"no", acceso:c.filas.some(f=>f.authUserId), base, filas:c.filas}; })
     .sort((a,b)=>tipoTxt(a.tipo).localeCompare(tipoTxt(b.tipo),"es") || a.usuario.localeCompare(b.usuario,"es"));
 }
 const cuentaDe = usuario => cuentasUsuarios().find(c=>_mismaCuenta(c.usuario,usuario));
 const _onclickJson = v => JSON.stringify(String(v??"")).replace(/'/g,"&#39;");
 
+// ── Personas que firman ──
+const nombreFirma = p => [p&&p.nombre, p&&p.apellido].map(x=>String(x||"").trim()).filter(Boolean).join(" ");
+const firmaDeDni = dni => { const d=_dniLimpio(dni); return d ? (S.firmas||[]).find(f=>_dniLimpio(f.dni)===d) : null; };
+// «Gaviola, Florencia» → apellido Gaviola, nombre Florencia. Sin coma no se adivina: va todo a nombre.
+function _partirNombre(t){ const s=String(t||"").trim(), i=s.indexOf(",");
+  return i>0 ? {apellido:s.slice(0,i).trim(), nombre:s.slice(i+1).trim()} : {apellido:"", nombre:s}; }
+async function cargarFirmas(){
+  if(!USE_SHEETS) return;
+  try{
+    const filas=await fetchTodasLasFilas("firmas", q=>q.order("dni"));
+    S.firmas=toCamelRows(filas||[]); S.firmasFalta=false; S.firmasErr="";
+  }catch(e){
+    const t=String((e&&e.code)||"")+" "+String((e&&e.message)||e||"");
+    if(/PGRST205|42P01|could not find the table|does not exist/i.test(t)) S.firmasFalta=true;   // falta correr firmas_01.sql
+    else S.firmasErr=(e&&e.message)||String(e);
+  }
+}
+// Lista para la pantalla Firmas: las registradas + las que firman por estar dentro de un usuario
+function personasFirma(){
+  const m=new Map();
+  (S.firmas||[]).forEach(f=>{ const d=_dniLimpio(f.dni); if(d) m.set(d,{dni:d, nombre:f.nombre||"", apellido:f.apellido||"", activo:f.activo==="no"?"no":"si", registrada:true}); });
+  (S.usuarios||[]).forEach(u=>{ const d=_dniLimpio(u.dni); if(d.length<7||d.length>8||m.has(d)) return;
+    m.set(d,{dni:d, ..._partirNombre(u.nombre||u.usuario), activo:u.activo==="no"?"no":"si", registrada:false}); });
+  return [...m.values()].sort((a,b)=>(a.apellido||a.nombre).localeCompare(b.apellido||b.nombre,"es") || a.nombre.localeCompare(b.nombre,"es"));
+}
+const _dniEnUsuarios = dni => (S.usuarios||[]).some(u=>_dniLimpio(u.dni)===_dniLimpio(dni));
+
 // ── Pantalla: Usuarios (cuentas para entrar) ──
 function renderAdminUsuarios(){
   const q=normNotif((S.adminFiltroTexto||"").trim());
   const todas=cuentasUsuarios();
-  const lista=!q?todas:todas.filter(c=>[c.usuario,tipoTxt(c.tipo),c.area,...c.firmas.map(f=>f.nombre)].some(v=>normNotif(String(v||"")).includes(q)));
+  const lista=!q?todas:todas.filter(c=>[c.usuario,tipoTxt(c.tipo),c.area].some(v=>normNotif(String(v||"")).includes(q)));
   return `
-    <p style="color:var(--muted);font-size:13px;margin:0 0 12px">El <strong>usuario</strong> es con lo que se entra a la app (por ejemplo «Alsina»). Las personas que firman con su DNI se cargan en <a href="#" class="lnk" onclick="event.preventDefault();S.adminTab='firmas';render()">Firmas</a>.</p>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 12px">El <strong>usuario</strong> es con lo que se entra a la app (por ejemplo «Alsina»). Las personas que firman con su DNI se registran aparte, en <a href="#" class="lnk" onclick="event.preventDefault();S.adminTab='firmas';render()">Firmas</a>: no dependen de ningún usuario.</p>
     <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">
       <div class="field" style="margin-bottom:0;max-width:340px;flex:1">
         <input class="inp" id="usu-buscar" placeholder="Buscar usuario, tipo, área…" value="${escH(S.adminFiltroTexto||"")}" oninput="S.adminFiltroTexto=this.value;render()"/>
@@ -9631,31 +9673,29 @@ function renderAdminUsuarios(){
       <button class="btn btn-success btn-md" id="btn-nueva-cuenta" onclick="abrirCuentaForm()">+ Nuevo usuario</button>
     </div>
     <div class="card-flush"><div class="table-wrap"><table id="tabla-cuentas">
-      <thead><tr><th>Usuario</th><th>Tipo</th><th>Área</th><th>Firman</th><th>Acceso</th><th>Activo</th><th></th></tr></thead>
+      <thead><tr><th>Usuario</th><th>Tipo</th><th>Área</th><th>Acceso</th><th>Activo</th><th></th></tr></thead>
       <tbody>
-        ${lista.length?"":`<tr class="empty-row"><td colspan="7">Sin resultados</td></tr>`}
+        ${lista.length?"":`<tr class="empty-row"><td colspan="6">Sin resultados</td></tr>`}
         ${lista.map(c=>`<tr>
           <td class="id-cell">${escH(c.usuario)}</td>
           <td>${escH(tipoTxt(c.tipo))}</td>
           <td class="muted-cell">${escH(c.tipo==="ENCARGADO_DEPOSITO"?_splitDepositos(c.area).join(", "):(c.area||"—"))}</td>
-          <td><a href="#" class="lnk" onclick='event.preventDefault();verFirmasDe(${_onclickJson(c.usuario)})'>${c.firmas.length} persona${c.firmas.length!==1?"s":""}</a></td>
           <td>${c.acceso?`<span class="sk-chip" style="color:var(--green)">activado</span>`:`<span class="sk-chip amber" title="Esta cuenta entra sin el acceso activado: no ve el catálogo ni la búsqueda de productos. Se activa sola al guardarla con su contraseña.">sin acceso</span>`}</td>
           <td>${badge(c.activo==="no"?"Inactivo":"Activo", c.activo==="no"?"var(--red)":"#1fa86a")}</td>
           <td style="white-space:nowrap"><button class="btn btn-primary btn-sm" onclick='abrirCuentaForm(${_onclickJson(c.usuario)})'>Editar</button></td>
         </tr>`).join("")}
       </tbody></table></div></div>`;
 }
-function verFirmasDe(usuario){ S.adminTab="firmas"; S.firmaCuenta=usuario; S.firmaBuscar=""; render(); }
 
 function abrirCuentaForm(usuario){
   const c=usuario?cuentaDe(usuario):null;
   S.usuarioForm = c
     ? {modo:"cuenta", orig:c.usuario, usuario:c.usuario, tipo:c.tipo, tipoOriginal:c.tipo, area:c.area, email:c.email, emailOriginal:c.email, activo:c.activo, password:"", err:"", loading:false}
-    : {modo:"cuenta", orig:"", usuario:"", tipo:"", area:"", email:"", activo:"si", password:"", nombre:"", dni:"", err:"", loading:false};
+    : {modo:"cuenta", orig:"", usuario:"", tipo:"", area:"", email:"", activo:"si", password:"", nombre:"", apellido:"", dni:"", err:"", loading:false};
   S.modal="cuentaForm"; render();
 }
 function renderCuentaFormModal(){
-  const f=S.usuarioForm, nueva=!f.orig, c=nueva?null:cuentaDe(f.orig);
+  const f=S.usuarioForm, nueva=!f.orig;
   const passVisible = f.tipo && !_SIN_PASS_VISIBLE(f.tipo);
   return `
   <div class="field"><label>Usuario (con lo que se entra) <span class="req">*</span></label>
@@ -9679,11 +9719,13 @@ function renderCuentaFormModal(){
     <div class="field" style="grid-column:span 2"><label>Email <span style="color:var(--faint);font-size:12px">(para avisos)</span></label>
       <input id="cf-email" class="inp" value="${escH(f.email)}" oninput="S.usuarioForm.email=this.value"/></div>
   </div>
-  ${nueva?`<div class="alert-info" style="margin-top:12px">Una cuenta necesita al menos una persona que firme. Cargá la primera acá; las demás se suman después en <strong>Firmas</strong>.</div>
-  <div class="g2" style="margin-top:10px">
-    <div class="field"><label>Nombre y apellido <span class="req">*</span></label><input id="cf-nombre" class="inp" value="${escH(f.nombre)}" oninput="S.usuarioForm.nombre=this.value"/></div>
-    <div class="field"><label>DNI <span class="req">*</span></label><input id="cf-dni" class="inp" inputmode="numeric" value="${escH(f.dni)}" oninput="S.usuarioForm.dni=this.value"/></div>
-  </div>`:`<div style="font-size:12.5px;color:var(--muted);margin-top:12px">Firman en esta cuenta: ${c&&c.firmas.length?c.firmas.map(x=>escH(x.nombre||x.dni)).join(", "):"nadie"} · <a href="#" class="lnk" onclick='event.preventDefault();closeModal();verFirmasDe(${_onclickJson(f.orig)})'>ver firmas</a></div>`}
+  ${nueva?`<div style="font-weight:600;font-size:13px;margin-top:14px">Responsable de la cuenta</div>
+  <div style="font-size:12.5px;color:var(--muted);margin:2px 0 6px">Queda registrado también en Firmas. El resto de las personas que firman se registran ahí, sin usuario.</div>
+  <div class="g3">
+    <div class="field"><label>Nombre <span class="req">*</span></label><input id="cf-nombre" class="inp" value="${escH(f.nombre)}" oninput="S.usuarioForm.nombre=this.value"/></div>
+    <div class="field"><label>Apellido <span class="req">*</span></label><input id="cf-apellido" class="inp" value="${escH(f.apellido)}" oninput="S.usuarioForm.apellido=this.value"/></div>
+    <div class="field"><label>DNI <span class="req">*</span></label><input id="cf-dni" class="inp" inputmode="numeric" value="${escH(f.dni)}" placeholder="Sin puntos" oninput="S.usuarioForm.dni=this.value"/></div>
+  </div>`:""}
   ${f.err?`<div class="err-msg" style="display:block;margin-top:10px">${escH(f.err)}</div>`:""}
   <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
     <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
@@ -9705,15 +9747,21 @@ async function guardarCuenta(){
   if(otra && (nueva || !_mismaCuenta(otra.usuario,f.orig))) return err(`Ya existe el usuario «${otra.usuario}».`);
   const passVisible=!_SIN_PASS_VISIBLE(tipo);
   if(nueva){
-    const nombre=String($("cf-nombre")?.value??f.nombre??"").trim(), dni=String($("cf-dni")?.value??f.dni??"").replace(/\D/g,"");
+    const nom=String($("cf-nombre")?.value??f.nombre??"").trim(), ape=String($("cf-apellido")?.value??f.apellido??"").trim();
+    const dni=_dniLimpio($("cf-dni")?.value??f.dni??"");
     if(passVisible && password.length<6) return err("La contraseña tiene que tener al menos 6 caracteres.");
-    if(nombre.length<3) return err("Escribí el nombre de la primera persona que firma.");
+    if(nom.length<2 || ape.length<2) return err("Escribí el nombre y el apellido del responsable.");
     if(dni.length<7||dni.length>8) return err("El DNI tiene que tener 7 u 8 números.");
-    const fila={usuario, password:passVisible?password:"", tipo, nombre, area, recorrido:"", dni, email, activo:f.activo||"si"};
+    const fila={usuario, password:passVisible?password:"", tipo, nombre:`${nom} ${ape}`, area, recorrido:"", dni, email, activo:f.activo||"si"};
     f.loading=true; renderNow();
     try{
       const { error } = await sb.from("usuarios").insert(fila); if(error) throw error;
       S.usuarios=[fila, ...S.usuarios];
+      // El responsable queda registrado en Firmas (si ya estaba, no se toca)
+      if(!S.firmasFalta && !firmaDeDni(dni)){
+        const fi={dni, nombre:nom, apellido:ape, activo:"si"};
+        try{ const r=await sb.from("firmas").insert(fi); if(!r.error) S.firmas=[...(S.firmas||[]), fi]; }catch(e){}
+      }
       toast(`✅ Usuario ${usuario} creado — activando su acceso…`);
       const r=await llamarCrearUsuarioAuth({usuario, tipo, dni, password});
       if(r.ok){ fila.authUserId=fila.authUserId||"nuevo"; toast(`✅ ${usuario} ya puede entrar a la app`); }
@@ -9722,7 +9770,7 @@ async function guardarCuenta(){
     }catch(e){ f.loading=false; err("No se pudo guardar: "+(e.message||e)); }
     return;
   }
-  // Editar: los datos de la cuenta valen para todas las personas que entran con ella
+  // Editar: los datos de la cuenta valen para todas las filas que entran con ella
   const c=cuentaDe(f.orig); if(!c) return err("No encontré esa cuenta.");
   const renombra=!_mismaCuenta(c.usuario, usuario);
   if(renombra && c.acceso && passVisible && password.length<6) return err(`Para cambiar «${c.usuario}» por «${usuario}», escribí la contraseña con la que va a entrar (puede ser la de siempre, mínimo 6 caracteres).`);
@@ -9738,7 +9786,7 @@ async function guardarCuenta(){
     }
     const chCamel={...ch}; if("auth_user_id" in chCamel){ delete chCamel.auth_user_id; chCamel.authUserId=null; }
     S.usuarios=S.usuarios.map(x=>c.filas.includes(x)?{...x,...chCamel}:x);
-    toast(`✅ Usuario ${usuario} actualizado (${c.filas.length} persona${c.filas.length!==1?"s":""})`);
+    toast(`✅ Usuario ${usuario} actualizado`);
     if(renombra || (passVisible && password)){
       const dniBase=(c.base&&c.base.dni)||c.filas[0].dni;
       const r=await llamarCrearUsuarioAuth({usuario, tipo, dni:dniBase, password});
@@ -9749,67 +9797,55 @@ async function guardarCuenta(){
   }catch(e){ f.loading=false; err("No se pudo guardar: "+(e.message||e)); }
 }
 
-// ── Pantalla: Firmas (personas con DNI) ──
+// ── Pantalla: Firmas (personas registradas con su DNI) ──
 function renderAdminFirmas(){
-  const q=normNotif((S.firmaBuscar||"").trim()), cu=S.firmaCuenta||"";
-  const cuentas=cuentasUsuarios();
-  const todas=(S.usuarios||[]).filter(_esFirma);
-  const lista=todas.filter(u=>(!cu||_mismaCuenta(u.usuario,cu)) && (!q||[u.nombre,u.dni,u.usuario,u.area].some(v=>normNotif(String(v||"")).includes(q))))
-    .sort((a,b)=>String(a.nombre||"").localeCompare(String(b.nombre||""),"es"));
+  const q=normNotif((S.firmaBuscar||"").trim());
+  const todas=personasFirma();
+  const lista=!q?todas:todas.filter(p=>[p.nombre,p.apellido,nombreFirma(p),p.dni].some(v=>normNotif(String(v||"")).includes(q)));
+  const falta=!!S.firmasFalta;
   return `
-    <p style="color:var(--muted);font-size:13px;margin:0 0 12px">Cada persona que firma con su DNI (al entregar, recibir, crear una solicitud…). No necesita un usuario propio: firma en la cuenta de su sucursal o área. Una misma persona puede firmar en más de una.</p>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 12px">Personas que pueden firmar con su DNI (al entregar, recibir, crear una solicitud…). Solo se registra nombre, apellido y DNI: no tienen usuario ni están atadas a una sucursal, así que firman en cualquiera. Si alguien cambia de sucursal, no hay que tocar nada.</p>
+    ${falta?`<div class="alert-info" id="firmas-falta-sql" style="margin-bottom:12px">Para registrar personas falta correr una vez <strong>firmas_01.sql</strong> en Supabase. Mientras tanto se ven las que ya firman por estar cargadas en un usuario.</div>`:""}
+    ${S.firmasErr&&!falta?`<div class="alert-err" style="margin-bottom:12px">No se pudo cargar la lista de firmas (${escH(S.firmasErr)}). <a href="#" class="lnk" onclick="event.preventDefault();cargarFirmas().then(render)">Reintentar</a></div>`:""}
     <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:flex-end">
-      <div class="field" style="margin-bottom:0;max-width:300px;flex:1"><input class="inp" id="firma-buscar" placeholder="Buscar nombre o DNI…" value="${escH(S.firmaBuscar||"")}" oninput="S.firmaBuscar=this.value;render()"/></div>
-      <div class="field" style="margin-bottom:0;max-width:260px;flex:1"><select class="inp" id="firma-cuenta" onchange="S.firmaCuenta=this.value;render()">
-        <option value="">Firman en cualquier cuenta</option>
-        ${cuentas.map(c=>`<option value="${escH(c.usuario)}" ${_mismaCuenta(cu,c.usuario)?"selected":""}>${escH(c.usuario)} · ${escH(tipoTxt(c.tipo))}</option>`).join("")}
-      </select></div>
-      <button class="btn btn-success btn-md" id="btn-nueva-firma" onclick="abrirFirmaForm()">+ Nueva firma</button>
+      <div class="field" style="margin-bottom:0;max-width:320px;flex:1"><input class="inp" id="firma-buscar" placeholder="Buscar nombre, apellido o DNI…" value="${escH(S.firmaBuscar||"")}" oninput="S.firmaBuscar=this.value;render()"/></div>
+      <button class="btn btn-success btn-md" id="btn-nueva-firma" onclick="abrirFirmaForm()" ${falta?"disabled":""}>+ Registrar persona</button>
     </div>
     <div class="card-flush"><div class="table-wrap"><table id="tabla-firmas">
-      <thead><tr><th>Nombre</th><th>DNI</th><th>Firma en</th><th>Activo</th><th></th></tr></thead>
+      <thead><tr><th>Apellido</th><th>Nombre</th><th>DNI</th><th>Activo</th><th></th></tr></thead>
       <tbody>
-        ${lista.length?"":`<tr class="empty-row"><td colspan="5">Sin resultados</td></tr>`}
-        ${lista.map(u=>{ const c=cuentas.find(x=>_mismaCuenta(x.usuario,u.usuario));
-          return `<tr>
-          <td><strong>${escH(u.nombre||"—")}</strong></td>
-          <td class="mono">${escH(u.dni)}</td>
-          <td>${escH(u.usuario)} <span style="color:var(--faint);font-size:12px">· ${escH(tipoTxt(c?c.tipo:u.tipo))}</span></td>
-          <td>${badge(u.activo==="no"?"Inactivo":"Activo", u.activo==="no"?"var(--red)":"#1fa86a")}</td>
-          <td style="white-space:nowrap">
-            <button class="btn btn-primary btn-sm" onclick='abrirFirmaForm(${_onclickJson(u.dni)},${_onclickJson(u.usuario)})'>Editar</button>
-            <button class="btn btn-danger btn-sm" style="margin-left:4px" onclick='confirmarBorrarUsuario(${_onclickJson(u.dni)},${_onclickJson(u.usuario)})'>Sacar</button>
-          </td></tr>`; }).join("")}
+        ${lista.length?"":`<tr class="empty-row"><td colspan="5">${todas.length?"Sin resultados":"Todavía no hay nadie registrado"}</td></tr>`}
+        ${lista.map(p=>`<tr data-dni="${escH(p.dni)}">
+          <td><strong>${escH(p.apellido||"—")}</strong></td>
+          <td>${escH(p.nombre||"—")}</td>
+          <td class="mono">${escH(p.dni)}</td>
+          <td>${badge(p.activo==="no"?"Inactivo":"Activo", p.activo==="no"?"var(--red)":"#1fa86a")}</td>
+          <td style="white-space:nowrap">${falta?"":`
+            <button class="btn btn-primary btn-sm" onclick='abrirFirmaForm(${_onclickJson(p.dni)})'>Editar</button>
+            ${p.activo==="no"?"":`<button class="btn btn-danger btn-sm" style="margin-left:4px" onclick='sacarFirma(${_onclickJson(p.dni)})'>Sacar</button>`}`}
+          </td></tr>`).join("")}
       </tbody></table></div></div>
-    <div style="font-size:12px;color:var(--faint);margin-top:8px">${lista.length} de ${todas.length} firma${todas.length!==1?"s":""}</div>`;
+    <div style="font-size:12px;color:var(--faint);margin-top:8px">${lista.length} de ${todas.length} persona${todas.length!==1?"s":""}</div>`;
 }
-function abrirFirmaForm(dni, usuario){
-  const u=dni!==undefined?S.usuarios.find(x=>_esFila(x,dni,usuario)):null;
-  S.firmaForm = u ? {orig:{dni:String(u.dni), usuario:u.usuario}, nombre:u.nombre||"", dni:String(u.dni||""), cuenta:u.usuario, activo:u.activo||"si", recorrido:u.recorrido||"", err:"", loading:false}
-                  : {orig:null, nombre:"", dni:"", cuenta:S.firmaCuenta||"", activo:"si", recorrido:"", err:"", loading:false};
+function abrirFirmaForm(dni){
+  const p=dni!==undefined?personasFirma().find(x=>x.dni===_dniLimpio(dni)):null;
+  S.firmaForm = p ? {orig:p.dni, registrada:p.registrada, nombre:p.nombre, apellido:p.apellido, dni:p.dni, activo:p.activo, err:"", loading:false}
+                  : {orig:null, registrada:false, nombre:"", apellido:"", dni:"", activo:"si", err:"", loading:false};
   S.modal="firmaForm"; render();
 }
 function renderFirmaFormModal(){
-  const f=S.firmaForm, cuentas=cuentasUsuarios(), c=f.cuenta?cuentaDe(f.cuenta):null;
-  const dni=String(f.dni||"").replace(/\D/g,"");
-  const otras=dni.length>=7?S.usuarios.filter(u=>String(u.dni)===dni && !(f.orig&&_esFila(u,f.orig.dni,f.orig.usuario))):[];
+  const f=S.firmaForm;
   return `
   <div class="g2">
-    <div class="field"><label>Nombre y apellido <span class="req">*</span></label><input id="ff-nombre" class="inp" value="${escH(f.nombre)}" placeholder="Ej: Juan Pérez" oninput="S.firmaForm.nombre=this.value"/></div>
-    <div class="field"><label>DNI <span class="req">*</span></label><input id="ff-dni" class="inp" inputmode="numeric" value="${escH(f.dni)}" placeholder="Sin puntos" oninput="S.firmaForm.dni=this.value" onchange="render()"/></div>
+    <div class="field"><label>Nombre <span class="req">*</span></label><input id="ff-nombre" class="inp" value="${escH(f.nombre)}" placeholder="Ej: María" oninput="S.firmaForm.nombre=this.value"/></div>
+    <div class="field"><label>Apellido <span class="req">*</span></label><input id="ff-apellido" class="inp" value="${escH(f.apellido)}" placeholder="Ej: Gómez" oninput="S.firmaForm.apellido=this.value"/></div>
   </div>
-  ${otras.length?`<div class="alert-info" style="margin-top:4px">${escH(otras[0].nombre||"Esta persona")} ya firma en: ${otras.map(x=>`<strong>${escH(x.usuario)}</strong>`).join(", ")}. Si la guardás acá, firma en las dos.</div>`:""}
   <div class="g2" style="margin-top:10px">
-    <div class="field"><label>Firma en <span class="req">*</span></label>
-      <select id="ff-cuenta" class="inp" onchange="S.firmaForm.cuenta=this.value;S.firmaForm.err='';render()">
-        <option value="">— Elegí la sucursal o el área —</option>
-        ${cuentas.map(x=>`<option value="${escH(x.usuario)}" ${_mismaCuenta(f.cuenta,x.usuario)?"selected":""}>${escH(x.usuario)} · ${escH(tipoTxt(x.tipo))}</option>`).join("")}
-      </select>
-      <span style="color:var(--faint);font-size:12px">Es la cuenta con la que trabaja. No hace falta crearle un usuario propio.</span></div>
+    <div class="field"><label>DNI <span class="req">*</span></label><input id="ff-dni" class="inp" inputmode="numeric" value="${escH(f.dni)}" placeholder="Sin puntos" oninput="S.firmaForm.dni=this.value"/></div>
     <div class="field"><label>Activo</label>
-      <select id="ff-activo" class="inp" onchange="S.firmaForm.activo=this.value"><option value="si" ${f.activo!=="no"?"selected":""}>Sí</option><option value="no" ${f.activo==="no"?"selected":""}>No</option></select></div>
+      <select id="ff-activo" class="inp" onchange="S.firmaForm.activo=this.value"><option value="si" ${f.activo!=="no"?"selected":""}>Sí, puede firmar</option><option value="no" ${f.activo==="no"?"selected":""}>No</option></select></div>
   </div>
-  ${c&&c.tipo==="REPARTIDOR"?`<div class="field" style="margin-top:10px;max-width:260px"><label>Recorrido habitual</label><input id="ff-recorrido" class="inp" value="${escH(f.recorrido)}" oninput="S.firmaForm.recorrido=this.value"/></div>`:""}
+  <div style="font-size:12.5px;color:var(--muted);margin-top:8px">Firma con su DNI en cualquier sucursal o área.</div>
   ${f.err?`<div class="err-msg" style="display:block;margin-top:10px">${escH(f.err)}</div>`:""}
   <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
     <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
@@ -9819,47 +9855,57 @@ function renderFirmaFormModal(){
 async function guardarFirma(){
   const f=S.firmaForm; if(!f||f.loading) return;
   const nombre=String($("ff-nombre")?.value??f.nombre??"").trim();
-  const dni=String($("ff-dni")?.value??f.dni??"").replace(/\D/g,"");
+  const apellido=String($("ff-apellido")?.value??f.apellido??"").trim();
+  const dni=_dniLimpio($("ff-dni")?.value??f.dni??"");
+  const activo=($("ff-activo")?.value)||f.activo||"si";
   const err=m=>{ f.err=m; render(); };
-  if(nombre.length<3) return err("Escribí el nombre y apellido.");
+  if(nombre.length<2) return err("Escribí el nombre.");
+  if(apellido.length<2) return err("Escribí el apellido.");
   if(dni.length<7||dni.length>8) return err("El DNI tiene que tener 7 u 8 números (sin puntos).");
-  const c=f.cuenta?cuentaDe(f.cuenta):null; if(!c) return err("Elegí en qué sucursal o área firma.");
-  const repetida=S.usuarios.find(u=>_esFila(u,dni,c.usuario) && !(f.orig&&_esFila(u,f.orig.dni,f.orig.usuario)));
-  if(repetida) return err(`${repetida.nombre||"Esa persona"} ya firma en ${c.usuario}.`);
-  const recorrido=c.tipo==="REPARTIDOR"?String($("ff-recorrido")?.value??f.recorrido??"").trim():"";
+  const ya=firmaDeDni(dni);
+  if(ya && dni!==f.orig) return err(`Ese DNI ya está registrado: ${nombreFirma(ya)||"otra persona"}.`);
+  const fila={dni, nombre, apellido, activo, updated_at:new Date().toISOString()};
   f.loading=true; renderNow();
   try{
-    if(!f.orig){
-      // Firma nueva: se suma a la cuenta, con los datos de la cuenta (no le crea un acceso propio)
-      const fila={usuario:c.usuario, password:c.base.password||"", tipo:c.tipo, area:c.area, nombre, dni, recorrido, email:"", activo:f.activo||"si"};
-      const { error } = await sb.from("usuarios").insert(fila); if(error) throw error;
-      S.usuarios=[fila, ...S.usuarios];
-      toast(`✅ ${nombre} ya puede firmar en ${c.usuario}`);
+    if(f.orig && firmaDeDni(f.orig)){
+      const { error } = await sb.from("firmas").update(fila).eq("dni", f.orig); if(error) throw error;
+      S.firmas=(S.firmas||[]).map(x=>_dniLimpio(x.dni)===f.orig?{...x,...fila}:x);
+      toast(`✅ ${nombre} ${apellido} actualizado`);
     } else {
-      const u=S.usuarios.find(x=>_esFila(x,f.orig.dni,f.orig.usuario)); if(!u) throw new Error("No encontré a esa persona");
-      const mueve=!_mismaCuenta(u.usuario,c.usuario);
-      const ch={nombre, dni, activo:f.activo||"si", recorrido};
-      if(mueve){
-        // Si esta persona tenía el acceso de su cuenta vieja, el acceso pasa a otra de esa cuenta
-        const mismas=S.usuarios.filter(x=>x!==u && _mismaCuenta(x.usuario,u.usuario));
-        if(u.authUserId && mismas.length && !mismas.some(x=>x.authUserId)){
-          const otra=mismas[0], pasa={auth_user_id:u.authUserId};
-          if(_SIN_PASS_VISIBLE(u.tipo) && u.password) pasa.password=u.password;
-          const { error:e1 } = await sb.from("usuarios").update(pasa).eq("dni", otra.dni).eq("usuario", otra.usuario); if(e1) throw e1;
-          otra.authUserId=u.authUserId; if(pasa.password) otra.password=pasa.password;
-        }
-        Object.assign(ch, {usuario:c.usuario, tipo:c.tipo, area:c.area, password:c.base.password||"", auth_user_id:null});
-      }
-      const { error } = await sb.from("usuarios").update(ch).eq("dni", f.orig.dni).eq("usuario", f.orig.usuario); if(error) throw error;
-      const chC={...ch}; if("auth_user_id" in chC){ delete chC.auth_user_id; chC.authUserId=null; }
-      S.usuarios=S.usuarios.map(x=>x===u?{...x,...chC}:x);
-      toast(`✅ Firma de ${nombre} actualizada`);
+      const { error } = await sb.from("firmas").insert(fila); if(error) throw error;
+      S.firmas=[...(S.firmas||[]), fila];
+      toast(activo==="no"?`✅ ${nombre} ${apellido} registrado (inactivo)`:`✅ ${nombre} ${apellido} ya puede firmar con su DNI`);
     }
     S.modal=null; render();
   }catch(e){
     f.loading=false;
-    err(/duplicate|23505|usuarios_pkey/i.test(String(e.message||e.code||e)) ? "Esa persona ya está cargada (para que pueda firmar en más de una cuenta falta correr una vez usuarios_02_una_persona_varias_cuentas.sql)." : "No se pudo guardar: "+(e.message||e));
+    const t=String((e&&e.code)||"")+" "+String((e&&e.message)||e||"");
+    err(/23505|duplicate|firmas_pkey/i.test(t) ? "Ese DNI ya está registrado." :
+        /PGRST205|42P01|could not find the table/i.test(t) ? "Falta correr una vez firmas_01.sql en Supabase." :
+        /row-level|permission|42501/i.test(t) ? "No tenés permiso para registrar personas (solo Admin y Logística)." : "No se pudo guardar: "+((e&&e.message)||e));
   }
+}
+// Sacar: deja de poder firmar. Si esa persona además es el responsable de un usuario, queda
+// inactiva en vez de borrarse (borrada, volvería a firmar por estar en ese usuario).
+async function sacarFirma(dni){
+  const p=personasFirma().find(x=>x.dni===_dniLimpio(dni)); if(!p) return;
+  const enCuenta=_dniEnUsuarios(p.dni);
+  if(!confirm(`¿Sacar a ${nombreFirma(p)||"esta persona"} (DNI ${p.dni})? Ya no va a poder firmar.`)) return;
+  try{
+    if(p.registrada && !enCuenta){
+      const { error } = await sb.from("firmas").delete().eq("dni", p.dni); if(error) throw error;
+      S.firmas=(S.firmas||[]).filter(x=>_dniLimpio(x.dni)!==p.dni);
+    } else if(p.registrada){
+      const ch={activo:"no", updated_at:new Date().toISOString()};
+      const { error } = await sb.from("firmas").update(ch).eq("dni", p.dni); if(error) throw error;
+      S.firmas=(S.firmas||[]).map(x=>_dniLimpio(x.dni)===p.dni?{...x,...ch}:x);
+    } else {
+      const fila={dni:p.dni, nombre:p.nombre, apellido:p.apellido, activo:"no", updated_at:new Date().toISOString()};
+      const { error } = await sb.from("firmas").insert(fila); if(error) throw error;
+      S.firmas=[...(S.firmas||[]), fila];
+    }
+    toast(`✅ ${nombreFirma(p)} ya no puede firmar`); render();
+  }catch(e){ toast("⚠️ No se pudo sacar: "+((e&&e.message)||e),"warn"); }
 }
 
 // Llama a /api/crear-usuario-auth y devuelve {ok, error}. Si la respuesta
@@ -17638,7 +17684,7 @@ function renderModals(){
   if(S.modal==="noMeLlego") return wrapModal("m","No me llegó",renderNoMeLlegoModal(),420);
   if(S.modal==="usuarioForm") return wrapModal("m",S.usuarioForm.dniOriginal?"Editar usuario":"Nuevo usuario",renderUsuarioFormModal(),460);
   if(S.modal==="cuentaForm") return wrapModal("m",S.usuarioForm.orig?`Usuario «${escH(S.usuarioForm.orig)}»`:"Nuevo usuario",renderCuentaFormModal(),520);
-  if(S.modal==="firmaForm") return wrapModal("m",S.firmaForm&&S.firmaForm.orig?"Editar firma":"Nueva firma",renderFirmaFormModal(),500);
+  if(S.modal==="firmaForm") return wrapModal("m",S.firmaForm&&S.firmaForm.orig?"Editar persona":"Registrar persona",renderFirmaFormModal(),500);
   return "";
 }
 
