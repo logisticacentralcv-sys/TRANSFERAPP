@@ -1617,6 +1617,13 @@ a.mt-pdf:hover{border-color:var(--blue)}
 .ar-grupo{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.03em;margin:4px 2px 6px}
 .ar-grupo.otras{color:var(--muted);margin-top:14px;padding-top:10px;border-top:1px solid var(--border)}
 .ar-pasa{font-size:12px;color:var(--teal);font-weight:600;margin-top:2px}
+.ar-dir{font-size:12.5px;color:var(--text);margin-top:3px;line-height:1.5}
+.ar-dir .ar-tag,.ar-dir .ar-dir-ed{margin-left:6px;vertical-align:1px;white-space:nowrap}
+.ar-dir.falta{color:#fcd34d}
+.ar-dir-ed{background:none;border:1px solid var(--border2);color:var(--teal);border-radius:7px;padding:1px 8px;font-size:12px;font-weight:600;cursor:pointer}
+.ar-dir-ed:hover{border-color:var(--teal)}
+.ar-dir-par{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-top:1px;white-space:normal}
+.ds-dir{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:2px;line-height:1.3}
 
 
 .ar-par-tit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1980,7 +1987,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261222-0628";
+const APP_VERSION = "20261222-0720";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2841,8 +2848,10 @@ async function cargarEstadoFlotaHoy(){
       sb.from("flota_registros_qr").select("*").gte("ts", hoy+"T00:00:00-03:00").order("ts",{ascending:true}),
       sb.from("flota_tiempos_viaje").select("*"),
       sb.from("flota_tiempos_estimados").select("*"),
-      sb.from("flota_matriz_tiempos").select("*"),
-      sb.from("flota_direcciones").select("*"),
+      // La matriz crece con cada dirección nueva (≈50 tramos cada una) y Supabase devuelve como mucho 1.000
+      // filas por consulta: se trae de a tandas, así las direcciones agregadas último no quedan afuera
+      fetchTodasLasFilas("flota_matriz_tiempos", q=>q.order("origen").order("destino")).then(data=>({data, error:null}), error=>({data:null, error})),
+      fetchTodasLasFilas("flota_direcciones", q=>q.order("nombre")).then(data=>({data, error:null}), error=>({data:null, error})),
     ]);
     if(viajesRes.error || regsRes.error) throw (viajesRes.error||regsRes.error);
     const registros = regsRes.data||[];
@@ -12440,11 +12449,10 @@ function renderDashboardFlota(){
     return `<div style="text-align:center;padding:60px;color:var(--muted)"><span class="spinner"></span> Cargando dashboard de Flota...</div>`;
   }
   const datos = S.flotaDash;
-  const esc = S.escFlotaDash || "3";
+  const esc = ["3","2"].includes(S.escFlotaDash) ? S.escFlotaDash : "3";
   const pv = planPrincYVerdParaEscenario(datos, esc);
   const princ = pv.princ, verd = pv.verd;
   const vizRows = computeVizRowsDash(datos);
-  const paradas = computeParadasDash(datos);
 
   const planTotal = princ.reduce((a,r)=>a+(Number(r.plan_kg)||0),0) + verd.reduce((a,r)=>a+(Number(r.plan_kg)||0),0);
   const bultosTotal = princ.reduce((a,r)=>a+(Number(r.bultos)||0),0) + verd.reduce((a,r)=>a+(Number(r.bultos)||0),0);
@@ -12453,7 +12461,7 @@ function renderDashboardFlota(){
   const finalizados = vizRows.filter(r=>r.estado.includes("Finalizado")).length;
   const pendientes = Math.max(0, (princ.length+(verd.length>0?1:0)) - vizRows.length);
 
-  const escenarios = [["3","3 recorridos"],["2","2 recorridos"],["h","🥚 Huevos"],["c","Congelados"],["r","Refuerzo"]];
+  const escenarios = [["3","3 recorridos"],["2","2 recorridos"]];   // Huevos / Congelados / Refuerzo no se usan
 
   // KPI con barra de color arriba, como el dashboard original de Flota
   // (distinto del stat-card genérico que usa el resto de TransferApp)
@@ -12629,32 +12637,6 @@ function renderDashboardFlota(){
         </div>`;
         }).join("")}
       </div>`}
-    </div>
-
-    <div class="card" style="margin-bottom:20px">
-      ${secTitle("⏱️ Tiempos de descarga (real vs. estimado)")}
-      ${!paradas.length?`<p style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Los tiempos aparecen a medida que los camiones escanean los QR de llegada/salida.</p>`:`
-      <div class="table-wrap"><table>
-        <thead><tr><th>Recorrido</th><th>Sucursal</th><th>Estimado</th><th>Real</th><th>Estado</th></tr></thead>
-        <tbody>
-          ${paradas.map(p=>{
-            let pill;
-            if(p.tRealSeg>0 && p.tEstSeg>0){
-              if(p.diff>7) pill=badge(`⚠ +${p.diff} min`,"var(--red)");
-              else if(p.diff<-5) pill=badge(`▲ ${Math.abs(p.diff)} min antes`,"#1fa86a");
-              else pill=badge("✓ A tiempo","var(--blue)");
-            } else if(p.tRealSeg>0) pill=badge("✓ Registrado","var(--blue)");
-            else pill=badge(p.estado||"Sin escanear","var(--muted)");
-            return `<tr>
-              <td>${escH(p.recorrido)}</td>
-              <td><strong style="color:#fff">${escH(p.sucursal)}</strong></td>
-              <td class="mono">${segsToMmSs(p.tEstSeg)}</td>
-              <td class="mono">${p.tRealSeg>0?segsToMmSs(p.tRealSeg):"—"}</td>
-              <td>${pill}</td>
-            </tr>`;
-          }).join("")}
-        </tbody>
-      </table></div>`}
     </div>
 
     ${datos.vizVerd && datos.vizVerd.length?`
@@ -14159,12 +14141,33 @@ function _nombreLugar(n){
   return (S.sucursales||[]).find(s=>normNotif(s)===k) || (S.flotaDirecciones||[]).find(d=>normNotif(d.nombre)===k)?.nombre
     || (k==="fabrica"?"Fábrica":_esDeposito(n)?"Depósito":String(n||""));
 }
+// ¿Ese lugar ya se buscó? (tiene tiempos de viaje o su dirección quedó guardada)
+const _lugarUbicado = n => !!n && !/^otra direcci[oó]n$/i.test(String(n).trim()) &&
+  ((S.flotaMatrizTiempos||[]).some(m=>normNotif(m.origen)===normNotif(n)) || _dirsGuardadas().some(d=>normNotif(d.nombre)===normNotif(n)));
+// Dirección de donde se retira (origen) o se deja (destino) cuando no es una sucursal: la buscada, o lo escrito en Observaciones
+function dirLugarDe(r, lado){
+  const otra = lado==="origen" ? esOrigenOtraDireccion(r) : esDestinoOtraDireccion(r);
+  if(!otra) return null;
+  const n = lado==="origen" ? origenLabel(r) : String(r.destino||"").trim();
+  const nombre = /^otra direcci[oó]n$/i.test(n) ? "" : n;
+  const g = nombre ? (S.flotaDirecciones||[]).find(d=>normNotif(d.nombre)===normNotif(nombre)) : null;
+  return {nombre, dir: g ? String(g.direccion||"") : String(r.observaciones||"").trim(), ubicado: _lugarUbicado(nombre), guardada: !!g && !g.es_original};
+}
+// Al armar: dónde se retira / deja cuando no es una sucursal, con ✏️ para corregirla o 📍 para ubicarla
+function dirTransfArmadoHtml(r, editable){
+  return [["origen","Retira en"],["destino","Deja en"]].map(([lado,txt])=>{
+    const d=dirLugarDe(r,lado); if(!d || (lado==="destino" && terminaEnFabrica(r))) return "";
+    const ed = !editable ? "" : d.guardada
+      ? `<button class="ar-dir-ed" title="Corregir la dirección" onclick='event.stopPropagation();abrirCorregirDireccionParada(null,${_onclickJson(d.nombre)})'>✏️ Corregir</button>`
+      : (!d.ubicado && d.nombre) ? `<button class="ar-dir-ed" title="Buscarla en el mapa para que se ubique sola en el recorrido" onclick='event.stopPropagation();abrirUbicarLugar(${_onclickJson(d.nombre)},${_onclickJson(d.dir)})'>📍 Ubicar</button>` : "";
+    return `<div class="ar-dir ${d.ubicado?"":"falta"}">📍 ${txt} ${d.nombre?`<strong>${escH(d.nombre)}</strong>: `:""}${escH(d.dir||"sin dirección cargada")}${d.ubicado?"":` <span class="ar-tag">sin buscar</span>`}${ed}</div>`;
+  }).join("");
+}
 // Dónde se retira (o) y dónde se deja (d) una transferencia en este recorrido (null = en la salida / en la vuelta)
 function _puntosTransfArmado(a, r, ex){
   ex=ex||extremosDe(a);
   const fabInicio=_esBaseDe("Fábrica", ex.inicio), fabFin=_esBaseDe("Fábrica", ex.fin);
-  const conTiempos=n=>(S.flotaMatrizTiempos||[]).some(m=>normNotif(m.origen)===normNotif(n));
-  const otraO=esOrigenOtraDireccion(r) && !conTiempos(origenLabel(r)), otraD=esDestinoOtraDireccion(r) && !conTiempos(r.destino);
+  const otraO=esOrigenOtraDireccion(r) && !_lugarUbicado(origenLabel(r)), otraD=esDestinoOtraDireccion(r) && !_lugarUbicado(r.destino);
   return {
     // Si el recorrido NO sale de Fábrica (ej. sale del Depósito), lo que sale de Fábrica se retira en una parada en Fábrica;
     // si NO vuelve a Fábrica, lo que va a Fábrica se deja en una parada en Fábrica (antes de volver).
@@ -14253,7 +14256,8 @@ function paradasArmado(a, mias){
   // las que no se buscaron: al final del recorrido (antes de la vuelta), una parada por dirección
   asign.forEach(x=>{ [["lo","rt"],["ld","dj"]].forEach(([k,lista])=>{ if(!x[k]) return;
     let p=base.find(b=>b.libre && normNotif(b.obs)===normNotif(x[k]));
-    if(!p){ p={nombre:"Otra dirección", libre:true, obs:x[k], extra:true, dj:[], rt:[]}; base.push(p); }
+    const lug=(k==="lo"?origenLabel(x.r):String(x.r.destino||"")).trim();   // el nombre que le pusieron (ej: «CLX Import»)
+    if(!p){ p={nombre:"Otra dirección", libre:true, obs:x[k], lugar:/^otra direcci[oó]n$/i.test(lug)?"":lug, extra:true, dj:[], rt:[]}; base.push(p); }
     p[lista].push(x.r); }); });
   const vistos={}; base.forEach(p=>{ if(p.libre){ p.repetida=false; return; } const k=normNotif(p.nombre); p.repetida=!!vistos[k]; vistos[k]=true; });
   base.minIdx=minIdx;
@@ -14927,14 +14931,10 @@ function rutaAgregar(id, nombre){
   const falta=p.slice(hechas).some(x=>normNotif(x)===normNotif(nombre));
   if(paso && !falta){ if(!confirm(`${codigoArmado(a)} ya pasó por ${nombre} (${_hmLleg(paso.ts)}).\n\n¿Agregarla igual? Va a tener que volver a pasar.`)) return; }
   else if(falta && !confirm(`${nombre} ya está en el recorrido. ¿Agregarla otra vez (vuelve a pasar)?`)) return;
-  const m=mejorLugarParaParada(a, p, nombre, hechas);
-  if(m.i<0){ p.push(nombre); toast(`📍 ${nombre} quedó al final (no hay tiempos de viaje cargados para ubicarla mejor)`); }
-  else if(m.i===hechas && hechas>0 && p.length===hechas){ p.push(nombre); toast(`📍 ${nombre} quedó como próxima parada`); }
-  else{
-    p.splice(m.i,0,nombre);
-    const ex=extremosDe(a), antes=m.i===0?ex.inicio:p[m.i-1], despues=m.i===p.length-1?ex.fin:p[m.i+1];
-    toast(`📍 ${nombre} quedó entre ${antes} y ${despues}${m.suma!=null?` (suma ${Math.max(0,m.suma)} min)`:""}. Podés moverla con ↑ ↓`);
-  }
+  // La que agregás va DESPUÉS de las que ya están (en el orden en que las vas agregando), no donde menos tiempo
+  // suma: así no salta arriba de otras. Para cambiarle el lugar, se arrastra desde ⋮⋮.
+  p.push(nombre);
+  toast(p.length===hechas+1 && hechas>0 ? `📍 ${nombre} quedó como próxima parada` : `📍 ${nombre} quedó al final, antes de volver a ${extremosDe(a).fin}. Para cambiarla de lugar, arrastrala desde ⋮⋮`);
   guardarArmadoCampos(id,{paradas:p});
 }
 function setExtremo(id, campo, valor){ guardarArmadoCampos(id,{[campo]:valor}); }
@@ -14955,7 +14955,7 @@ function onAgregarParadaArmado(id){
   rutaAgregar(id, v);
 }
 // Otra dirección: se busca, se calculan los tiempos (igual que las direcciones de Flota) y se agrega como parada
-function abrirDireccionNueva(armadoId, transfId, sugerida, lados){
+function abrirDireccionNueva(armadoId, transfId, sugerida, lados, nombre){
   // Desde «+ Agregar parada → Otra dirección»: ¿es la dirección de alguna transferencia del recorrido que va a
   // «Otra dirección» sin buscar? Se ofrecen para pasarlas a la parada nueva (si hay una sola, ya viene marcada),
   // así no queda la parada nueva vacía y aparte la «Otra dirección» con la transferencia.
@@ -14967,14 +14967,14 @@ function abrirDireccionNueva(armadoId, transfId, sugerida, lados){
     if(libres.length===1){ sel=cands.map(c=>c.id); if(!sugerida) sugerida=libres[0].obs||""; }
   }
   S.armarRecorridoForm={...(S.armarRecorridoForm||{}), editandoDireccion:null, editandoDireccionValor:sugerida||""};
-  S.dirNueva={armadoId, transfId, sugerida:sugerida||"", lados:lados||null, cands, sel}; S.dirMsg=""; S.modal="dirNueva"; render();
-  setTimeout(()=>$("ar-nueva-direccion-nombre")?.focus(),120);
+  S.dirNueva={armadoId, transfId, sugerida:sugerida||"", lados:lados||null, cands, sel, nombre:nombre||""}; S.dirMsg=""; S.modal="dirNueva"; render();
+  setTimeout(()=>$(nombre?"ar-nueva-direccion-calle":"ar-nueva-direccion-nombre")?.focus(),120);
 }
 // "Otra dirección" que no se buscó (parada al final): se busca desde la misma parada, con lo de Observaciones
 function buscarDireccionDeParada(armadoId, i){
   const a=armadoDe(armadoId); if(!a) return;
   const p=paradasArmado(a, transfDelArmado(a))[i]; if(!p || !p.libre) return;
-  abrirDireccionNueva(armadoId, null, p.obs||"", {dj:(p.dj||[]).map(r=>r.id), rt:(p.rt||[]).map(r=>r.id)});
+  abrirDireccionNueva(armadoId, null, p.obs||"", {dj:(p.dj||[]).map(r=>r.id), rt:(p.rt||[]).map(r=>r.id)}, p.lugar||"");
 }
 // ═══ Buscar / corregir un lugar (Google + tiempos de viaje). Lanza un error con .lejos o .existente ═══
 async function pedirPuntoMatriz(body){
@@ -15084,16 +15084,21 @@ function abrirCorregirDireccionParada(armadoId, nombre){
   S.dirCorr={armadoId, nombre:g.nombre, antes:g.direccion||"", calle:g.direccion||"", msg:"", loading:false, hecho:null};
   S.modal="dirCorr"; render(); setTimeout(()=>{ const c=$("dc-calle"); if(c){ c.focus(); c.select(); } },120);
 }
+function abrirUbicarLugar(nombre, sugerida){
+  if(!nombre) return;
+  S.dirCorr={armadoId:null, nombre, antes:"", calle:String(sugerida||"").trim(), msg:"", loading:false, hecho:null, nuevo:true};
+  S.modal="dirCorr"; render(); setTimeout(()=>{ const c=$("dc-calle"); if(c){ c.focus(); c.select(); } },120);
+}
 function renderDirCorrModal(){
   const d=S.dirCorr||{}, c=_coordDe(d.nombre);
   const usan=(S.requests||[]).filter(r=>!ESTADOS_CERRADOS_SOL.includes(r.estado) && [r.destino, origenLabel(r)].some(x=>normNotif(x)===normNotif(d.nombre))).length;
   if(d.hecho) return `<div class="dc">
     <div class="rf-hecho">✅ <strong>${escH(d.nombre)}</strong> quedó en: <strong>${escH(d.hecho.encontrada||d.calle)}</strong>
       ${d.hecho.lat!=null?`<a class="vi-maps" href="${_linkCoords(d.hecho)}" target="_blank" rel="noopener">Ver en el mapa</a>`:""}</div>
-    <p class="ar-sub">Se recalcularon los tiempos de viaje${usan===1?" y se corrigió para la transferencia que va o sale de ahí":usan?` y se corrigió para las ${usan} transferencias que van o salen de ahí`:""}.</p>
+    <p class="ar-sub">${d.nuevo?`Se calcularon los tiempos de viaje: al sumarla a un recorrido se ubica sola.`:`Se recalcularon los tiempos de viaje${usan===1?" y se corrigió para la transferencia que va o sale de ahí":usan?` y se corrigió para las ${usan} transferencias que van o salen de ahí`:""}.`}</p>
     <div class="cc-acciones"><button class="btn btn-teal btn-md" onclick="closeModal()">Listo</button></div></div>`;
   return `<div class="dc">
-    <p style="font-size:13.5px;margin:0 0 10px">Ahora <strong>${escH(d.nombre)}</strong> está cargado en: <strong>${escH(d.antes||"—")}</strong>
+    ${d.nuevo?`<p style="font-size:13.5px;margin:0 0 10px"><strong>${escH(d.nombre)}</strong> todavía no está ubicado en el mapa${d.calle?`. En la transferencia dice: <strong>${escH(d.calle)}</strong>`:""}.`:`<p style="font-size:13.5px;margin:0 0 10px">Ahora <strong>${escH(d.nombre)}</strong> está cargado en: <strong>${escH(d.antes||"—")}</strong>`}
       ${c?`<a class="vi-maps" href="${_linkCoords(c)}" target="_blank" rel="noopener">Ver dónde lo ubicó Google</a>`:""}</p>
     <div class="field"><label>Dirección correcta</label>
       <input id="dc-calle" class="inp" placeholder="Calle y número, localidad (ej: Rivadavia 2500, Mar del Plata)" value="${escH(d.calle)}"
@@ -15101,7 +15106,7 @@ function renderDirCorrModal(){
       <div class="ar-sub" style="margin-top:4px">Con calle, número y localidad la encuentra mejor. Se corrige para todo lo que va a ese lugar${usan?` (${usan} transferencia${usan!==1?"s":""})`:""} y se recalculan los tiempos.</div></div>
     <div id="dc-msg">${d.msg||""}</div>
     <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button>
-      <button class="btn btn-teal btn-md" onclick="confirmarCorregirDireccion(false)" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Buscando…`:"📍 Buscar y corregir"}</button></div></div>`;
+      <button class="btn btn-teal btn-md" onclick="confirmarCorregirDireccion(false)" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Buscando…`:d.nuevo?"📍 Buscar y ubicar":"📍 Buscar y corregir"}</button></div></div>`;
 }
 async function confirmarCorregirDireccion(aceptarLejos){
   const d=S.dirCorr; if(!d || d.loading) return;
@@ -15109,9 +15114,9 @@ async function confirmarCorregirDireccion(aceptarLejos){
   if(calle.length<4){ d.msg=`<div class="err-msg" style="display:block">Escribí la dirección (calle, número y localidad).</div>`; render(); return; }
   d.loading=true; d.msg=""; renderNow();
   try{
-    const j=await pedirPuntoMatriz({nombre:d.nombre, direccion:calle, reemplazar:true, aceptarLejos:!!aceptarLejos});
+    const j=await pedirPuntoMatriz({nombre:d.nombre, direccion:calle, reemplazar:!d.nuevo, aceptarLejos:!!aceptarLejos});
     d.hecho={encontrada:j.encontrada||j.direccion||calle, lat:j.lat, lon:j.lon};
-    toast(`✅ ${d.nombre} corregido${j.encontrada?`: ${j.encontrada}`:""}`);
+    toast(`✅ ${d.nombre} ${d.nuevo?"ubicado":"corregido"}${j.encontrada?`: ${j.encontrada}`:""}`);
     await cargarEstadoFlotaHoy();   // tiempos de viaje nuevos para ese lugar
   }catch(e){
     d.msg = e.lejos ? `<div style="color:#fcd34d;font-size:12.5px;margin-top:8px">⚠️ ${escH(e.message)}${_btnLejos("confirmarCorregirDireccion(true)")}</div>`
@@ -15516,6 +15521,7 @@ function _renderArmarDelDia(){
       <div style="min-width:0;flex:1"><div class="ar-ruta"><span class="mono">${escH(r.id)}</span> <strong>${escH(origenLabel(r))}</strong> → ${escH(r.destino||"")}</div>
         ${esperaSalidaDeFabrica(r)?`<div class="ar-enfab">${enDepositoEsperando(r)?"🏬 Llegó al Depósito":"🏭 Llegó a Fábrica"} · falta el recorrido de salida a ${escH(r.destino||"")}</div>`:""}
         ${paradaDe(r)?`<div class="ar-pasa">📍 Pasa por ${escH(paradaDe(r))}</div>`:""}
+        ${dirTransfArmadoHtml(r, true)}
         <div class="ar-sub">${escH(r.descripcion||"")} · ${escH(String(r.cantidad||""))} ${escH(r.unidad||"")}${r.recorrido?` · ${escH(r.recorrido)}`:""} · ${r.estado==="No entregada"?`<span style="color:#fca5a5;font-weight:700">No entregada${r.nombreQuienLevanto?` por ${escH(r.nombreQuienLevanto)}`:""} · sale de Fábrica</span>`:escH(r.estado)}</div></div>
       ${gest(r)}
       ${editable?(bloqueada(r)?`<span class="ar-lock" title="El recorrido ya salió de Fábrica">🔒</span>`:`<button class="btn btn-success btn-sm" onclick="event.stopPropagation();asignarAArmado('${escH(r.id)}')" title="Sumar a ${escH(a.recorrido)}">➕</button>`):""}
@@ -15571,7 +15577,10 @@ function _renderArmarDelDia(){
     // arrastre suave (mouse o dedo desde el ⋮⋮): las otras tarjetas se abren donde va a caer
     const attrs = puedeMover ? `data-mov="1" onpointerdown="iniciarArrastreParada(event,'${A}',${i})"` : "";
     const der = `${ll?`<span class="ar-ll">✓ ya pasó ${hm(ll.ts)}</span>`:enCurso?`<span class="ar-falta">falta</span>${et&&et.hora?`<span class="ar-eta" title="Llegada estimada">≈ ${et.hora}</span>`:""}`:(et&&et.hora?`<span class="ar-eta" title="Llegada estimada">≈ ${et.hora}</span>`:"")}${et&&!p.libre?`<span class="ar-desc-min" title="Descarga estimada">${et.descarga} min</span>`:""}${buscar}${quitar}`;
-    return bloque(p.nombre+"#"+i, p.libre?`📍 ${escH(p.obs||"Otra dirección")} <span class="ar-tag">sin buscar</span>`:escH(p.nombre), i+1, det,
+    const gDir=!p.libre && _esDirGuardada(p.nombre) ? _dirsGuardadas().find(d=>normNotif(d.nombre)===normNotif(p.nombre)) : null;
+    const tit = p.libre ? `📍 ${p.lugar?`${escH(p.lugar)} · `:""}${escH(p.obs&&p.obs!=="Otra dirección"?p.obs:"sin dirección cargada")} <span class="ar-tag">sin buscar</span>`
+      : escH(p.nombre)+(gDir?`<span class="ar-dir-par" title="Dirección cargada">📍 ${escH(gDir.direccion||"sin dirección")}</span>`:"");
+    return bloque(p.nombre+"#"+i, tit, i+1, det,
       `${p.repetida?`<span class="ar-tag" title="Se vuelve a pasar por acá por: ${escH([...(p.dj||[]),...(p.rt||[])].map(x=>`${x.id} (${origenLabel(x)} → ${x.destino})`).join(", "))}">🔁 vuelve a pasar</span>`:""}${p.extra&&!p.repetida?`<span class="ar-tag">➕ agregada</span>`:""}${chips(dj,rt)}`,
       `${ll?"ok":""} ${p.extra?"extra":""}`, attrs, der, `data-par-i="${i}"`);
   }).join("");
@@ -17635,7 +17644,7 @@ function renderModals(){
   if(S.modal==="etiquetaInfo")  return wrapModal("m","📦 Preparala así",renderEtiquetaInfoModal(),460);
   if(S.modal==="entregaFirma")  return wrapModal("m","✅ Entregar",renderEntregaFirmaModal(),480);
   if(S.modal==="retiroFoto")    return wrapModal("m","📦 Retirar",renderRetiroFotoModal(),480);
-  if(S.modal==="dirCorr")       return wrapModal("m",`✏️ Corregir la dirección de ${escH(S.dirCorr?.nombre||"")}`,renderDirCorrModal(),480);
+  if(S.modal==="dirCorr")       return wrapModal("m",`${S.dirCorr?.nuevo?"📍 Ubicar":"✏️ Corregir la dirección de"} ${escH(S.dirCorr?.nombre||"")}`,renderDirCorrModal(),480);
   if(S.modal==="yaLlego")       return wrapModal("m","📦 Ya me llegó",renderYaLlegoModal(),480);
   if(S.modal==="recibeFab")     return wrapModal("m",`📥 Entregar en ${escH(S.recibeFab?.base||"Fábrica")}`,renderRecibeFabModal(),480);
   if(S.modal==="recibeDir")     return wrapModal("m","✅ Entregar en la dirección",renderRecibeDirModal(),480);
@@ -18111,6 +18120,11 @@ const _DS_TONO = {verde:"#2ecc8f", ambar:"#f5a524", azul:"#6cb6ff", violeta:"#a7
 function dsVer(id,k){ S.dsSel = (S.dsSel && S.dsSel.id===id && S.dsSel.k===k) ? null : {id,k}; render(); }
 const _cap = s => s ? s.charAt(0).toUpperCase()+s.slice(1) : s;
 // Cabecera del modal: «SOLICITUD», el número y el estado
+// Detalle: la dirección de un retiro o entrega fuera de las sucursales, debajo del nombre
+function _dsDirLado(r, lado){
+  const d=dirLugarDe(r, lado); if(!d || (!d.dir && d.ubicado)) return "";
+  return `<span class="ds-dir">${escH(d.dir||"sin dirección cargada")}</span>`;
+}
 function dsCabeceraHtml(r){
   if(!r) return "Detalle";
   const auto=cierreAutoDe(r);
@@ -18178,8 +18192,10 @@ function dsFilas(r, k, E){
   const fotoRem=fotoRetiroDe(r);
   switch(k){
     case "ruta": {
-      const td=esDestinoOtraDireccion(r)?(textoDirDestino(r)||{}):null;
-      add("Origen", origenLabel(r)); add("Destino", r.destino); if(td&&td.dir) add("Dirección", td.dir);
+      const td=esDestinoOtraDireccion(r)?(textoDirDestino(r)||{}):null, dO=dirLugarDe(r,"origen");
+      const edDir=n=>["logistica","admin"].includes(S.user?.rol) && _esDirGuardada(n) ? ` <a href="#" class="lnk" onclick='event.preventDefault();event.stopPropagation();abrirCorregirDireccionParada(null,${_onclickJson(n)})'>✏️ Corregir</a>` : "";
+      add("Origen", origenLabel(r)); if(dO) add("Dirección de retiro", "", `${escH(dO.dir||"sin dirección cargada")}${edDir(dO.nombre)}`);
+      add("Destino", r.destino); if(td&&td.dir) add("Dirección", "", `${escH(td.dir)}${edDir(r.destino)}`);
       if(_pasaPorFab(r)) add("Pasa por", lugarInt);
       if(!rep) add("Fecha requerida", r.fechaRequerida?fd(r.fechaRequerida):"");
       if(r.reprogramada===true||r.reprogramada==="true"||r.reprogramada==="si") add("Reprogramada","Sí");
@@ -18282,9 +18298,9 @@ function dsDetalleHtml(r){
     : S.user?.rol==="repartidor" && r.comentarioRepartidor ? `<div class="ds-nota">💬 <strong>Para vos:</strong> ${escH(r.comentarioRepartidor)}</div>` : "";
   return `<div class="ds" id="ds-detalle">
     <div class="ds-card">
-      ${btn("ruta","ds-fila ds-ruta",`<span class="ds-lado"><span class="ds-k">Origen</span><span class="ds-lugar">${escH(origenLabel(r))}</span></span>
+      ${btn("ruta","ds-fila ds-ruta",`<span class="ds-lado"><span class="ds-k">Origen</span><span class="ds-lugar">${escH(origenLabel(r))}</span>${_dsDirLado(r,"origen")}</span>
         <span class="ds-flecha">${DS_SVG.flecha}${_pasaPorFab(r)?`<span class="ds-por">por ${pasaPorDeposito(r)?"Depósito":"Fábrica"}</span>`:""}</span>
-        <span class="ds-lado der"><span class="ds-k">Destino</span><span class="ds-lugar">${escH(esDestinoOtraDireccion(r)&&/^otra direcci[oó]n$/i.test(String(r.destino||"").trim())?"Otra dirección":(r.destino||"—"))}</span></span>`)}
+        <span class="ds-lado der"><span class="ds-k">Destino</span><span class="ds-lugar">${escH(esDestinoOtraDireccion(r)&&/^otra direcci[oó]n$/i.test(String(r.destino||"").trim())?"Otra dirección":(r.destino||"—"))}</span>${_dsDirLado(r,"destino")}</span>`)}
       <div class="ds-sep"></div>
       ${btn("producto","ds-fila ds-prod",`<span class="ds-prod-izq">${DS_SVG.caja}<span>${escH(r.descripcion||"")}</span></span><span class="ds-prod-der">${escH(`${r.cantidad??""} ${r.unidad||""}`.trim())}${DS_SVG.chev}</span>`)}
     </div>
