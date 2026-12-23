@@ -1617,6 +1617,29 @@ a.mt-pdf:hover{border-color:var(--blue)}
 .ar-grupo{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.03em;margin:4px 2px 6px}
 .ar-grupo.otras{color:var(--muted);margin-top:14px;padding-top:10px;border-top:1px solid var(--border)}
 .ar-pasa{font-size:12px;color:var(--teal);font-weight:600;margin-top:2px}
+.rd-badge{display:inline-block;font-size:11.5px;font-weight:700;color:var(--muted);border:1px solid var(--border2);border-radius:999px;padding:1px 8px;margin-top:3px}
+.rd-badge.ok{color:#4ade80;border-color:#1fa86a66}
+.rd-badge.mal{color:#f87171;border-color:#ef444466}
+.rd-cab{margin-bottom:12px;font-size:14px}
+.rd-res{font-size:13px;color:var(--muted);margin-top:3px}
+.rd-res .ok{color:#4ade80;font-weight:700}.rd-res .mal{color:#f87171;font-weight:700}
+.rd-lista{display:flex;flex-direction:column;gap:8px}
+.rd-par{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--s2)}
+.rd-par.con-mal{border-color:#ef444466}
+.rd-tit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.rd-num{width:22px;height:22px;border-radius:50%;border:2px solid var(--border2);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--muted);flex-shrink:0}
+.rd-par.pasada .rd-num{background:#1fa86a;border-color:#1fa86a;color:#fff}
+.rd-hora{margin-left:auto;font-size:12.5px;color:var(--muted);font-weight:600}
+.rd-it{display:flex;align-items:baseline;gap:8px;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:13px;flex-wrap:wrap}
+.rd-it:hover{background:rgba(255,255,255,.04)}
+.rd-ico{font-weight:800;width:14px;text-align:center;flex-shrink:0}
+.rd-it.ok .rd-ico{color:#4ade80}.rd-it.mal .rd-ico{color:#f87171}.rd-it.pend .rd-ico{color:var(--faint)}
+.rd-tipo{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);width:48px;flex-shrink:0}
+.rd-cuerpo{flex:1;min-width:180px}
+.rd-de{display:block;font-size:12px;color:var(--faint)}
+.rd-est{font-size:12.5px;font-weight:700;margin-left:auto}
+.rd-it.ok .rd-est{color:#4ade80}.rd-it.mal .rd-est{color:#f87171}.rd-it.pend .rd-est{color:var(--muted)}
+.rd-vacio{font-size:12.5px;color:var(--faint);padding:2px 6px}
 .rep-sel-lista{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .rep-sel{display:inline-flex;align-items:center;gap:4px;background:rgba(20,184,166,.14);border:1px solid var(--teal);color:var(--teal);border-radius:999px;padding:3px 4px 3px 11px;font-size:13px;font-weight:700}
 .rep-sel button{background:none;border:0;color:inherit;cursor:pointer;font-size:12px;line-height:1;padding:3px 5px;border-radius:999px;opacity:.8}
@@ -1991,7 +2014,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261223-0718";
+const APP_VERSION = "20261223-1149";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -3108,6 +3131,8 @@ function renderWidgetFlotaHoy(){
         // El recorrido del día como se armó (orden, salida/vuelta, paradas que se repiten)
         const info = hojaDelViaje(v);
         const paradasConEta = !info.paradas.length ? [] : calcularParadasConEta(v, info);
+        const tp = info.a ? transfPorParada(info.a) : null;
+        const filaTp = (p,i) => { if(!tp || p.esVuelta) return null; const f=tp.filas[i]; return f && normNotif(f.p.libre?`📍 ${f.p.obs||"Otra dirección"}`:f.p.nombre)===normNotif(p.sucursal) ? f : tp.filas.find(x=>normNotif(x.p.nombre)===normNotif(p.sucursal)) || null; };
         // Índice de la última parada ya hecha (con llegada real), para
         // saber dónde poner el camioncito (va hacia la próxima).
         const idxUltimaHecha = paradasConEta.reduce((acc,p,i)=>p.horaReal?i:acc, -1);
@@ -3137,8 +3162,9 @@ function renderWidgetFlotaHoy(){
                 </div>
                 <div style="padding-bottom:14px">
                   <div style="font-size:15px;font-weight:${esProxima||hecha?"700":"500"};color:${colorTexto}">
-                    ${esProxima?"🚚 ":""}${escH(p.sucursal)}
+                    ${esProxima?"🚚 ":""}${escH(p.sucursal)}${p.repetida?` <span class="ar-tag">vuelve a pasar</span>`:""}
                   </div>
+                  ${resumenTransfParada(filaTp(p,i))}
                   <div style="font-size:13px;color:${hecha?"var(--text)":"var(--muted)"};margin-top:1px">${horaTxt}</div>
                 </div>
               </div>`;
@@ -3147,14 +3173,17 @@ function renderWidgetFlotaHoy(){
         const estadoTxt = activo
           ? (v.ultimaParada ? `Última parada: ${escH(v.ultimaParada.sucursal)} (${horaCorta(v.ultimaParada.ts)})` : `Salió ${horaCorta(v.horaSalida)} — en camino`)
           : `Finalizado ${horaCorta(v.horaLlegada)}`;
-        return `<div style="background:var(--s2);border-radius:10px;padding:14px 16px;border-left:4px solid ${color};min-width:250px">
+        return `<div class="flota-rec-card" style="background:var(--s2);border-radius:10px;padding:14px 16px;border-left:4px solid ${color};min-width:250px;cursor:pointer" onclick="abrirRecDet('${escH(String(v.id))}')" title="Ver las transferencias de cada parada">
           <div style="font-weight:800;font-size:16px">${escH(codigoViaje(v))} ${activo?"🟡":"✅"}</div>
           <div style="font-size:13px;color:var(--muted);font-weight:600;margin-top:2px">👤 ${escH(v.repartidor||"—")}</div>
           <div style="font-size:13px;margin-top:2px;color:var(--teal);font-weight:600">🕐 Salió de ${escH(extremosDe(hojaDelViaje(v).a).inicio)} a las ${horaCorta(v.horaSalida)}</div>
           ${(camionDeViaje(v)||camionDeArmado(hojaDelViaje(v).a))?`<div style="font-size:13px;margin-top:2px;color:var(--muted);font-weight:600">🚚 ${escH(nombreCamion(camionDeViaje(v)||camionDeArmado(hojaDelViaje(v).a)))}</div>`:""}
           <div style="font-size:13px;margin-top:4px;color:var(--text)">${estadoTxt}</div>
           ${paradasConEta.ordenCambiado?`<div class="flota-orden">↕️ Cambió el orden de las paradas: se muestra como lo está haciendo</div>`:""}
-          ${activo?`<button class="btn btn-teal btn-sm flota-vivo-btn" onclick="abrirMapaVivo('${escH(String(v.id))}')">🗺️ Ver en el mapa</button>`:""}
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${tp?`<button class="btn btn-ghost btn-sm flota-transf-btn" onclick="event.stopPropagation();abrirRecDet('${escH(String(v.id))}')">📋 Transferencias por parada</button>`:""}
+            ${activo?`<button class="btn btn-teal btn-sm flota-vivo-btn" onclick="event.stopPropagation();abrirMapaVivo('${escH(String(v.id))}')">🗺️ Ver en el mapa</button>`:""}
+          </div>
           ${listaParadas}
         </div>`;
       }).join("")}
@@ -3169,6 +3198,84 @@ function renderWidgetFlotaHoy(){
   </details>`;
 }
 
+// ═══ Recorrido en curso: qué transferencias había en cada parada y si se hicieron ═══
+const _HECHA_ENTREGA=["Entregada","Entregada (sin confirmar)","En el buzón","Cerrada sin reclamos"];
+function transfPorParada(a){
+  const ex=extremosDe(a), mias=transfDelArmado(a), ps=paradasArmado(a, mias);
+  const filas=ps.map((p,i)=>({p, i, items:[]})), fuera=[], vuelta=[];
+  // lo que todavía está en el recorrido: donde lo ubica el recorrido
+  filas.forEach(f=>{ (f.p.dj||[]).forEach(r=>f.items.push({r, tipo:"deja"})); (f.p.rt||[]).forEach(r=>f.items.push({r, tipo:"retira"})); });
+  const yaEsta=new Set(mias.map(r=>r.id));
+  mias.forEach(r=>{ const pt=_puntosTransfArmado(a, r, ex); if(!pt.d && !pt.ld) vuelta.push({r, tipo:"deja"}); });
+  // lo que ya salió del recorrido (entregada, en el buzón…): en la parada por la que pasó (después de donde se retiró)
+  const idx=(n, desde)=>{ const k=normNotif(n); let j=filas.findIndex((f,i)=>i>=desde && !f.p.libre && f.p.llego && normNotif(f.p.nombre)===k);
+    if(j<0) j=filas.findIndex((f,i)=>i>=desde && !f.p.libre && normNotif(f.p.nombre)===k); return j; };
+  S.requests.filter(r=>r.armadoId===a.id && !yaEsta.has(r.id) && !["Cancelada","Rechazada"].includes(r.estado)).forEach(r=>{
+    const pt=_puntosTransfArmado(a, r, ex);
+    let jo=-1;
+    if(pt.o){ jo=idx(pt.o,0); if(jo>=0) filas[jo].items.push({r, tipo:"retira"}); else fuera.push({r, tipo:"retira", lugar:pt.o}); }
+    if(pt.d){ const j=idx(pt.d, jo+1); if(j>=0) filas[j].items.push({r, tipo:"deja"}); else fuera.push({r, tipo:"deja", lugar:pt.d}); }
+    else if(!pt.ld) vuelta.push({r, tipo:"deja"});
+  });
+  const est=(it, pasada)=>{ const r=it.r;
+    if(it.tipo==="deja"){
+      if(_HECHA_ENTREGA.includes(r.estado)) return {k:"ok", txt:r.estado==="En el buzón"?"En el buzón":`Entregada${r.nombreQuienEntrego?` · ${r.nombreQuienEntrego}`:""}`};
+      if(r.estado==="No entregada") return {k:"mal", txt:"No se entregó"};
+      return pasada ? {k:"mal", txt:`No la dejó · figura «${r.estado}»`} : {k:"pend", txt:r.estado==="En tránsito"?"La lleva en el camión":r.estado};
+    }
+    if(r.levantadoAt || r.estado==="En tránsito" || _HECHA_ENTREGA.includes(r.estado)) return {k:"ok", txt:`La retiró${r.nombreQuienLevanto?` ${r.nombreQuienLevanto}`:""}`};
+    if(r.estado==="No levantada") return {k:"mal", txt:"No se levantó"};
+    return pasada ? {k:"mal", txt:`No la retiró · figura «${r.estado}»`} : {k:"pend", txt:r.estado};
+  };
+  filas.forEach(f=>f.items.forEach(it=>{ it.e=est(it, !!f.p.llego); }));
+  fuera.forEach(it=>{ it.e=est(it,false); }); vuelta.forEach(it=>{ it.e=est(it,false); });
+  return {filas, fuera, vuelta};
+}
+// Para la lista del recorrido en vivo: cuántas se hicieron en esa parada
+function resumenTransfParada(f){
+  if(!f || !f.items.length) return "";
+  const mal=f.items.filter(x=>x.e.k==="mal").length, ok=f.items.filter(x=>x.e.k==="ok").length, n=f.items.length;
+  if(mal) return `<span class="rd-badge mal">✗ ${mal} sin hacer</span>`;
+  if(f.p.llego || ok===n) return `<span class="rd-badge ok">✓ ${ok}/${n} hecha${n!==1?"s":""}</span>`;
+  return `<span class="rd-badge">${n} transferencia${n!==1?"s":""}</span>`;
+}
+function abrirRecDet(viajeId){ S.recDet={viaje:String(viajeId)}; S.modal="recDet"; render(); }
+function renderRecDetModal(){
+  const v=(S.flotaHoy||[]).find(x=>String(x.id)===String(S.recDet&&S.recDet.viaje));
+  if(!v) return `<p style="color:var(--muted)">Este recorrido ya no está en curso.</p>`;
+  const info=hojaDelViaje(v), a=info.a;
+  if(!a) return `<p style="color:var(--muted)">Este recorrido no se armó en la app: no hay transferencias para mostrar.</p>`;
+  const tp=transfPorParada(a), etas=calcularParadasConEta(v, info);
+  const hh=t=>t?_hhmm2(new Date(t)):"";
+  const todas=[...tp.filas.flatMap(f=>f.items), ...tp.fuera, ...tp.vuelta];
+  const nOk=todas.filter(x=>x.e.k==="ok").length, nMal=todas.filter(x=>x.e.k==="mal").length, nPend=todas.length-nOk-nMal;
+  const pasadas=tp.filas.filter(f=>f.p.llego).length;
+  const item=it=>{ const r=it.r, ico=it.e.k==="ok"?"✓":it.e.k==="mal"?"✗":"○";
+    return `<div class="rd-it ${it.e.k}" onclick="openDetalle('${escH(r.id)}')" title="Ver la transferencia">
+      <span class="rd-ico">${ico}</span>
+      <span class="rd-tipo">${it.tipo==="deja"?"Deja":"Retira"}</span>
+      <span class="rd-cuerpo"><span class="mono">${escH(r.id)}</span> ${escH(String(r.descripcion||"").slice(0,60))}
+        <span class="rd-de">${escH(origenLabel(r))} → ${escH(r.destino||"")}</span></span>
+      <span class="rd-est">${escH(it.e.txt)}</span></div>`; };
+  const par=(f,i)=>{ const e=etas[i] && normNotif(etas[i].sucursal)===normNotif(f.p.nombre) ? etas[i] : null;
+    const mal=f.items.some(x=>x.e.k==="mal");
+    const hora = f.p.llego ? `Pasó ${hh(f.p.llego)}` : e&&e.eta ? `Falta · ≈ ${hh(e.eta)}` : "Falta";
+    return `<div class="rd-par ${f.p.llego?"pasada":""} ${mal?"con-mal":""}" data-rd="${escH(f.p.libre?(f.p.obs||""):f.p.nombre)}">
+      <div class="rd-tit"><span class="rd-num">${f.p.llego?"✓":i+1}</span><strong>${escH(f.p.libre?`📍 ${f.p.obs||"Otra dirección"}`:f.p.nombre)}</strong>
+        ${f.p.repetida?`<span class="ar-tag">vuelve a pasar</span>`:""}<span class="rd-hora">${hora}</span></div>
+      ${f.items.length?f.items.map(item).join(""):`<div class="rd-vacio">Sin transferencias (solo el pedido del día)</div>`}
+    </div>`; };
+  return `
+    <div class="rd-cab">
+      <div><strong>${escH(codigoArmado(a))}</strong> · ${escH(v.repartidor||"—")} · salió ${hh(v.horaSalida)||"—"}</div>
+      <div class="rd-res">Pasó por <strong>${pasadas}</strong> de ${tp.filas.length} parada${tp.filas.length!==1?"s":""} ·
+        <span class="ok">${nOk} hecha${nOk!==1?"s":""}</span>${nMal?` · <span class="mal">${nMal} sin hacer</span>`:""}${nPend?` · ${nPend} pendiente${nPend!==1?"s":""}`:""}</div>
+    </div>
+    <div class="rd-lista">${tp.filas.map(par).join("")}
+      ${tp.vuelta.length?`<div class="rd-par"><div class="rd-tit"><span class="rd-num">↩</span><strong>Vuelta a ${escH(extremosDe(a).fin)}</strong></div>${tp.vuelta.map(item).join("")}</div>`:""}
+      ${tp.fuera.length?`<div class="rd-par"><div class="rd-tit"><span class="rd-num">?</span><strong>No pasa (o no pasó) por estos lugares</strong></div>${tp.fuera.map(it=>item(it)).join("")}</div>`:""}
+    </div>`;
+}
 function widgetFlotaAbierto(){ try{ return localStorage.getItem("tl_flota_widget")==="1"; }catch(e){ return false; } }   // cerrado por defecto
 function guardarWidgetFlota(abierto){ try{ localStorage.setItem("tl_flota_widget",abierto?"1":"0"); }catch(e){} render(); }
 function buscarYMostrarEtaSucursal(nombre){
@@ -14267,6 +14374,10 @@ function paradasArmado(a, mias){
     if(!p){ p={nombre:"Otra dirección", libre:true, obs:x[k], lugar:/^otra direcci[oó]n$/i.test(lug)?"":lug, extra:true, dj:[], rt:[]}; base.push(p); }
     p[lista].push(x.r); }); });
   const vistos={}; base.forEach(p=>{ if(p.libre){ p.repetida=false; return; } const k=normNotif(p.nombre); p.repetida=!!vistos[k]; vistos[k]=true; });
+  // una segunda pasada que ya no tiene nada para dejar ni retirar (lo que la hacía falta ya se hizo, o quedó guardada de
+  // antes) no se muestra: si no, la parada aparece duplicada
+  for(let i=base.length-1;i>=minIdx;i--){ const p=base[i];
+    if(p.repetida && !p.libre && !p.llego && !(p.dj&&p.dj.length) && !(p.rt&&p.rt.length)) base.splice(i,1); }
   base.minIdx=minIdx;
   return base;
 }
@@ -14356,8 +14467,9 @@ async function moverParadaA(id, desde, hasta){
   const orden=ps.filter(p=>!p.libre);                    // las «sin buscar» siguen al final, aparte
   const iD=orden.indexOf(pd); if(iD<0) return;
   let iH=Math.max(minIdx, Math.min(hasta, orden.length-1));   // no antes de donde ya pasó
-  const nombres=orden.map(p=>p.nombre);
-  const [x]=nombres.splice(iD,1); nombres.splice(iH,0,x);
+  const movida=[...orden]; const [x]=movida.splice(iD,1); movida.splice(iH,0,x);
+  // las «vuelve a pasar» que se agregaron solas no se guardan (salvo la que se movió): se agregan mientras hagan falta
+  const nombres=movida.filter(p=>!(p.extra && p.repetida) || p===pd).map(p=>p.nombre);
   await guardarArmadoCampos(id,{paradas:nombres});
   // si quedó un destino antes de donde se retira lo que va ahí, el recorrido tiene que volver a pasar: se avisa
   const ps2=paradasArmado(armadoDe(id)||a, transfDelArmado(armadoDe(id)||a));
@@ -17695,6 +17807,7 @@ function renderModals(){
   if(S.modal==="sinFirma")      return wrapModal("m","🔒 Retirar sin firma (excepción)",renderSinFirmaModal(),520);
   if(S.modal==="entregaRep")    return wrapModal("m","🤝 Entregar al repartidor",renderEntregaRepModal(),560);
   if(S.modal==="mapaVivo")      return wrapModal("m","🚚 Recorrido en vivo",renderMapaVivoModal(),860);
+  if(S.modal==="recDet")        return wrapModal("m","📋 Transferencias por parada",renderRecDetModal(),680);
   if(S.modal==="carneOk")       return wrapModal("m","✅ Desperdicio registrado",renderCarneOkModal(),460);
   if(S.modal==="dirDestino")    return wrapModal("m","📍 Va a otra dirección",renderDirDestinoModal(),480);
   if(S.modal==="mantTrabajo")   return wrapModal("m",S.mantT&&S.mantT.id==null?"🛠️ Nueva solicitud de mantenimiento":`🛠️ Trabajo N° ${S.mantT?.id||""}`,renderMantTrabajoModal(),720);
