@@ -1617,6 +1617,11 @@ a.mt-pdf:hover{border-color:var(--blue)}
 .ar-grupo{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.03em;margin:4px 2px 6px}
 .ar-grupo.otras{color:var(--muted);margin-top:14px;padding-top:10px;border-top:1px solid var(--border)}
 .ar-pasa{font-size:12px;color:var(--teal);font-weight:600;margin-top:2px}
+.rep-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rep-chips.err{outline:1px solid var(--red);outline-offset:4px;border-radius:8px}
+.rep-chip{background:var(--surface2,rgba(255,255,255,.04));border:1px solid var(--border2);color:var(--text);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer}
+.rep-chip:hover{border-color:var(--teal)}
+.rep-chip.on{background:rgba(20,184,166,.16);border-color:var(--teal);color:var(--teal);font-weight:700}
 .ar-dir{font-size:12.5px;color:var(--text);margin-top:3px;line-height:1.5}
 .ar-dir .ar-tag,.ar-dir .ar-dir-ed{margin-left:6px;vertical-align:1px;white-space:nowrap}
 .ar-dir.falta{color:#fcd34d}
@@ -1987,7 +1992,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261222-0738";
+const APP_VERSION = "20261223-0647";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -7583,6 +7588,7 @@ async function confirmarDarEntregada(){
   if(res.error){ d.loading=false; d.err="No se pudo guardar ("+(res.error.message||"error de conexión")+"). Probá de nuevo."; render(); return; }
   if(res.sinColumnasManual){ delete ch.cambioManualEstado; delete ch.cambioManualPor; delete ch.cambioManualAt; }
   S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
+  registrarIncidenciaEntregaManual(r, rp, `No la registró en la app: la dio como entregada a mano ${quien} (Encargado de Depósito)`);
   S.modal=null; S.darEntregada=null;
   toast(ch.estado==="Entregada"?`✅ ${r.id} quedó entregada`:`📫 ${r.id}: ${ch.estado}`);
   render();
@@ -11387,6 +11393,7 @@ async function confirmarYaLlego(){
   if(!res.ok){ d.err=MSG_NO_QUEDO; render(); return; }
   S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x);
   crearNotificacion("LOGISTICA", `⚠️ ${r.destino} recibió la ${r.id} sin que el repartidor la registrara${rep?` (la trajo ${rep.nombre})`:""}: figuraba «${r.estado}»`, r.id);
+  registrarIncidenciaEntregaManual(r, rep, `No la registró en la app: ${r.destino} la confirmó como recibida (${chk.nombre})`);
   S.modal=null; S.yaLlego=null; toast(`📦 ${r.id} recibida · ${chk.nombre}`); render();
 }
 function renderSucursalArea(opts){
@@ -12850,6 +12857,7 @@ const TIPOS_INCID={
   NO_LEVANTADA:{lbl:"🚫 No la retiró", col:"#f5a623"},
   RETIRO_SIN_FIRMA:{lbl:"✍️ Retiró sin firma", col:"#9b8ff7"},
   ENTREGA_AUTOMATICA:{lbl:"⏱️ No registró la entrega (3 h)", col:"#4f9eff"},
+  ENTREGA_MANUAL:{lbl:"✋ No registró la entrega (cerrada a mano)", col:"#14b8a6"},
 };
 const tipoIncid = t => TIPOS_INCID[t||"NO_ENTREGO"] || {lbl:String(t||"Otra"), col:"#94a3b8"};
 function renderMetricasIncidencias(){
@@ -16866,12 +16874,13 @@ async function avisarFaltaVehiculo(id){
   crearNotificacion("LOGISTICA", `🚚 ${S.miIdentidadRep?.nombre||"Un repartidor"} quiere salir con ${codigoArmado(a)} y no tiene vehículo asignado: asignáselo en Armar recorridos`, null);
   toast("📲 Le avisamos a Logística. Cuando lo asignen, volvé a escanear el QR");
 }
-async function qrTomarArmado(id){
+async function qrTomarArmado(id, soloOk){
   { const ee=S.estoyEn, aa=armadoDe(arguments[0]);
     if(aa && _faltaCam(aa)){ if(ee){ ee.err="Este recorrido no tiene vehículo asignado. Avisale a Logística."; render(); } return; } }
   const cam=camionDeArmado(armadoDe(id))||"";
   const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||e.loading||!yo) return;
   const a=armadoDe(id); if(!a) return;
+  if(!e.conCompa && !soloOk){ abrirSalirSolo(id, "fabrica"); return; }   // sale solo: antes, que lo confirme
   e.loading=true; e.err=""; renderNow();
   const ahora=new Date().toISOString();
   // 1) reservarlo (si dos lo tocan a la vez, solo uno se lo queda)
@@ -16909,18 +16918,66 @@ async function guardarFotoDelDia(id, salida){
 // ═══ Escaneó una sucursal (o el Depósito) SIN haber iniciado un recorrido ═══
 // No se lo deja seguir "suelto": elige en qué recorrido está (de los que nadie tomó) o con quién va.
 // Así queda logueado, se registra la llegada y nada queda colgado sin recorrido.
-async function qrTomarArmadoEnCamino(id){
+// ═══ «¿Salís solo?»: antes de tomar un recorrido sin compañero, se le pregunta si de verdad va un solo repartidor ═══
+function abrirSalirSolo(id, modo){ S.salirSolo={id, modo, compa:false, dni2:"", err:""}; S.modal="salirSolo"; render(); }
+function renderSalirSoloModal(){
+  const d=S.salirSolo||{}, a=armadoDe(d.id);
+  return `<div style="text-align:center;padding:2px 0">
+    <div style="font-size:38px;line-height:1;color:var(--teal)">👤</div>
+    <p style="font-size:19px;font-weight:800;margin:8px 0 6px">¿Salís solo?</p>
+    <p style="font-size:14.5px;color:var(--muted);margin:0 0 16px;line-height:1.5">Vas a salir con <strong>${escH(a?codigoArmado(a):"el recorrido")}</strong> como <strong>único repartidor</strong>.<br>¿Estás seguro de que va un solo repartidor?</p>
+    ${d.compa?`<div style="text-align:left">
+        <label style="font-size:13px;font-weight:600">DNI o código de tu compañero</label>
+        <input id="solo-dni2" class="inp" style="margin-top:4px" type="password" inputmode="numeric" autocomplete="off" value="${escH(d.dni2||"")}" oninput="S.salirSolo.dni2=this.value;S.salirSolo.err=''" onkeydown="if(event.key==='Enter')salirConCompa()"/>
+        ${d.err?`<span class="err-msg" style="display:block">${escH(d.err)}</span>`:""}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+        <button class="btn btn-success btn-md btn-full" id="solo-con" onclick="salirConCompa()">👥 Salir con mi compañero</button>
+        <button class="btn btn-ghost btn-md btn-full" onclick="S.salirSolo.compa=false;S.salirSolo.err='';render()">Volver</button></div>`
+    :`<div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn btn-success btn-md btn-full" id="solo-si" onclick="confirmarSalirSolo()">Sí, voy solo</button>
+        <button class="btn btn-ghost btn-md btn-full" id="solo-no" onclick="S.salirSolo.compa=true;render();setTimeout(()=>document.getElementById('solo-dni2')?.focus(),80)">No, voy con un compañero</button></div>`}
+  </div>`;
+}
+function confirmarSalirSolo(){
+  const d=S.salirSolo; S.modal=null; S.salirSolo=null; render(); if(!d) return;
+  if(d.modo==="camino") qrTomarArmadoEnCamino(d.id, true); else qrTomarArmado(d.id, true);
+}
+async function salirConCompa(){
+  const d=S.salirSolo; if(!d) return;
+  const yo=_dniLimpio(S.miIdentidadRep?.dni), c=await _compaValido(d.dni2, yo);
+  if(!c.ok){ d.err=c.err; render(); return; }
+  S.modal=null; S.salirSolo=null; render();
+  if(d.modo==="camino") qrTomarArmadoEnCamino(d.id, true, c.dni);
+  else if(S.estoyEn){ S.estoyEn.conCompa=true; S.estoyEn.dni2=c.dni; qrTomarArmado(d.id, true); }
+}
+// El compañero: otro repartidor activo, sin un viaje activo (acepta el DNI o su código)
+async function _compaValido(raw, yoDni){
+  let dni2=_dniLimpio(raw);
+  if(!dni2) return {ok:false, err:"Escribí el DNI o el código de tu compañero."};
+  if(hayCodigosRep()){ try{ const rr=await resolverFirmaRepartidor(dni2); if(rr.ok) dni2=rr.dni; }catch(e){} }
+  if(dni2===_dniLimpio(yoDni)) return {ok:false, err:"El compañero tiene que ser otra persona."};
+  const u=(S.usuarios||[]).find(x=>_dniLimpio(x.dni)===dni2 && x.tipo==="REPARTIDOR" && x.activo!=="no");
+  if(!u) return {ok:false, err:"No encontramos ese DNI entre los repartidores."};
+  try{ const { data:ocup } = await sb.from("flota_viajes").select("id").eq("estado","ACTIVO").or(`dni_rep1.eq.${dni2},dni_rep2.eq.${dni2}`).limit(1);
+    if(ocup && ocup.length) return {ok:false, err:`${u.nombre} ya tiene un viaje activo (${ocup[0].id}).`}; }catch(e){}
+  return {ok:true, dni:dni2, nombre:u.nombre};
+}
+async function qrTomarArmadoEnCamino(id, soloOk, dni2raw){
   const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||e.loading||!yo) return;
   const a=armadoDe(id); if(!a) return;
   if(_faltaCam(a)){ e.err="Este recorrido no tiene vehículo asignado. Avisale a Logística."; render(); return; }
+  if(!soloOk && !dni2raw){ abrirSalirSolo(id, "camino"); return; }   // sale solo: antes, que lo confirme
   const lugar=e.oficial||e.sucursal, dni=_dniLimpio(yo.dni);
+  let compa=null;
+  if(dni2raw){ const c=await _compaValido(dni2raw, dni); if(!c.ok){ e.err=c.err; render(); return; } compa=c; }
   e.loading=true; e.err=""; renderNow();
   try{
     const ahora=new Date().toISOString();
     const { data:res, error:e1 } = await sb.from("recorridos_armados").update({estado:"EN_CURSO", dni_rep:dni, nombre_rep:yo.nombre, tomado_at:ahora}).eq("id",id).eq("estado","PREPARADO").select();
     if(e1 || !res || !res.length) throw new Error(e1?"No se pudo tomar — probá de nuevo.":"Ese recorrido ya lo tomó otra persona.");
     const vid=await _proximoIdViaje();
-    const fila={id:vid, fecha:fechaISO(), recorrido:a.recorrido, dni_rep1:dni, nombre_rep1:yo.nombre, dni_rep2:null, nombre_rep2:null, hora_salida:ahora, estado:"ACTIVO", celular_id:_idCelularQR(), fase_verd:""};
+    const fila={id:vid, fecha:fechaISO(), recorrido:a.recorrido, dni_rep1:dni, nombre_rep1:yo.nombre, dni_rep2:compa?compa.dni:null, nombre_rep2:compa?compa.nombre:null, hora_salida:ahora, estado:"ACTIVO", celular_id:_idCelularQR(), fase_verd:""};
     const { error:e2 } = await sb.from("flota_viajes").insert(fila);
     if(e2){ await sb.from("recorridos_armados").update({estado:"PREPARADO",dni_rep:null,nombre_rep:null,tomado_at:null}).eq("id",id); throw e2; }
     await sb.from("flota_registros_qr").insert({ts:ahora, id_viaje:vid, sucursal:String(lugar).toUpperCase(), evento:"SALIDA SIN QR FABRICA", gps_obs:`No escaneó Fábrica: tomó el recorrido en ${lugar}`, recorrido:a.recorrido});
@@ -16934,7 +16991,7 @@ async function qrTomarArmadoEnCamino(id){
     e.viaje=fila; e.armado=armadoDe(id); e.loading=false;
     e.llegada=await qrRegistrarLlegada(fila, lugar, e.presObs||"");
     guardarFotoDelDia(id, ahora);
-    e.estado="ok"; toast(`🚛 Quedaste en ${codigoArmado(a)}`);
+    e.estado="ok"; toast(`🚛 Quedaste en ${codigoArmado(a)}${compa?` con ${compa.nombre}`:""}`);
   }catch(err){ console.warn("Tomar recorrido en camino:",err); e.loading=false; e.err=err.message||"No se pudo"; await cargarArmados(); }
   render();
 }
@@ -17617,6 +17674,7 @@ function renderModals(){
   if(S.modal==="cargaDiaXlsx") return wrapModal("m","⬇ Excel de la carga",renderCargaDiaXlsxModal(),440);
   if(S.modal==="rpEdit")        return wrapModal("m",S.rpEdit?.nuevo?"➕ Agregar producto":"✏️ Corregir producto",renderRpEditModal(),560);
   if(S.modal==="recordatorioCierre") return wrapModal("m","Recordatorio",renderRecordatorioCierreModal(),420);
+  if(S.modal==="salirSolo") return wrapModal("m","Antes de salir",renderSalirSoloModal(),420);
   if(S.modal==="noSeHizo")      return wrapModal("m","⚠️ Esta transferencia no se hizo",renderNoSeHizoModal(),480);
   if(S.modal==="diferencia")    return wrapModal("m","📝 Avisar una diferencia",renderDiferenciaModal(),460);
   if(S.modal==="verItem")       return wrapModal("m","📦 Qué es y a dónde va",renderVerItemModal(),460);
@@ -19981,7 +20039,7 @@ async function submitCambioEstadoMasivo(){
       const changes = {updatedAt:nowTs, dniLogistica:dni, nombreLogistica:nombre};
       if(estadoRealmenteCambia){
         Object.assign(changes, cambiosEstadoManual(x, d.estado, nombre));   // misma regla que Gestionar
-        if(repM && x && pideRepEntrego(changes.estado, x.estado)) aplicarRepEntrego(x, changes, repM);
+        if(repM && x && pideRepEntrego(changes.estado, x.estado)){ aplicarRepEntrego(x, changes, repM); changes._incRep=true; }
         const corregido = changes.estado!==d.estado;
         const nota = esAprobar ? `Aprobada por ${nombre}` : `Cambio a "${changes.estado}" por ${nombre}${corregido?" (bolsín para Tesorería: queda en el buzón hasta que Tesorería lo confirme)":""}`;
         changes.comentario = x && x.comentario ? x.comentario+" · "+nota : nota;
@@ -19996,8 +20054,12 @@ async function submitCambioEstadoMasivo(){
       if(x && !(esAprobar && estadoRealmenteCambia)) aprobarAlAsignar(x, changes, nombre, dni, true);   // asignarla = aprobarla
       return {id, changes};
     });
+    const incRep = new Set(cambios.filter(c=>c.changes._incRep).map(c=>c.id));
+    cambios.forEach(c=>{ delete c.changes._incRep; });
     const resultados = await updSolVarias(cambios, c => actualizarSolicitudTolerante(c.id, c.changes));
     const fallidas = cambios.filter((c,i)=>resultados[i].error);
+    cambios.forEach((c,i)=>{ const x=S.requests.find(r=>r.id===c.id);
+      if(!resultados[i].error && incRep.has(c.id) && x) registrarIncidenciaEntregaManual(x, repM, `No la registró en la app: la dio como ${c.changes.estado==="En el buzón"?"dejada en el buzón":"entregada"} a mano ${nombre}`); });
     // lo que sí quedó guardado se ve enseguida (aunque otras hayan fallado)
     const okIds = new Set(cambios.filter((c,i)=>!resultados[i].error).map(c=>c.id));
     S.requests = S.requests.map(x=>{
@@ -22164,25 +22226,54 @@ function pideRepEntrego(estadoNuevo, estadoAntes){ return _ENTREGA_MANUAL.includ
 function repartidoresActivos(){ return (S.usuarios||[]).filter(u=>u.tipo==="REPARTIDOR" && u.activo!=="no").sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),"es")); }
 // El que ya la tenía en la app (si hay), para sugerirlo
 function repSugerido(r){ const p=r?portadorSolicitud(r):null; const d=_dniLimpio((p&&p.dni)||(r&&(r.dniEntrega||r.dniRepartidor))||""); return d && repartidoresActivos().some(u=>_dniLimpio(u.dni)===d) ? d : ""; }
+// Se puede marcar más de uno (si fueron juntos). o.repEntrego: lista de DNIs (y/o REP_OTRA); de antes podía ser uno solo
+const _repsSel = o => { const v=o&&o.repEntrego; return Array.isArray(v) ? v.filter(Boolean) : (v ? [v] : []); };
+const _objRuta = ruta => String(ruta||"").replace(/^S\./,"").split(".").reduce((a,k)=>a&&a[k], S);
+function toggleRepEntrego(ruta, v){
+  const o=_objRuta(ruta); if(!o) return;
+  const sel=_repsSel(o);
+  o.repEntrego = sel.includes(v) ? sel.filter(x=>x!==v) : [...sel, v];
+  o.errRep=""; render();
+  if(v===REP_OTRA && o.repEntrego.includes(REP_OTRA)) setTimeout(()=>$("rep-entrego-otro")?.focus(),60);
+}
 // estado: objeto del modal (guarda repEntrego / repOtro / errRep); ruta: cómo se llama desde el HTML (ej. "S.action")
 function campoRepEntrego(o, ruta){
-  const reps=repartidoresActivos(), v=o.repEntrego||"";
+  const reps=repartidoresActivos(), sel=_repsSel(o), otra=sel.includes(REP_OTRA);
+  const chip=(v,txt)=>`<button type="button" class="rep-chip ${sel.includes(v)?"on":""}" data-v="${escH(v)}" onclick='toggleRepEntrego(${_onclickJson(ruta)},${_onclickJson(v)})'>${sel.includes(v)?"✓ ":""}${escH(txt)}</button>`;
   return `<div class="field" id="campo-rep-entrego">
     <label>¿Qué repartidor la entregó? <span class="req">*</span></label>
-    <select class="inp ${o.errRep?"err":""}" id="rep-entrego" onchange="${ruta}.repEntrego=this.value;${ruta}.errRep='';render()">
-      <option value="">Elegí quién la llevó…</option>
-      ${reps.map(u=>`<option value="${escH(_dniLimpio(u.dni))}" ${v===_dniLimpio(u.dni)?"selected":""}>${escH(u.nombre)}</option>`).join("")}
-      <option value="${REP_OTRA}" ${v===REP_OTRA?"selected":""}>Otra persona (no es repartidor)</option>
-    </select>
-    ${v===REP_OTRA?`<input class="inp" id="rep-entrego-otro" style="margin-top:6px" placeholder="Nombre y apellido de quien la llevó" value="${escH(o.repOtro||"")}" oninput="${ruta}.repOtro=this.value;${ruta}.errRep=''"/>`:""}
-    ${o.errRep?`<span class="err-msg">${escH(o.errRep)}</span>`:`<div style="font-size:11.5px;color:var(--faint);margin-top:4px">Queda registrado en la transferencia.</div>`}
+    <div style="font-size:12px;color:var(--muted);margin:-2px 0 6px">Si fueron juntos, marcá a todos.</div>
+    <div class="rep-chips ${o.errRep?"err":""}" id="rep-entrego">
+      ${reps.map(u=>chip(_dniLimpio(u.dni), u.nombre)).join("")}
+      ${chip(REP_OTRA,"Otra persona (no es repartidor)")}
+    </div>
+    ${otra?`<input class="inp" id="rep-entrego-otro" style="margin-top:6px" placeholder="Nombre y apellido de quien la llevó" value="${escH(o.repOtro||"")}" oninput="${ruta}.repOtro=this.value;${ruta}.errRep=''"/>`:""}
+    ${o.errRep?`<span class="err-msg">${escH(o.errRep)}</span>`:`<div style="font-size:11.5px;color:var(--faint);margin-top:4px">Queda registrado en la transferencia, y a cada repartidor se le anota una incidencia: no registró la entrega en la app.</div>`}
   </div>`;
 }
 function leerRepEntrego(o){
-  const v=(o&&o.repEntrego)||"";
-  if(v===REP_OTRA){ const n=String(o.repOtro||"").trim(); return n.length>=3 ? {ok:true, nombre:n, dni:""} : {ok:false, err:"Escribí el nombre de quien la llevó."}; }
-  const u=v && (S.usuarios||[]).find(x=>_dniLimpio(x.dni)===v);
-  return u ? {ok:true, nombre:u.nombre, dni:_dniLimpio(u.dni)} : {ok:false, err:"Elegí qué repartidor la entregó."};
+  const sel=_repsSel(o), lista=[];
+  for(const v of sel){
+    if(v===REP_OTRA){ const n=String(o.repOtro||"").trim(); if(n.length<3) return {ok:false, err:"Escribí el nombre de quien la llevó."}; lista.push({nombre:n, dni:""}); continue; }
+    const u=(S.usuarios||[]).find(x=>_dniLimpio(x.dni)===v); if(u) lista.push({nombre:u.nombre, dni:_dniLimpio(u.dni)});
+  }
+  if(!lista.length) return {ok:false, err:"Elegí qué repartidor la entregó."};
+  const ns=lista.map(x=>x.nombre), nombre=ns.length>1 ? ns.slice(0,-1).join(", ")+" y "+ns[ns.length-1] : ns[0];
+  return {ok:true, nombre, dni:(lista.find(x=>x.dni)||{}).dni||"", lista};
+}
+// Cerrada a mano con el repartidor elegido: a cada repartidor (no a «otra persona») se le anota una incidencia,
+// porque no registró la entrega en la app y se tuvo que dar como entregada a mano. Se ve en Métricas → Incidencias.
+async function registrarIncidenciaEntregaManual(r, rep, detalle){
+  const reps=((rep&&rep.lista)||[]).filter(x=>x.dni); if(!r || !reps.length) return;
+  const todos=(rep.lista||[]);
+  const filas=reps.map(x=>{ const otros=todos.filter(y=>y!==x).map(y=>y.nombre);
+    return {dni:x.dni, nombre:x.nombre, tipo:"ENTREGA_MANUAL", solicitud_id:r.id, armado_id:r.armadoId||null, recorrido:r.recorrido||"", cierre_automatico:false,
+      detalle:detalle+(otros.length?` · iba con ${otros.join(" y ")}`:"")}; });
+  try{
+    const { error } = await sb.from("incidencias_repartidores").insert(filas);
+    if(error) throw error;
+    if(Array.isArray(S.incidencias)) S.incidencias=undefined;   // se vuelve a cargar al abrir Incidencias
+  }catch(e){ console.warn("Incidencia entrega a mano:", e); }
 }
 // Lo deja anotado en los cambios: quién la entregó (y quién la levantó, si no figuraba nadie)
 function aplicarRepEntrego(r, ch, rep){
@@ -23116,7 +23207,8 @@ async function aplicarGestionar(dniVal, usuario){
       // asignarla a un recorrido = aprobarla (no puede quedar «Pendiente» en un recorrido); los avisos salen abajo
       if(aprobarAlAsignar(r, changes, nombreFirmante, dniVal, false)) a.estado=changes.estado;
       if(a.estado==="Aprobada"&&!r.approvedAt) changes.approvedAt=now();
-      if(pideRepEntrego(a.estado, r.estado)) aplicarRepEntrego(r, changes, (()=>{ const rp=leerRepEntrego(a); return rp.ok?rp:null; })());
+      const repInc = pideRepEntrego(a.estado, r.estado) ? (()=>{ const rp=leerRepEntrego(a); return rp.ok?rp:null; })() : null;
+      if(repInc) aplicarRepEntrego(r, changes, repInc);
       if(a.estado==="Entregada"){
         changes.deliveredAt=now();
         // Si no la entregó un repartidor sino que alguien la pasó a "Entregada" a mano,
@@ -23147,6 +23239,7 @@ async function aplicarGestionar(dniVal, usuario){
       S.saving=false; S.selId=null;
       toast(`Solicitud actualizada → ${a.estado}`);
       sheetsUpdate(savedId, changes);
+      if(repInc) registrarIncidenciaEntregaManual(r, repInc, `No la registró en la app: la dio como ${a.estado==="En el buzón"?"dejada en el buzón":"entregada"} a mano ${nombreFirmante}`);
       // Avisar por mail a quien la pidió, si logística la acaba de aprobar
       if(a.estado==="Aprobada" && r){
         const origenNombre = r.sucursal||r.area||"";
