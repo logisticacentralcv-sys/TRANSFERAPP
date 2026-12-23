@@ -1617,11 +1617,10 @@ a.mt-pdf:hover{border-color:var(--blue)}
 .ar-grupo{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.03em;margin:4px 2px 6px}
 .ar-grupo.otras{color:var(--muted);margin-top:14px;padding-top:10px;border-top:1px solid var(--border)}
 .ar-pasa{font-size:12px;color:var(--teal);font-weight:600;margin-top:2px}
-.rep-chips{display:flex;flex-wrap:wrap;gap:6px}
-.rep-chips.err{outline:1px solid var(--red);outline-offset:4px;border-radius:8px}
-.rep-chip{background:var(--surface2,rgba(255,255,255,.04));border:1px solid var(--border2);color:var(--text);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer}
-.rep-chip:hover{border-color:var(--teal)}
-.rep-chip.on{background:rgba(20,184,166,.16);border-color:var(--teal);color:var(--teal);font-weight:700}
+.rep-sel-lista{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.rep-sel{display:inline-flex;align-items:center;gap:4px;background:rgba(20,184,166,.14);border:1px solid var(--teal);color:var(--teal);border-radius:999px;padding:3px 4px 3px 11px;font-size:13px;font-weight:700}
+.rep-sel button{background:none;border:0;color:inherit;cursor:pointer;font-size:12px;line-height:1;padding:3px 5px;border-radius:999px;opacity:.8}
+.rep-sel button:hover{opacity:1;background:rgba(20,184,166,.2)}
 .ar-dir{font-size:12.5px;color:var(--text);margin-top:3px;line-height:1.5}
 .ar-dir .ar-tag,.ar-dir .ar-dir-ed{margin-left:6px;vertical-align:1px;white-space:nowrap}
 .ar-dir.falta{color:#fcd34d}
@@ -1992,7 +1991,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261223-0647";
+const APP_VERSION = "20261223-0703";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -22229,24 +22228,30 @@ function repSugerido(r){ const p=r?portadorSolicitud(r):null; const d=_dniLimpio
 // Se puede marcar más de uno (si fueron juntos). o.repEntrego: lista de DNIs (y/o REP_OTRA); de antes podía ser uno solo
 const _repsSel = o => { const v=o&&o.repEntrego; return Array.isArray(v) ? v.filter(Boolean) : (v ? [v] : []); };
 const _objRuta = ruta => String(ruta||"").replace(/^S\./,"").split(".").reduce((a,k)=>a&&a[k], S);
-function toggleRepEntrego(ruta, v){
-  const o=_objRuta(ruta); if(!o) return;
-  const sel=_repsSel(o);
-  o.repEntrego = sel.includes(v) ? sel.filter(x=>x!==v) : [...sel, v];
+function agregarRepEntrego(ruta, v){
+  const o=_objRuta(ruta); if(!o || !v) return;
+  const sel=_repsSel(o); if(!sel.includes(v)) o.repEntrego=[...sel, v];
   o.errRep=""; render();
-  if(v===REP_OTRA && o.repEntrego.includes(REP_OTRA)) setTimeout(()=>$("rep-entrego-otro")?.focus(),60);
+  if(v===REP_OTRA) setTimeout(()=>$("rep-entrego-otro")?.focus(),60);
+}
+function quitarRepEntrego(ruta, v){
+  const o=_objRuta(ruta); if(!o) return;
+  o.repEntrego=_repsSel(o).filter(x=>x!==v); o.errRep=""; render();
 }
 // estado: objeto del modal (guarda repEntrego / repOtro / errRep); ruta: cómo se llama desde el HTML (ej. "S.action")
+// Un desplegable: se elige uno y queda anotado arriba (con ✕ para sacarlo); si fueron juntos, se agrega otro del mismo desplegable
 function campoRepEntrego(o, ruta){
   const reps=repartidoresActivos(), sel=_repsSel(o), otra=sel.includes(REP_OTRA);
-  const chip=(v,txt)=>`<button type="button" class="rep-chip ${sel.includes(v)?"on":""}" data-v="${escH(v)}" onclick='toggleRepEntrego(${_onclickJson(ruta)},${_onclickJson(v)})'>${sel.includes(v)?"✓ ":""}${escH(txt)}</button>`;
+  const nom=v=> v===REP_OTRA ? "Otra persona" : (((S.usuarios||[]).find(u=>_dniLimpio(u.dni)===v)||{}).nombre||v);
+  const libres=reps.filter(u=>!sel.includes(_dniLimpio(u.dni)));
   return `<div class="field" id="campo-rep-entrego">
     <label>¿Qué repartidor la entregó? <span class="req">*</span></label>
-    <div style="font-size:12px;color:var(--muted);margin:-2px 0 6px">Si fueron juntos, marcá a todos.</div>
-    <div class="rep-chips ${o.errRep?"err":""}" id="rep-entrego">
-      ${reps.map(u=>chip(_dniLimpio(u.dni), u.nombre)).join("")}
-      ${chip(REP_OTRA,"Otra persona (no es repartidor)")}
-    </div>
+    ${sel.length?`<div class="rep-sel-lista">${sel.map(v=>`<span class="rep-sel" data-v="${escH(v)}">${escH(nom(v))}<button type="button" title="Sacar" aria-label="Sacar" onclick='quitarRepEntrego(${_onclickJson(ruta)},${_onclickJson(v)})'>✕</button></span>`).join("")}</div>`:""}
+    <select class="inp ${o.errRep?"err":""}" id="rep-entrego" onchange='agregarRepEntrego(${_onclickJson(ruta)},this.value)'>
+      <option value="" selected>${sel.length?"+ Agregar otro (si fueron juntos)…":"Elegí quién la llevó…"}</option>
+      ${libres.map(u=>`<option value="${escH(_dniLimpio(u.dni))}">${escH(u.nombre)}</option>`).join("")}
+      ${otra?"":`<option value="${REP_OTRA}">Otra persona (no es repartidor)</option>`}
+    </select>
     ${otra?`<input class="inp" id="rep-entrego-otro" style="margin-top:6px" placeholder="Nombre y apellido de quien la llevó" value="${escH(o.repOtro||"")}" oninput="${ruta}.repOtro=this.value;${ruta}.errRep=''"/>`:""}
     ${o.errRep?`<span class="err-msg">${escH(o.errRep)}</span>`:`<div style="font-size:11.5px;color:var(--faint);margin-top:4px">Queda registrado en la transferencia, y a cada repartidor se le anota una incidencia: no registró la entrega en la app.</div>`}
   </div>`;
