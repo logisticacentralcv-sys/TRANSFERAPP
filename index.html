@@ -948,6 +948,7 @@ tr[onclick]:active td{background:var(--s3)}
 .rep-ajena .mono{color:var(--blue)}
 .rep-ajena-d{color:var(--muted)}
 .rep-ajena em{font-style:normal;color:var(--amber);font-weight:600;margin-left:auto}
+.qr-otro-de{font-size:11.5px;font-weight:700;color:var(--amber);margin:0 0 4px 2px}
 .rep-ajenas-nota{font-size:12px;color:var(--faint);padding:8px 16px 12px;margin:0}
 
 
@@ -2014,7 +2015,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261223-1149";
+const APP_VERSION = "20261223-1210";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -10745,6 +10746,20 @@ function renderEntregarAlRepartidorBanner(){
     <button class="btn btn-success btn-md" onclick="abrirEntregarAlRepartidor('${modo}')">🤝 Entregar al repartidor</button>
   </div>`;
 }
+// Se lleva algo que era de OTRO recorrido (ej: SUR levanta en San Juan una de NORTE para Patagones): se puede.
+// Pasa al recorrido de quien la lleva; si ese recorrido no va a su destino, «pasa por Fábrica»: la deja en Fábrica
+// (sin que le cuente como falta) y de ahí la lleva otro. Se le avisa a Logística.
+function _llevaDeOtroRecorrido(r, arm, quien){
+  if(!r || !r.armadoId || !enArmadoAbierto(r) || (arm && r.armadoId===arm.id) || r.tipoPedido==="bolsin") return null;
+  const antes=armadoDe(r.armadoId), ch={armadoId:arm?arm.id:null, recorrido:arm?arm.recorrido:""};
+  let va=!arm;
+  if(arm && !terminaEnFabrica(r)){
+    va = paradasArmado(arm, transfDelArmado(arm)).some(p=>!p.libre && normNotif(p.nombre)===normNotif(r.destino));
+    if(!va && !_pasaPorFab(r) && r.estado!=="En fábrica") ch.pasaPorFabrica=true;
+  }
+  const aviso=`🔀 ${quien||"Un repartidor"}${arm?` (${codigoArmado(arm)})`:""} se llevó la ${r.id} (${origenLabel(r)} → ${r.destino}), que era de ${antes?codigoArmado(antes):"otro recorrido"}: ${terminaEnFabrica(r)||va?`la lleva a ${r.destino}`:"la deja en Fábrica y sale desde ahí con otro recorrido"}`;
+  return {ch, aviso};
+}
 function abrirEntregarAlRepartidor(modo, o){
   o=o||{};
   S.entregaRep={modo:modo||"sucursal", paso:1, dni:"", rep:null, arm:null, sel:new Set(), devSel:new Set(), err:"", loading:false, soloBolsines:!!o.soloBolsines, pre:o.pre||[]};
@@ -10754,10 +10769,11 @@ function _candidatosEntrega(d){
   const deOtroRecorrido = r => enArmadoAbierto(r) && (!d.arm || r.armadoId!==d.arm.id);
   const bols = bolsinesParaAsignar(d.modo, S.user?.area).filter(r=>d.modo==="fabrica" || !deOtroRecorrido(r));
   if(d.soloBolsines) return {trans:bols, devs:[]};
-  if(d.modo==="deposito") return {trans:[...paraEntregarEnDeposito().filter(r=>!deOtroRecorrido(r)), ...bols], devs:[]};
-  return d.modo==="fabrica"
-    ? {trans:[...paraEntregarEnFabrica(), ...bols], devs:[]}
-    : {trans:[...paraEntregarEnSucursal(S.user.area), ...S.requests.filter(r=>faltaPrepararEnOrigen(r) && r.tipoPedido!=="bolsin" && normNotif(origenLabel(r))===normNotif(S.user.area))].filter(r=>!deOtroRecorrido(r)).concat(bols), devs:devolucionesParaEntregar(S.user.area)};   // en la sucursal: nada de otros recorridos; lo aprobado sin marcar lista también se puede dar
+  // lo de otros recorridos aparece aparte y sin marcar: si se lo lleva este repartidor, pasa a su recorrido
+  if(d.modo==="deposito"){ const base=paraEntregarEnDeposito(); return {trans:[...base.filter(r=>!deOtroRecorrido(r)), ...bols], devs:[], otrosRec:base.filter(r=>deOtroRecorrido(r) && r.tipoPedido!=="bolsin")}; }
+  if(d.modo==="fabrica") return {trans:[...paraEntregarEnFabrica(), ...bols], devs:[], otrosRec:[]};
+  const base=[...paraEntregarEnSucursal(S.user.area), ...S.requests.filter(r=>faltaPrepararEnOrigen(r) && r.tipoPedido!=="bolsin" && normNotif(origenLabel(r))===normNotif(S.user.area))];   // lo aprobado sin marcar lista también se puede dar
+  return {trans:base.filter(r=>!deOtroRecorrido(r)).concat(bols), devs:devolucionesParaEntregar(S.user.area), otrosRec:base.filter(r=>deOtroRecorrido(r) && r.tipoPedido!=="bolsin")};
 }
 async function entregaRepSeguir(){
   const d=S.entregaRep; if(!d||d.loading) return;
@@ -10778,7 +10794,7 @@ async function entregaRepSeguir(){
   const c=_candidatosEntrega(d);
   // Se marcan las de SU recorrido (lo de otros recorridos ni aparece; lo sin recorrido aparece sin marcar)
   d.sel=new Set(c.trans.filter(r=> arm ? r.armadoId===arm.id : (r.estado==="Lista para retirar" && !r.armadoId && r.tipoPedido!=="bolsin")).map(r=>r.id));
-  (d.pre||[]).forEach(id=>{ if(c.trans.some(r=>r.id===id)) d.sel.add(id); });   // los que eligió antes de pedir el DNI
+  (d.pre||[]).forEach(id=>{ if(c.trans.some(r=>r.id===id) || (c.otrosRec||[]).some(r=>r.id===id)) d.sel.add(id); });   // los que eligió antes de pedir el DNI
   d.devSel=d.soloBolsines?new Set():new Set(c.devs.map(x=>String(x.id)));
   d.dni=dni; d.rep=rep; d.arm=arm; d.paso=2; d.loading=false; d.err="";
   render();
@@ -10806,7 +10822,7 @@ function renderEntregaRepModal(){
         <span class="er2-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</span>
         ${precintosHtml(r)}
         ${faltaPrepararEnOrigen(r)&&r.tipoPedido!=="bolsin"?`<span class="er2-meta" style="color:#f5b43c">⏳ todavía no la marcaste lista (se la das igual)</span>`:""}
-        <span class="er2-meta">#${escH(ult4(r.id))}${r.tipoPedido==="bolsin"?` · 🎒 bolsín${r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)?` · ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${bolsinSinMarcarListo(r)?" · ⏳ Tesorería no lo marcó listo":""}`:` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
+        <span class="er2-meta">#${escH(ult4(r.id))}${r.tipoPedido!=="bolsin"&&r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)&&enArmadoAbierto(r)?` · 🔀 era de ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${r.tipoPedido==="bolsin"?` · 🎒 bolsín${r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)?` · ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${bolsinSinMarcarListo(r)?" · ⏳ Tesorería no lo marcó listo":""}`:` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
     </label>`; };
   const cardDev=x=>{ const on=d.devSel.has(String(x.id));
     return `<label class="er2-card ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="S.entregaRep.devSel[this.checked?'add':'delete']('${escH(String(x.id))}');render()"/>
@@ -10827,6 +10843,7 @@ function renderEntregaRepModal(){
     ${mias.length?sec(d.soloBolsines?"🎒 Bolsines de su recorrido":"De su recorrido",mias):""}
     ${otras.length?sec(d.modo==="fabrica"?(mias.length?"Otras listas en Fábrica":"Listas en Fábrica"):"Sin recorrido asignado",otras):""}
     ${bolsOtras.length?sec(d.soloBolsines&&mias.length?"🎒 Otros bolsines (marcá si se los das)":"🎒 Bolsines (marcá los que le das)",bolsOtras):""}
+    ${(()=>{ const oR=(c.otrosRec||[]).filter(r=>!qe || d.sel.has(r.id) || coincideBusqueda(r,qe)); return oR.length?sec("🔀 De otros recorridos (marcá si se la lleva igual)",oR):""; })()}
     ${c.devs.length?`<div class="er2-sec"><span>Devoluciones <b>${c.devs.length}</b></span></div>${c.devs.map(cardDev).join("")}`:""}
     ${!c.trans.length&&!c.devs.length?`<div class="pk-vacio">No hay nada para entregar.</div>`:""}
   </div>
@@ -10846,8 +10863,9 @@ async function entregarARepartidor(ids, devIds, rep, arm, entrego){
                    : {estado:"En tránsito", nombreQuienLevanto:rep.nombre, dniRepartidor:dni, levantadoAt:ts, updatedAt:ts};
     ch.nombreEntregoOrigen=entrego;
     if(arm && r.armadoId!==arm.id){ ch.armadoId=arm.id; ch.recorrido=arm.recorrido; }   // queda en el recorrido de quien realmente la lleva
+    const otro=_llevaDeOtroRecorrido(r, arm, rep.nombre); if(otro) Object.assign(ch, otro.ch);
     const res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",id).eq("estado",r.estado));
-    if(res.ok){ ok.push(id); S.requests=S.requests.map(x=>x.id===id?{...x,...ch}:x); }
+    if(res.ok){ ok.push(id); S.requests=S.requests.map(x=>x.id===id?{...x,...ch}:x); if(otro) crearNotificacion("LOGISTICA", otro.aviso, id); }
   }
   for(const id of devIds){
     const ch={estado:"En camino", nombreQuienLevanto:rep.nombre, dniQuienLevanto:dni, levantadoAt:ts, updatedAt:ts};
@@ -13730,12 +13748,14 @@ async function qrTomar(ids, firmaOrigen, sucursalCerrada){
                    : {estado:"En tránsito", nombreQuienLevanto:yo.nombre, dniRepartidor:yo.dni, levantadoAt:ts, updatedAt:ts};
     if(firmaOrigen){ ch.nombreEntregoOrigen=firmaOrigen.nombre; ch.dniEntregoOrigen=firmaOrigen.dni; }   // quién se lo dio en la sucursal
     if(arm && x && x.armadoId!==arm.id && (!x.armadoId || x.tipoPedido==="bolsin")){ ch.armadoId=arm.id; ch.recorrido=arm.recorrido; }   // queda en el recorrido de quien lo lleva
-    return {id, changes:ch}; });
+    const otro=_llevaDeOtroRecorrido(x, arm, yo.nombre); if(otro) Object.assign(ch, otro.ch);   // era de otro recorrido: pasa al suyo
+    return {id, changes:ch, aviso:otro?otro.aviso:null}; });
   S.qrOcupado=true; render();
   await asegurarSesionCuenta().catch(()=>{});
   const res=await Promise.all(cambios.map(c=>updVerificado("solicitudes", toSnakeRow(c.changes), q=>q.eq("id",c.id))));   // que quede en la base, no solo en el celular
   const okIds=new Set(cambios.filter((c,i)=>res[i].ok).map(c=>c.id));
   S.requests=S.requests.map(x=>okIds.has(x.id)?{...x,...cambios.find(c=>c.id===x.id).changes}:x);
+  cambios.forEach(c=>{ if(c.aviso && okIds.has(c.id)) crearNotificacion("LOGISTICA", c.aviso, c.id); });
   S.qrOcupado=false;
   if(okIds.size===ids.length) toast(`🚚 Tomaste ${okIds.size===1?`la ${ids[0]}`:`${okIds.size}`}: ya figura${okIds.size!==1?"n":""} a tu nombre`);
   else if(!okIds.size) toast(`⚠️ ${MSG_NO_QUEDO}`,"warn");
@@ -17239,7 +17259,11 @@ function estoyEnLista(){
     porPreparar=S.requests.filter(r=>faltaPrepararEnOrigen(r) && normNotif(origenLabel(r))===n && !retirarFinal.includes(r) && !(enArmadoAbierto(r) && r.armadoId!==e.armado?.id));
     if(e.armado && noLlevaBolsines(e.armado)) porPreparar=porPreparar.filter(r=>r.tipoPedido!=="bolsin");
   }
-  return {retirar:retirarFinal,dejar,devTomar,devFabrica,otrosRec,rec,porPreparar};
+  // Lo de OTROS recorridos que está acá (en una sucursal: lo listo para retirar; en Fábrica: lo que espera su próximo
+  // tramo): aparte, por si se lo lleva igual (pasa a su recorrido)
+  const otrosRetirar = e.base ? [] : retirar.filter(r=>!retirarFinal.includes(r) && r.tipoPedido!=="bolsin" && r.armadoId!==e.armado?.id
+    && (e.fabrica ? ["En fábrica","No entregada"].includes(r.estado) : (enArmadoAbierto(r) && r.armadoId!==e.armado?.id)));
+  return {retirar:retirarFinal,dejar,devTomar,devFabrica,otrosRec,rec,porPreparar,otrosRetirar};
 }
 function cardDevolucionEstoy(d,accion){
   const prods=productosDeDevolucion(d);
@@ -17257,6 +17281,17 @@ function cardDevolucionEstoy(d,accion){
         ? `<button class="btn btn-warn btn-md btn-full" onclick="S.devolSeleccionTomar=new Set(['${escH(d.id)}']);openTomarDevoluciones()">🤲 Tomar devolución</button>`
         : `<button class="btn btn-teal btn-md btn-full" onclick="S.devolSeleccion=new Set(['${escH(d.id)}']);openDejarDevolucionesFabrica()">📦 Dejar en fábrica</button>`}
     </div>
+  </div>`;
+}
+function seccionOtrosRecorridosQR(items, cerrada){
+  if(!items || !items.length) return "";
+  const ab=!!S.qrOtrosAbierto;
+  return `<div class="card rep-ajenas" id="qr-otros-rec">
+    <button class="rep-ajenas-head" onclick="S.qrOtrosAbierto=!S.qrOtrosAbierto;render()">
+      <span>🔀 De otros recorridos <b>${items.length}</b> · si te la llevás vos, pasa a tu recorrido</span>
+      <span class="rep-ajenas-flecha">${ab?"▲ Ocultar":"▼ Ver"}</span></button>
+    ${ab?`<div class="qr-grid" style="padding:12px 12px 4px">${items.map(r=>`<div><div class="qr-otro-de">${r.armadoId&&armadoDe(r.armadoId)?`Era de ${escH(codigoArmado(armadoDe(r.armadoId)))}`:"Sin recorrido"}</div>${cardQR(r,"tomar",cerrada)}</div>`).join("")}</div>
+      <p class="rep-ajenas-nota">Si tu recorrido no pasa por su destino, la dejás en Fábrica al volver y sale desde ahí (no te cuenta como falta). Se le avisa a Logística.</p>`:""}
   </div>`;
 }
 function renderEstoyEn(){
@@ -17329,6 +17364,7 @@ function renderEstoyEn(){
     <div class="qr-banner ok">🏁 <strong>${escH(e.armado?codigoArmado(e.armado):v.recorrido)}</strong> · saliste a las ${hm(v.hora_salida)}${e.llegadaBase?` · ✅ llegada a ${escH(e.base||"Fábrica")} registrada a las <strong>${hm(e.llegadaBase.ts)}</strong>`:""}</div>
     ${seccion(`📦 Para llevar en ${escH(v.recorrido)}`,L.retirar,L.retirar.map(r=>cardQR(r,"tomar")).join(""),tomarTodo(L.retirar))}
     ${!L.retirar.length?`<div class="pk-vacio">No queda nada en ${escH(e.base||"Fábrica")} para ${escH(v.recorrido)}. ✅</div>`:""}
+    ${seccionOtrosRecorridosQR(L.otrosRetirar)}
     ${e.paradaFabrica?`<div class="qr-banner warn">📍 Fábrica es una parada de tu recorrido: después seguís y lo terminás en ${escH(extremosDe(e.armado).fin)}.</div>`:""}
     ${(_volviendo(v)||e.paradaFabrica)?(()=>{ const m=misCosasEnMano(); if(e.paradaFabrica) m.trans=m.trans.filter(r=>terminaEnFabrica(r)); const tot=m.trans.length+m.devs.length; if(!tot) return "";
       const base=e.base||"Fábrica";
@@ -17353,7 +17389,7 @@ function renderEstoyEn(){
   }
 
   // ── Sucursal ──
-  const total=L.retirar.length+L.dejar.length+L.devTomar.length+(L.porPreparar||[]).length;
+  const total=L.retirar.length+L.dejar.length+L.devTomar.length+(L.porPreparar||[]).length+(L.otrosRetirar||[]).length;
   return pagina(`
     ${e.viaje
       ? `<div class="qr-banner ok">✅ ${e.llegada?.yaEstaba?`Ya habías llegado a las <strong>${hm(e.llegada.ts)}</strong>`:`Llegada registrada a las <strong>${hm(e.llegada?.ts)}</strong>`} · ${escH(e.viaje.recorrido)}</div>`
@@ -17364,6 +17400,7 @@ function renderEstoyEn(){
       cerradaHor ? ((L.retirar.length+L.devTomar.length)>1?`<button class="btn btn-warn btn-sm" onclick="qrTomarCerrada(null)" ${S.qrOcupado?"disabled":""}>🤲 Tomar todo</button>`:"") : tomarTodo(L.retirar))}
     ${!cerradaHor && (L.retirar.some(r=>loEntregaLaSucursal(r)&&r.tipoPedido!=="bolsin")||devolucionesParaEntregar(lugar).length)?`<button class="qr-excepcion" onclick="abrirRetiroSinFirma()">¿La sucursal está cerrada o no hay nadie para firmar?</button>`:""}
     ${seccion(`⏳ ${L.retirar.length?"También te llevás":"Te llevás"} · falta que la sucursal lo prepare`,L.porPreparar||[],(L.porPreparar||[]).map(r=>cardQR(r,"preparar",cerradaHor)).join(""))}
+    ${seccionOtrosRecorridosQR(L.otrosRetirar, cerradaHor)}
     ${seccion("📤 Para dejar acá",L.dejar,L.dejar.map(r=>cardQR(r,"entregar")).join(""),L.dejar.length>1?`<button class="btn btn-success btn-sm" onclick='abrirEntregaFirma(${JSON.stringify(L.dejar.map(r=>r.id)).replace(/'/g,"&#39;")})'>✅ Entregar todo</button>`:"")}
     ${seccionSinRegistro(e, lugar)}
     ${seccion("🔁 Devoluciones para levantar",L.devTomar,L.devTomar.map(d=>`<div class="qr-card"><div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">Dev. ${escH(String(d.id))}</span><span class="sk-chip">🔁 ${escH(d.tipoDevolucion||"Fresco")}</span></div><div class="qr-card-desc">${productosDeDevolucion(d).length} producto${productosDeDevolucion(d).length!==1?"s":""}</div><div class="qr-card-acc">${cerradaHor?`<button class="btn btn-warn btn-md" onclick="qrTomarCerrada([],['${escH(String(d.id))}'])" ${S.qrOcupado?"disabled":""}>🤲 Tomar</button>`:`<div class="rep-entrega-suc">🏪 Te la entrega ${escH(lugar)}: te va a pedir tu DNI</div>`}</div></div>`).join(""))}
@@ -21677,13 +21714,16 @@ async function confirmarRetiroFoto(){
   for(const id of ids){
     const x=S.requests.find(r=>r.id===id); if(!x) continue;
     const ch={estado:"En tránsito", nombreQuienLevanto:yo.nombre, dniRepartidor:_dniLimpio(yo.dni), levantadoAt:ts, updatedAt:ts, fotoRetiroUrl:url};
+    const arm=S.estoyEn?.armado;
+    if(arm && !x.armadoId){ ch.armadoId=arm.id; ch.recorrido=arm.recorrido; }               // queda en el recorrido de quien la lleva
+    const otro=_llevaDeOtroRecorrido(x, arm, yo.nombre); if(otro) Object.assign(ch, otro.ch);   // era de otro recorrido: pasa al suyo
     let res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",id));
     if(!res.ok && /foto_retiro/i.test(String(res.error&&(res.error.message||res.error.details||"")))){
       // falta la columna nueva (SQL solicitudes_foto_retiro): la foto queda anotada en el comentario
       delete ch.fotoRetiroUrl; ch.comentario=[String(x.comentario||"").trim(), `${MARCA_FOTO_RETIRO} ${url}`].filter(Boolean).join("\n");
       res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",id));
     }
-    if(res.ok){ ok++; S.requests=S.requests.map(r=>r.id===id?{...r,...ch}:r); }
+    if(res.ok){ ok++; S.requests=S.requests.map(r=>r.id===id?{...r,...ch}:r); if(otro) crearNotificacion("LOGISTICA", otro.aviso, id); }
   }
   S.modal=null; S.retiroFoto=null;
   toast(ok===ids.length?`🚚 ${ok===1?`Retiraste la ${ids[0]}`:`Retiraste ${ok}`} · la foto del remito quedó guardada`:`⚠️ Se guardaron ${ok} de ${ids.length}: ${MSG_NO_QUEDO}`, ok===ids.length?undefined:"warn");
