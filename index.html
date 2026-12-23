@@ -1991,7 +1991,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261223-0703";
+const APP_VERSION = "20261223-0718";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -14346,15 +14346,23 @@ function soltarParada(ev,id,j){
   if(d.id!==id || d.i===j) return;
   moverParadaA(id, d.i, j);
 }
+// Al mover una parada, el orden que se ve queda guardado TAL CUAL, con la movida donde se soltó. Antes solo se
+// guardaban las paradas cargadas a mano: las que se agregan solas por una transferencia se volvían a ubicar
+// «donde menos tiempo suman» y la parada no quedaba donde Logística la ponía.
 async function moverParadaA(id, desde, hasta){
   const a=armadoDe(id); if(!a) return;
   const ps=paradasArmado(a, transfDelArmado(a)), pd=ps[desde]; if(!pd || pd.libre) return;
-  const base=[...paradasDeArmado(a)];
-  // posición en la lista de paradas cargadas: cuántas cargadas hay antes del lugar donde se suelta
-  let tgt=ps.slice(0, hasta>desde ? hasta+1 : hasta).filter(p=>!p.extra && p!==pd).length;
-  if(!pd.extra && pd.iBase!=null) base.splice(pd.iBase,1);
-  base.splice(Math.max(0,Math.min(base.length,tgt)),0,pd.nombre);
-  await guardarArmadoCampos(id,{paradas:base});
+  const minIdx=ps.minIdx||0;
+  const orden=ps.filter(p=>!p.libre);                    // las «sin buscar» siguen al final, aparte
+  const iD=orden.indexOf(pd); if(iD<0) return;
+  let iH=Math.max(minIdx, Math.min(hasta, orden.length-1));   // no antes de donde ya pasó
+  const nombres=orden.map(p=>p.nombre);
+  const [x]=nombres.splice(iD,1); nombres.splice(iH,0,x);
+  await guardarArmadoCampos(id,{paradas:nombres});
+  // si quedó un destino antes de donde se retira lo que va ahí, el recorrido tiene que volver a pasar: se avisa
+  const ps2=paradasArmado(armadoDe(id)||a, transfDelArmado(armadoDe(id)||a));
+  const otraVez=[...new Set(ps2.filter(p=>p.extra && !p.libre && p.repetida).map(p=>p.nombre))];
+  if(otraVez.length) toast(`↻ Se agregó otra pasada por ${otraVez.join(", ")}: hay cosas que se retiran más adelante en el recorrido y van ahí`, "warn");
 }
 // Mover una parada agregada sola: queda fija en el lugar elegido
 function moverExtra(id, nombre, posBase, dir){
