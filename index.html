@@ -948,6 +948,8 @@ tr[onclick]:active td{background:var(--s3)}
 .rep-ajena .mono{color:var(--blue)}
 .rep-ajena-d{color:var(--muted)}
 .rep-ajena em{font-style:normal;color:var(--amber);font-weight:600;margin-left:auto}
+.qr-otro-inicio{font-size:12.5px;color:var(--amber);font-weight:600;margin:2px 0 6px}
+.qr-iniciar-sub{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 8px}
 .qr-otro-de{font-size:11.5px;font-weight:700;color:var(--amber);margin:0 0 4px 2px}
 .rep-ajenas-nota{font-size:12px;color:var(--faint);padding:8px 16px 12px;margin:0}
 
@@ -2015,7 +2017,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261223-1210";
+const APP_VERSION = "20261226-0956";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2885,6 +2887,7 @@ async function cargarEstadoFlotaHoy(){
     const registros = regsRes.data||[];
     S.flotaViajesHoy = viajesRes.data||[]; // crudo, para el buscador de ETA
     S.flotaRegistrosHoy = registros;       // crudo, idem
+    if(["logistica","admin"].includes(S.user?.rol)) corregirSalidaDesdeDeposito().catch(()=>{});
     S.flotaTiemposViaje = tviajeRes.error ? [] : (tviajeRes.data||[]); // orden de paradas de cada recorrido
     S.flotaTiemposEstimados = testRes.error ? [] : (testRes.data||[]); // tiempo de descarga por parada
     S.flotaMatrizTiempos = matrizRes.error ? [] : (matrizRes.data||[]); // tiempo de viaje entre cualquier par de puntos
@@ -13560,8 +13563,9 @@ async function iniciarEstoyEn(){
     await cargarArmados();
     e.armado = e.viaje ? ((S.armados||[]).find(a=>a.idViaje===e.viaje.id && a.estado==="EN_CURSO")||null) : null;
     if(!e.fabrica && _esBaseDeposito(e.oficial||e.sucursal)){
-      // El Depósito es punto de salida/regreso si hay un recorrido preparado que sale de ahí, o el mío vuelve ahí
-      const empiezaAca=!e.viaje && (S.armados||[]).some(a=>a.estado==="PREPARADO" && _esBaseDeposito(extremosDe(a).inicio));
+      // El Depósito es punto de salida si no tiene un viaje y hay recorridos preparados (aunque se hayan armado saliendo
+      // de Fábrica: si sale de acá, el recorrido pasa a salir del Depósito), y de regreso si el mío vuelve acá
+      const empiezaAca=!e.viaje && (S.armados||[]).some(a=>a.estado==="PREPARADO");
       const terminaAca=e.viaje && e.armado && _esBaseDeposito(extremosDe(e.armado).fin);
       if(empiezaAca || terminaAca){ e.fabrica=true; e.base=e.oficial||e.sucursal; }
     }
@@ -13591,6 +13595,19 @@ async function iniciarEstoyEn(){
     }
   }catch(err){ console.warn("QR:",err); e.estado="bloqueado"; e.motivo="error"; }
   render();
+}
+// Un recorrido que se tomó en el Depósito pero quedó «saliendo de Fábrica» (antes de este arreglo): pasa a salir del Depósito
+const _salidaCorregida=new Set();
+async function corregirSalidaDesdeDeposito(){
+  for(const g of (S.flotaRegistrosHoy||[])){
+    if(!/^SALIDA/i.test(String(g.evento||"")) || !_esBaseDeposito(g.sucursal)) continue;
+    const a=(S.armados||[]).find(x=>x.estado==="EN_CURSO" && String(x.idViaje)===String(g.idViaje||g.id_viaje));
+    if(!a || _esBaseDeposito(extremosDe(a).inicio) || _salidaCorregida.has(a.id)) continue;
+    _salidaCorregida.add(a.id);
+    const lugar=(_lugarCoords(g.sucursal)||{}).nombre || _nombreLugar(g.sucursal) || "Depósito";
+    try{ const { error } = await sb.from("recorridos_armados").update({inicio:lugar}).eq("id",a.id).eq("estado","EN_CURSO");
+      if(!error) S.armados=S.armados.map(x=>x.id===a.id?{...x,inicio:lugar}:x); }catch(e){}
+  }
 }
 async function qrRegistrarLlegadaBase(v, base, obs){
   const ev=base?`LLEGADA ${String(base).toUpperCase()}`:"LLEGADA FABRICA";
@@ -13682,7 +13699,7 @@ async function qrIniciarViaje(){
       hora_salida:ahora, estado:"ACTIVO", celular_id:_idCelularQR(), fase_verd:_esVerduleria(e.recSel)?"SALIDA_MERCADO":""};
     const { error } = await sb.from("flota_viajes").insert(fila);
     if(error) throw error;
-    await sb.from("flota_registros_qr").insert({ts:ahora, id_viaje:id, sucursal:"FABRICA", evento:"SALIDA FABRICA", gps_obs:pres.obs, recorrido:e.recSel});
+    await sb.from("flota_registros_qr").insert({ts:ahora, id_viaje:id, sucursal:S.estoyEn?.base?String(S.estoyEn.base).toUpperCase():"FABRICA", evento:"SALIDA FABRICA", gps_obs:pres.obs, recorrido:e.recSel});
     e.viaje=fila; e.estado="ok"; e.loading=false;
     toast(`🚛 Salida registrada · ${e.recSel} · ${id}`);
   }catch(err){ console.warn("Iniciar viaje:",err); e.loading=false; e.err=err.message||"No se pudo registrar la salida."; }
@@ -17023,12 +17040,15 @@ async function qrTomarArmado(id, soloOk){
   e.loading=true; e.err=""; renderNow();
   const ahora=new Date().toISOString();
   // 1) reservarlo (si dos lo tocan a la vez, solo uno se lo queda)
-  const { data:res, error:e1 } = await sb.from("recorridos_armados").update({estado:"EN_CURSO", dni_rep:_dniLimpio(yo.dni), nombre_rep:yo.nombre, tomado_at:ahora}).eq("id",id).eq("estado","PREPARADO").select();
+  const inicioAntes=extremosDe(a).inicio, salgoDe=e.base||"Fábrica";
+  const cambiaInicio=!_esBaseDe(inicioAntes, salgoDe);   // se armó saliendo de otro lado: queda saliendo de donde sale de verdad
+  const { data:res, error:e1 } = await sb.from("recorridos_armados").update({estado:"EN_CURSO", dni_rep:_dniLimpio(yo.dni), nombre_rep:yo.nombre, tomado_at:ahora, ...(cambiaInicio?{inicio:salgoDe}:{})}).eq("id",id).eq("estado","PREPARADO").select();
   if(e1 || !res || !res.length){ e.loading=false; e.err=e1?"No se pudo tomar — probá de nuevo.":"Ese recorrido ya lo tomó otra persona."; await cargarArmados(); render(); return; }
+  if(cambiaInicio){ S.armados=(S.armados||[]).map(x=>x.id===id?{...x,inicio:salgoDe}:x); crearNotificacion("LOGISTICA", `🔀 ${yo.nombre} salió con ${codigoArmado(a)} desde ${salgoDe} (se había armado saliendo de ${inicioAntes})`, null); }
   // 2) el viaje de Flota (salida registrada)
   e.recSel=a.recorrido; e.loading=false;
   await qrIniciarViaje();
-  if(!e.viaje){ await sb.from("recorridos_armados").update({estado:"PREPARADO",dni_rep:null,nombre_rep:null,tomado_at:null}).eq("id",id); await cargarArmados(); render(); return; }
+  if(!e.viaje){ await sb.from("recorridos_armados").update({estado:"PREPARADO",dni_rep:null,nombre_rep:null,tomado_at:null, ...(cambiaInicio?{inicio:inicioAntes}:{})}).eq("id",id); await cargarArmados(); render(); return; }
   // 3) el vehículo con el que sale (aparte: si falta la columna, la salida igual queda)
   if(cam){
     try{ await sb.from("flota_viajes").update({camion_id:cam}).eq("id",e.viaje.id); e.viaje.camion_id=cam; }catch(x){}
@@ -17113,7 +17133,8 @@ async function qrTomarArmadoEnCamino(id, soloOk, dni2raw){
   e.loading=true; e.err=""; renderNow();
   try{
     const ahora=new Date().toISOString();
-    const { data:res, error:e1 } = await sb.from("recorridos_armados").update({estado:"EN_CURSO", dni_rep:dni, nombre_rep:yo.nombre, tomado_at:ahora}).eq("id",id).eq("estado","PREPARADO").select();
+    const saleDepo=_esBaseDeposito(lugar) && !_esBaseDe(extremosDe(a).inicio, lugar);   // en el Depósito: sale de ahí
+    const { data:res, error:e1 } = await sb.from("recorridos_armados").update({estado:"EN_CURSO", dni_rep:dni, nombre_rep:yo.nombre, tomado_at:ahora, ...(saleDepo?{inicio:lugar}:{})}).eq("id",id).eq("estado","PREPARADO").select();
     if(e1 || !res || !res.length) throw new Error(e1?"No se pudo tomar — probá de nuevo.":"Ese recorrido ya lo tomó otra persona.");
     const vid=await _proximoIdViaje();
     const fila={id:vid, fecha:fechaISO(), recorrido:a.recorrido, dni_rep1:dni, nombre_rep1:yo.nombre, dni_rep2:compa?compa.dni:null, nombre_rep2:compa?compa.nombre:null, hora_salida:ahora, estado:"ACTIVO", celular_id:_idCelularQR(), fase_verd:""};
@@ -17329,7 +17350,17 @@ function renderEstoyEn(){
 
   // ── Fábrica sin recorrido: elegir uno de los PREPARADOS por Logística ──
   if(e.fabrica && e.estado==="iniciar"){
-    const prep=(S.armados||[]).filter(x=>x.estado==="PREPARADO" && normNotif(extremosDe(x).inicio)===normNotif(e.base||"Fábrica"));
+    const baseAca=e.base||"Fábrica";
+    const todosPrep=(S.armados||[]).filter(x=>x.estado==="PREPARADO");
+    const prep=todosPrep.filter(x=>_esBaseDe(extremosDe(x).inicio, baseAca)), prepOtros=todosPrep.filter(x=>!prep.includes(x));
+    const cardArm=x=>{ const its=S.requests.filter(r=>r.armadoId===x.id); const par=paradasDeArmado(x), otroInicio=!_esBaseDe(extremosDe(x).inicio, baseAca);
+        return `<div class="qr-armado">
+          <div class="qr-armado-tit">${escH(codigoArmado(x))} <span>${its.length} transferencia${its.length!==1?"s":""}</span></div>
+          ${otroInicio?`<div class="qr-otro-inicio">Se armó saliendo de ${escH(extremosDe(x).inicio)}: si salís desde acá, queda saliendo de ${escH(baseAca)}</div>`:""}
+          ${_qrCamHtml(x)}
+          ${par.length?`<div class="qr-paradas">${par.map((p,i)=>`<span><b>${i+1}.</b> ${escH(p)}</span>`).join("")}</div>`:""}
+          <button class="btn btn-success btn-md btn-full qr-salir" onclick="qrTomarArmado('${escH(x.id)}')" ${e.loading||_faltaCam(x)?"disabled":""}>${e.loading?`<span class="spinner"></span> Registrando…`:`✅ Salir con ${escH(codigoArmado(x))}`}</button>
+        </div>`; };
     return pagina(`
     ${e.cerradoAnterior?`<div class="qr-banner ok">✅ Tu recorrido anterior (${escH(e.cerradoAnterior)}) quedó terminado.</div>`:""}
     <div class="card qr-acomp-card">
@@ -17343,15 +17374,9 @@ function renderEstoyEn(){
     </div>
     <div class="card qr-iniciar">
       <div class="qr-iniciar-tit">🚛 Elegí tu recorrido</div>
-      ${!prep.length?`<p style="color:#fbbf24;font-size:15px;line-height:1.5">No hay recorridos preparados todavía. Pedile a Logística que arme el tuyo y volvé a escanear.</p>
+      ${!todosPrep.length?`<p style="color:#fbbf24;font-size:15px;line-height:1.5">No hay recorridos preparados todavía. Pedile a Logística que arme el tuyo y volvé a escanear.</p>
         <button class="btn btn-ghost btn-md btn-full" onclick="iniciarEstoyEn()">🔄 Volver a buscar</button>`:
-      prep.map(x=>{ const its=S.requests.filter(r=>r.armadoId===x.id); const par=paradasDeArmado(x);
-        return `<div class="qr-armado">
-          <div class="qr-armado-tit">${escH(codigoArmado(x))} <span>${its.length} transferencia${its.length!==1?"s":""}</span></div>
-          ${_qrCamHtml(x)}
-          ${par.length?`<div class="qr-paradas">${par.map((p,i)=>`<span><b>${i+1}.</b> ${escH(p)}</span>`).join("")}</div>`:""}
-          <button class="btn btn-success btn-md btn-full qr-salir" onclick="qrTomarArmado('${escH(x.id)}')" ${e.loading||_faltaCam(x)?"disabled":""}>${e.loading?`<span class="spinner"></span> Registrando…`:`✅ Salir con ${escH(codigoArmado(x))}`}</button>
-        </div>`; }).join("")}
+      prep.map(cardArm).join("")+(prepOtros.length?`<div class="qr-iniciar-sub">${prep.length?"Otros recorridos (se armaron saliendo de otro lado)":`Se armaron saliendo de otro lado`}</div>${prepOtros.map(cardArm).join("")}`:"")}
 
       ${e.err?`<div class="err-msg" style="display:block;margin:10px 0">${escH(e.err)}</div>`:""}
     </div>`);
