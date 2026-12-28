@@ -1639,7 +1639,10 @@ a.mt-pdf:hover{border-color:var(--blue)}
 .rd-it{display:flex;align-items:baseline;gap:8px;padding:5px 6px;border-radius:7px;cursor:pointer;font-size:13px;flex-wrap:wrap}
 .rd-it:hover{background:rgba(255,255,255,.04)}
 .rd-ico{font-weight:800;width:14px;text-align:center;flex-shrink:0}
-.rd-it.ok .rd-ico{color:#4ade80}.rd-it.mal .rd-ico{color:#f87171}.rd-it.pend .rd-ico{color:var(--faint)}
+.rd-it.ok .rd-ico{color:#4ade80}.rd-it.mal .rd-ico{color:#f87171}.rd-it.pend .rd-ico{color:var(--faint)}.rd-it.otro .rd-ico{color:#fbbf24}
+.rd-it.otro .rd-est{color:#fbbf24}
+.rd-res .otro{color:#fbbf24;font-weight:700}
+.rd-hist{margin-top:12px}
 .rd-tipo{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);width:48px;flex-shrink:0}
 .rd-cuerpo{flex:1;min-width:180px}
 .rd-de{display:block;font-size:12px;color:var(--faint)}
@@ -2020,7 +2023,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261228-0707";
+const APP_VERSION = "20261228-0726";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -3246,6 +3249,98 @@ function resumenTransfParada(f){
   if(f.p.llego || ok===n) return `<span class="rd-badge ok">✓ ${ok}/${n} hecha${n!==1?"s":""}</span>`;
   return `<span class="rd-badge">${n} transferencia${n!==1?"s":""}</span>`;
 }
+function _rdItemHtml(it){
+  const r=it.r, ico=it.e.k==="ok"?"✓":it.e.k==="mal"?"✗":it.e.k==="otro"?"↷":"○";
+  return `<div class="rd-it ${it.e.k}" onclick="openDetalle('${escH(r.id)}')" title="${escH(it.e.tit||"Ver la transferencia")}">
+      <span class="rd-ico">${ico}</span>
+      <span class="rd-tipo">${it.tipo==="deja"?"Deja":"Retira"}</span>
+      <span class="rd-cuerpo"><span class="mono">${escH(r.id)}</span> ${escH(String(r.descripcion||"").slice(0,60))}
+        <span class="rd-de">${escH(origenLabel(r))} → ${escH(r.destino||"")}</span></span>
+      <span class="rd-est">${escH(it.e.txt)}</span></div>`;
+}
+function _rdParHtml(f, i, hora){
+  const mal=f.items.some(x=>x.e.k==="mal");
+  return `<div class="rd-par ${f.p.llego?"pasada":""} ${mal?"con-mal":""}" data-rd="${escH(f.p.libre?(f.p.obs||""):f.p.nombre)}">
+      <div class="rd-tit"><span class="rd-num">${f.p.llego?"✓":i+1}</span><strong>${escH(f.p.libre?`📍 ${f.p.obs||"Otra dirección"}`:f.p.nombre)}</strong>
+        ${f.p.repetida?`<span class="ar-tag">vuelve a pasar</span>`:""}<span class="rd-hora">${hora}</span></div>
+      ${f.items.length?f.items.map(_rdItemHtml).join(""):`<div class="rd-vacio">Sin transferencias (solo el pedido del día)</div>`}
+    </div>`;
+}
+function _rdGruposHtml(vuelta, fuera, fin){
+  return `${vuelta.length?`<div class="rd-par rd-vuelta"><div class="rd-tit"><span class="rd-num">↩</span><strong>Vuelta a ${escH(fin)}</strong></div>${vuelta.map(_rdItemHtml).join("")}</div>`:""}
+    ${fuera.length?`<div class="rd-par rd-fuera"><div class="rd-tit"><span class="rd-num">?</span><strong>No pasa (o no pasó) por estos lugares</strong></div>${fuera.map(_rdItemHtml).join("")}</div>`:""}`;
+}
+function _rdResumenHtml(todas, pasadas, nPar){
+  const n=k=>todas.filter(x=>x.e.k===k).length, nOk=n("ok"), nMal=n("mal"), nOtro=n("otro"), nPend=n("pend");
+  return `Pasó por <strong>${pasadas}</strong> de ${nPar} parada${nPar!==1?"s":""} ·
+        <span class="ok">${nOk} hecha${nOk!==1?"s":""}</span>${nMal?` · <span class="mal">${nMal} sin hacer</span>`:""}${nOtro?` · <span class="otro">${nOtro} las hizo otro recorrido</span>`:""}${nPend?` · ${nPend} pendiente${nPend!==1?"s":""}`:""}`;
+}
+// ═══ History: what each past route had and what was done (the same view as «Recorridos de hoy») ═══
+// Every transfer the route had: the ones still in it, the ones it had when it left (departure snapshot) and
+// the ones it left undone (incidencias), even if they were released afterwards to be reassigned
+function transfAsignadasHist(a){
+  let foto=a.estimacion; if(typeof foto==="string"){ try{ foto=JSON.parse(foto); }catch(e){ foto=null; } }
+  const ids=new Set([...((foto&&foto.transferencias)||[]).map(String),
+    ...((S.hist&&S.hist.incid)||[]).filter(x=>x.armado_id===a.id && !String(x.solicitud_id||"").startsWith("DEV-")).map(x=>String(x.solicitud_id))]);
+  const vistos=new Set(), out=[];
+  [...S.requests, ...(S.histTransf||[])].forEach(r=>{ if(vistos.has(r.id)) return; if(r.armadoId===a.id || ids.has(String(r.id))){ vistos.add(r.id); out.push(r); } });
+  return out.filter(r=>!["Cancelada","Rechazada"].includes(r.estado));
+}
+function transfPorParadaHist(a, x){
+  const h=S.hist||{}, v=(h.viajes||{})[a.idViaje]||null, ex=extremosDe(a), abierto=a.estado==="EN_CURSO";
+  const reps=new Set([a.dniRep, v&&v.dni_rep1, v&&v.dni_rep2].map(_dniLimpio).filter(Boolean));
+  const incs=(h.incid||[]).filter(i=>i.armado_id===a.id);
+  const filas=(x.filas||[]).map((f,i)=>({p:{nombre:f.nombre, llego:f.llego}, f, i, items:[]}));
+  const vis={}; filas.forEach(fl=>{ const k=normNotif(fl.p.nombre); fl.p.repetida=!!vis[k]; vis[k]=true; });
+  const idx=(n,desde)=>{ const k=normNotif(n); let j=filas.findIndex((fl,i)=>i>=desde && fl.p.llego && normNotif(fl.p.nombre)===k);
+    if(j<0) j=filas.findIndex((fl,i)=>i>=desde && normNotif(fl.p.nombre)===k); return j; };
+  const fuera=[], vuelta=[];
+  transfAsignadasHist(a).forEach(r=>{
+    const o=(saleDeFabrica(r) || _esBaseDe(origenLabel(r), ex.inicio)) ? null : origenLabel(r);
+    const d=(terminaEnFabrica(r) || _esBaseDe(r.destino, ex.fin)) ? null : r.destino;
+    let jo=-1;
+    if(o){ jo=idx(o,0); (jo>=0?filas[jo].items:fuera).push({r, tipo:"retira"}); }
+    if(d){ const j=idx(d, jo+1);
+      if(j>=0) filas[j].items.push({r, tipo:"deja"});
+      else if(r.pasaPorFabrica) vuelta.push({r, tipo:"deja", fab:true});   // this route took it to Fábrica; another one continues
+      else fuera.push({r, tipo:"deja"}); }
+    else vuelta.push({r, tipo:"deja"});
+  });
+  const est=it=>{ const r=it.r, inc=incs.filter(i=>String(i.solicitud_id)===String(r.id));
+    if(it.tipo==="deja"){
+      const falta=inc.find(i=>(i.tipo||"NO_ENTREGO")==="NO_ENTREGO");
+      if(falta) return {k:"mal", txt:"No la entregó", tit:falta.detalle||""};
+      if(it.fab && (r.fabricaAt || ["En fábrica","En tránsito",..._HECHA_ENTREGA].includes(r.estado))) return {k:"ok", txt:"La dejó en Fábrica (sigue en otro recorrido)"};
+      const ent=_HECHA_ENTREGA.includes(r.estado), porEste=r.armadoId===a.id || reps.has(_dniLimpio(r.dniEntrega));
+      const sinReg=inc.find(i=>["ENTREGA_MANUAL","ENTREGA_AUTOMATICA","BOLSIN_SIN_REGISTRO"].includes(i.tipo));
+      if(ent && porEste) return {k:"ok", txt:`${r.estado==="En el buzón"?"En el buzón":"Entregada"}${r.nombreQuienEntrego?` · ${r.nombreQuienEntrego}`:""}${sinReg?" (no la registró)":""}`, tit:sinReg?sinReg.detalle:""};
+      if(ent) return {k:"otro", txt:`La entregó otro recorrido${r.nombreQuienEntrego?` (${r.nombreQuienEntrego})`:""}`};
+      if(r.armadoId!==a.id) return {k:"mal", txt:`No se hizo · ahora «${r.estado}»${r.armadoId&&armadoDe(r.armadoId)?` en ${codigoArmado(armadoDe(r.armadoId))}`:""}`};
+      return abierto ? {k:"pend", txt:r.estado} : {k:"mal", txt:`No se hizo · figura «${r.estado}»`};
+    }
+    const falta=inc.find(i=>i.tipo==="NO_LEVANTADA");
+    if(falta) return {k:"mal", txt:"No se retiró", tit:falta.detalle||""};
+    const lev=!!r.levantadoAt || ["En tránsito","En fábrica",..._HECHA_ENTREGA].includes(r.estado), porEste=r.armadoId===a.id || reps.has(_dniLimpio(r.dniRepartidor));
+    if(lev && porEste) return {k:"ok", txt:`La retiró${r.nombreQuienLevanto?` ${r.nombreQuienLevanto}`:""}`};
+    if(lev) return {k:"otro", txt:`La retiró otro recorrido${r.nombreQuienLevanto?` (${r.nombreQuienLevanto})`:""}`};
+    if(r.armadoId!==a.id) return {k:"mal", txt:`No se retiró · ahora «${r.estado}»`};
+    return abierto ? {k:"pend", txt:r.estado} : {k:"mal", txt:`No se retiró · figura «${r.estado}»`};
+  };
+  [...filas.flatMap(f=>f.items), ...fuera, ...vuelta].forEach(it=>{ it.e=est(it); });
+  // if it didn't pick it up (or another route did), the «drop it at the end» line adds nothing: it's already counted at the pickup
+  const noRetiro=new Set([...filas.flatMap(f=>f.items), ...fuera].filter(it=>it.tipo==="retira" && it.e.k!=="ok").map(it=>it.r.id));
+  return {filas, fuera, vuelta:vuelta.filter(it=>!noRetiro.has(it.r.id))};
+}
+function transfPorParadaHistHtml(a, x){
+  const tp=transfPorParadaHist(a, x);
+  const todas=[...tp.filas.flatMap(f=>f.items), ...tp.fuera, ...tp.vuelta];
+  if(!tp.filas.length && !todas.length) return `<div class="pk-vacio">Sin paradas ni transferencias.</div>`;
+  const hora=f=>[f.f.estHora?`esperada ${f.f.estHora}`:"", f.f.llego?`llegó ${_hm(f.f.llego)}${f.f.sinGps?" 📍?":""}`:`<span style="color:var(--faint)">no registró la llegada</span>`, _dif(f.f.dif)].filter(Boolean).join(" · ");
+  return `<div class="rd-hist">
+    <div class="rd-res" style="margin:4px 0 10px">${_rdResumenHtml(todas, tp.filas.filter(f=>f.p.llego).length, tp.filas.length)}</div>
+    <div class="rd-lista">${tp.filas.map((f,i)=>_rdParHtml(f, i, hora(f))).join("")}${_rdGruposHtml(tp.vuelta, tp.fuera, extremosDe(a).fin)}</div>
+  </div>`;
+}
 function abrirRecDet(viajeId){ S.recDet={viaje:String(viajeId)}; S.modal="recDet"; render(); }
 function renderRecDetModal(){
   const v=(S.flotaHoy||[]).find(x=>String(x.id)===String(S.recDet&&S.recDet.viaje));
@@ -3255,33 +3350,14 @@ function renderRecDetModal(){
   const tp=transfPorParada(a), etas=calcularParadasConEta(v, info);
   const hh=t=>t?_hhmm2(new Date(t)):"";
   const todas=[...tp.filas.flatMap(f=>f.items), ...tp.fuera, ...tp.vuelta];
-  const nOk=todas.filter(x=>x.e.k==="ok").length, nMal=todas.filter(x=>x.e.k==="mal").length, nPend=todas.length-nOk-nMal;
-  const pasadas=tp.filas.filter(f=>f.p.llego).length;
-  const item=it=>{ const r=it.r, ico=it.e.k==="ok"?"✓":it.e.k==="mal"?"✗":"○";
-    return `<div class="rd-it ${it.e.k}" onclick="openDetalle('${escH(r.id)}')" title="Ver la transferencia">
-      <span class="rd-ico">${ico}</span>
-      <span class="rd-tipo">${it.tipo==="deja"?"Deja":"Retira"}</span>
-      <span class="rd-cuerpo"><span class="mono">${escH(r.id)}</span> ${escH(String(r.descripcion||"").slice(0,60))}
-        <span class="rd-de">${escH(origenLabel(r))} → ${escH(r.destino||"")}</span></span>
-      <span class="rd-est">${escH(it.e.txt)}</span></div>`; };
-  const par=(f,i)=>{ const e=etas[i] && normNotif(etas[i].sucursal)===normNotif(f.p.nombre) ? etas[i] : null;
-    const mal=f.items.some(x=>x.e.k==="mal");
-    const hora = f.p.llego ? `Pasó ${hh(f.p.llego)}` : e&&e.eta ? `Falta · ≈ ${hh(e.eta)}` : "Falta";
-    return `<div class="rd-par ${f.p.llego?"pasada":""} ${mal?"con-mal":""}" data-rd="${escH(f.p.libre?(f.p.obs||""):f.p.nombre)}">
-      <div class="rd-tit"><span class="rd-num">${f.p.llego?"✓":i+1}</span><strong>${escH(f.p.libre?`📍 ${f.p.obs||"Otra dirección"}`:f.p.nombre)}</strong>
-        ${f.p.repetida?`<span class="ar-tag">vuelve a pasar</span>`:""}<span class="rd-hora">${hora}</span></div>
-      ${f.items.length?f.items.map(item).join(""):`<div class="rd-vacio">Sin transferencias (solo el pedido del día)</div>`}
-    </div>`; };
+  const hora=(f,i)=>{ const e=etas[i] && normNotif(etas[i].sucursal)===normNotif(f.p.nombre) ? etas[i] : null;
+    return f.p.llego ? `Pasó ${hh(f.p.llego)}` : e&&e.eta ? `Falta · ≈ ${hh(e.eta)}` : "Falta"; };
   return `
     <div class="rd-cab">
       <div><strong>${escH(codigoArmado(a))}</strong> · ${escH(v.repartidor||"—")} · salió ${hh(v.horaSalida)||"—"}</div>
-      <div class="rd-res">Pasó por <strong>${pasadas}</strong> de ${tp.filas.length} parada${tp.filas.length!==1?"s":""} ·
-        <span class="ok">${nOk} hecha${nOk!==1?"s":""}</span>${nMal?` · <span class="mal">${nMal} sin hacer</span>`:""}${nPend?` · ${nPend} pendiente${nPend!==1?"s":""}`:""}</div>
+      <div class="rd-res">${_rdResumenHtml(todas, tp.filas.filter(f=>f.p.llego).length, tp.filas.length)}</div>
     </div>
-    <div class="rd-lista">${tp.filas.map(par).join("")}
-      ${tp.vuelta.length?`<div class="rd-par"><div class="rd-tit"><span class="rd-num">↩</span><strong>Vuelta a ${escH(extremosDe(a).fin)}</strong></div>${tp.vuelta.map(item).join("")}</div>`:""}
-      ${tp.fuera.length?`<div class="rd-par"><div class="rd-tit"><span class="rd-num">?</span><strong>No pasa (o no pasó) por estos lugares</strong></div>${tp.fuera.map(it=>item(it)).join("")}</div>`:""}
-    </div>`;
+    <div class="rd-lista">${tp.filas.map((f,i)=>_rdParHtml(f, i, hora(f,i))).join("")}${_rdGruposHtml(tp.vuelta, tp.fuera, extremosDe(a).fin)}</div>`;
 }
 function widgetFlotaAbierto(){ try{ return localStorage.getItem("tl_flota_widget")==="1"; }catch(e){ return false; } }   // cerrado por defecto
 function guardarWidgetFlota(abierto){ try{ localStorage.setItem("tl_flota_widget",abierto?"1":"0"); }catch(e){} render(); }
@@ -11270,7 +11346,7 @@ function renderEtiquetaInfoModal(){
 async function dejarEnFabricaLoQueTengo(info, auto){
   const dnis=[...new Set((info.dnis||[info.dni]).map(_dniLimpio).filter(Boolean))];
   if(!dnis.length) return {total:0, faltas:0};
-  const ts=now(), faltas=[], nombre=info.nombre||"el repartidor", rec=(!auto && info.recibio) || null;
+  const ts=now(), faltas=[], sinReg=[], nombre=info.nombre||"el repartidor", rec=(!auto && info.recibio) || null;
   const nombreDe=d=>(S.usuarios.find(u=>_dniLimpio(u.dni)===d)||{}).nombre||nombre;
   let total=0;
   try{
@@ -11290,7 +11366,12 @@ async function dejarEnFabricaLoQueTengo(info, auto){
       if(info.soloFabrica && !terminaEnFabrica(r)) continue;   // parada en el medio: lo demás sigue viaje
       const quien=(portadorSolicitud(r)||{}).dni||dnis[0];
       let ch, falta=null;
-      if(enDepBase && !bolsinAFabrica(r)){
+      if(r.tipoPedido==="bolsin" && !bolsinAFabrica(r)){
+        // bolsín para una SUCURSAL que no registró al dejarlo: se da por entregado ahí (no vuelve a Fábrica ni es falta)
+        ch={estado:"Entregada", deliveredAt:ts, nombreQuienEntrego:nombreDe(quien), dniEntrega:quien, nombreQuienRecibio:r.nombreQuienRecibio||r.destino, updatedAt:ts,
+            comentario:[String(r.comentario||"").trim(), `🎒 Se dio por entregado al ${auto?"cerrarse solo":"terminar"} el recorrido (no se registró la entrega)`].filter(Boolean).join("\n")};
+        sinReg.push({dni:quien, id:r.id, detalle:`No registró la entrega del bolsín en ${r.destino}: se dio por entregado al ${auto?"cerrarse":"terminar"} el recorrido`});
+      } else if(enDepBase && !bolsinAFabrica(r)){
         const acc=accionEnLugar(r, base);
         if(acc==="entregar"){            // era para el Depósito: entregada ahí
           ch = auto ? {estado:"Entregada", deliveredAt:ts, nombreQuienRecibio:"Depósito", updatedAt:ts}
@@ -11337,6 +11418,10 @@ async function dejarEnFabricaLoQueTengo(info, auto){
       if(!res.ok) continue;
       total++; S.devoluciones=S.devoluciones.map(y=>String(y.id)===String(x.id)?{...y,...ch}:y);
       if(auto) faltas.push({dni:_dniLimpio(x.dniQuienLevanto), id:`DEV-${x.id}`, detalle:"No dejó la devolución en Fábrica por la app: se dio por dejada al cerrarse el recorrido"});
+    }
+    if(sinReg.length){   // bolsines dados por entregados: queda registrado, pero no es falta
+      await sb.from("incidencias_repartidores").insert(sinReg.map(f=>({dni:f.dni, nombre:nombreDe(f.dni), tipo:"BOLSIN_SIN_REGISTRO", solicitud_id:f.id, armado_id:info.armadoId||null, id_viaje:info.idViaje||null, recorrido:info.recorrido||"", cierre_automatico:!!auto, detalle:f.detalle})));
+      crearNotificacion("LOGISTICA", `🎒 ${nombre} · ${info.recorrido||"recorrido"}: ${sinReg.length===1?"un bolsín se dio":`${sinReg.length} bolsines se dieron`} por entregado${sinReg.length!==1?"s":""} sin registrarlo (${sinReg.map(f=>f.id).join(", ")})`, null);
     }
     if(faltas.length){
       await sb.from("incidencias_repartidores").insert(faltas.map(f=>({dni:f.dni, nombre:nombreDe(f.dni), tipo:"NO_ENTREGO", solicitud_id:f.id, armado_id:info.armadoId||null, id_viaje:info.idViaje||null, recorrido:info.recorrido||"", cierre_automatico:!!auto, detalle:f.detalle})));
@@ -11492,7 +11577,8 @@ function _paraDejarEnFabricaQR(){
 }
 const _esFaltaEnFabrica = r => _esFaltaEn(r, "Fábrica");
 // ¿Dejarlo en la base (Fábrica o el Depósito) es una falta? Sí, si no es ni su destino ni su parada intermedia
-const _esFaltaEn = (r, base) => !accionEnLugar(r, base||"Fábrica") && !(_esLugarFabrica(base||"Fábrica") && bolsinAFabrica(r)) && !(_esDeposito(base) && _pasaPorFab(r) && !r.fabricaAt);
+const _esFaltaEn = (r, base) => !accionEnLugar(r, base||"Fábrica") && !(_esLugarFabrica(base||"Fábrica") && bolsinAFabrica(r)) && !(_esDeposito(base) && _pasaPorFab(r) && !r.fabricaAt)
+  && !(r.tipoPedido==="bolsin" && !bolsinAFabrica(r));   // bolsín para una sucursal: al terminar se da por entregado
 function qrDejarTodoFabrica(){
   const e=S.estoyEn, yo=S.miIdentidadRep; if(!e||!e.viaje||!yo||e.loading) return;
   const m=_paraDejarEnFabricaQR();
@@ -13071,6 +13157,7 @@ const TIPOS_INCID={
   RETIRO_SIN_FIRMA:{lbl:"✍️ Retiró sin firma", col:"#9b8ff7"},
   ENTREGA_AUTOMATICA:{lbl:"⏱️ No registró la entrega (3 h)", col:"#4f9eff"},
   ENTREGA_MANUAL:{lbl:"✋ No registró la entrega (cerrada a mano)", col:"#14b8a6"},
+  BOLSIN_SIN_REGISTRO:{lbl:"🎒 No registró el bolsín (se dio por entregado)", col:"#a78bfa"},
 };
 const tipoIncid = t => TIPOS_INCID[t||"NO_ENTREGO"] || {lbl:String(t||"Otra"), col:"#94a3b8"};
 function renderMetricasIncidencias(){
@@ -15431,6 +15518,12 @@ async function cargarHistoricoRecorridos(){
     // los recorridos cerrados no siempre están en memoria: se traen sus transferencias para armar las paradas
     const faltan=armados.map(a=>a.id).filter(id=>!S.requests.some(r=>r.armadoId===id));
     for(let i=0;i<faltan.length;i+=100){ const { data } = await sb.from("solicitudes").select("*").in("armado_id",faltan.slice(i,i+100)); S.histTransf=[...(S.histTransf||[]).filter(x=>!(data||[]).some(d=>d.id===x.id)), ...toCamelRows(data||[])]; }
+    // what each route had when it left (departure snapshot) and what it left undone (incidencias): fetched even if
+    // they were already released to be reassigned
+    const yaEstan=new Set([...S.requests, ...(S.histTransf||[])].map(r=>String(r.id)));
+    const pedir=[...new Set([...armados.flatMap(a=>{ let f=a.estimacion; if(typeof f==="string"){ try{ f=JSON.parse(f); }catch(e){ f=null; } } return (f&&f.transferencias)||[]; }),
+      ...incid.map(x=>String(x.solicitud_id||"")).filter(id=>id && !id.startsWith("DEV-"))].map(String))].filter(id=>!yaEstan.has(id));
+    for(let i=0;i<pedir.length;i+=100){ try{ const { data } = await sb.from("solicitudes").select("*").in("id",pedir.slice(i,i+100)); S.histTransf=[...(S.histTransf||[]), ...toCamelRows(data||[])]; }catch(e){} }
     S.hist={cargando:false, armados, viajes, regs, faltas, incid};
   }catch(e){ console.warn("Histórico:",e); S.hist={cargando:false, error:true, armados:[], viajes:{}, regs:{}, faltas:{}}; }
   render();
@@ -15600,7 +15693,7 @@ function renderHistoricoRecorridos(){
   // 📅 Buscar un recorrido por fecha
   const graficos=`
     ${sel?detalleRecorridoMetricas(sel.a, sel.x):""}
-    <div class="hs-buscar-ayuda">📅 Elegí el día arriba (o los últimos días) y buscá por recorrido, repartidor o N° de transferencia. Tocá un recorrido para ver sus paradas.</div>
+    <div class="hs-buscar-ayuda">📅 Elegí el día arriba (o los últimos días) y buscá por recorrido, repartidor o N° de transferencia. Tocá un recorrido para ver, parada por parada, qué transferencias tenía y si se hicieron.</div>
     <h3 style="margin:14px 0 8px;font-size:15px">${S.histFecha?`Recorridos del ${escH(_fd(S.histFecha))}`:"Todos los recorridos"} <span class="tab-n">${lista.length}</span></h3>`;
   return controles+kpis+graficos+(lista.length?lista.map(({a,x})=>{
     const abierto=(S.histAbiertos||new Set()).has(a.id);
@@ -15618,14 +15711,7 @@ function renderHistoricoRecorridos(){
           <span class="ar-flecha">${abierto?"▲":"▼"}</span>
         </div>
       </div>
-      ${abierto?`<div class="table-wrap" style="margin-top:10px"><table class="hs-tabla"><thead><tr><th>#</th><th>Parada</th><th>Se esperaba</th><th>Llegó</th><th>Diferencia</th></tr></thead><tbody>
-        ${x.filas.map((f,i)=>`<tr><td>${i+1}</td><td>${escH(f.nombre)}</td><td class="mono">${f.estHora||"—"}</td><td class="mono">${f.llego?_hm(f.llego):`<span style="color:var(--faint)">no registró</span>`}${f.sinGps?` <span title="Sin ubicación">📍?</span>`:""}</td><td>${_dif(f.dif)}</td></tr>`).join("")||`<tr class="empty-row"><td colspan="5">Sin paradas</td></tr>`}
-      </tbody></table></div>
-        ${(()=>{ const fal=new Set((S.hist.incid||[]).filter(f=>f.armado_id===a.id).map(f=>String(f.solicitud_id)));
-          return x.transfList&&x.transfList.length?`<div class="hs-sub">📦 Transferencias de este recorrido</div><div class="table-wrap"><table class="hs-tabla"><thead><tr><th>N°</th><th>De → a</th><th>Qué</th><th>Cómo terminó</th><th>La llevó</th></tr></thead><tbody>
-          ${x.transfList.map(r=>`<tr class="${fal.has(String(r.id))?"hs-falta":""}" style="cursor:pointer" onclick="openDetalle('${escH(r.id)}')"><td class="mono">${escH(r.id)}</td><td>${escH(origenLabel(r))} → ${escH(r.destino||"")}</td><td>${escH(r.descripcion||"")}</td>
-            <td>${badge(r.estado,S_COLOR[r.estado]||"var(--muted)")}${fal.has(String(r.id))?` <span class="hs-falta-tag">⚠️ falta</span>`:""}</td><td>${escH(r.nombreQuienLevanto||a.nombreRep||"—")}</td></tr>`).join("")}
-          </tbody></table></div>`:""; })()}`:""}
+      ${abierto?transfPorParadaHistHtml(a, x):""}
     </div>`; }).join(""):`<div class="pk-vacio">No hay recorridos en el período.</div>`);
 }
 // ═══ Métricas de recorridos: gráficos interactivos ═══
@@ -17482,7 +17568,7 @@ function renderEstoyEn(){
       return `<div class="estoy-sec"><div class="estoy-tit"><span>📥 Dejá en ${escH(base)} lo que traés</span><span class="tab-n" style="margin:0">${tot}</span></div>
         <div class="qr-grid">${m.trans.map(r=>`<div class="qr-card"><div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">${escH(r.id)}</span></div>
           <div class="qr-card-ruta">${escH(origenLabel(r))} → <strong>${escH(r.destino||"")}</strong></div><div class="qr-card-desc">${escH(r.descripcion||"")}</div>
-          ${_esFaltaEn(r, base)?`<div class="rep-entrega-suc" style="margin-top:6px">⚠️ No la entregaste en ${escH(r.destino)}: queda como falta</div>`:accionEnLugar(r,base)==="entregar"?`<div class="ar-sub" style="margin-top:6px">✅ Es para ${escH(base)}: se entrega acá</div>`:""}</div>`).join("")}
+          ${r.tipoPedido==="bolsin"&&!bolsinAFabrica(r)?`<div class="ar-sub" style="margin-top:6px">🎒 Si ya lo dejaste en ${escH(r.destino)}, al terminar se da por entregado</div>`:_esFaltaEn(r, base)?`<div class="rep-entrega-suc" style="margin-top:6px">⚠️ No la entregaste en ${escH(r.destino)}: queda como falta</div>`:accionEnLugar(r,base)==="entregar"?`<div class="ar-sub" style="margin-top:6px">✅ Es para ${escH(base)}: se entrega acá</div>`:""}</div>`).join("")}
           ${m.devs.map(d=>`<div class="qr-card"><div class="qr-card-top"><span class="mono" style="color:var(--blue);font-size:12px">Dev. ${escH(String(d.id))}</span><span class="sk-chip">🔁 devolución</span></div><div class="qr-card-ruta">${escH(d.sucursal||"")} → <strong>Fábrica</strong></div></div>`).join("")}</div>
         <div class="qr-fin" style="margin-top:12px"><button class="btn btn-success btn-md btn-full" onclick="qrDejarTodoFabrica()" ${e.loading?"disabled":""}>📥 Dejar en ${escH(base)}</button>
           <div class="ar-sub" style="margin-top:6px;text-align:center">Marcás qué le dejás a cada persona (no hace falta que sea todo)</div></div></div>`; })()
