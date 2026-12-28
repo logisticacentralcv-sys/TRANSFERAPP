@@ -948,6 +948,9 @@ tr[onclick]:active td{background:var(--s3)}
 .rep-ajena .mono{color:var(--blue)}
 .rep-ajena-d{color:var(--muted)}
 .rep-ajena em{font-style:normal;color:var(--amber);font-weight:600;margin-left:auto}
+.cfg-una{grid-template-columns:1fr !important}
+.cfg-una > .card{margin-top:0 !important}
+.nv-t .ic.nv-ic{width:15px;height:15px;margin-right:7px;vertical-align:-2px;opacity:.85}
 .qr-otro-inicio{font-size:12.5px;color:var(--amber);font-weight:600;margin:2px 0 6px}
 .qr-iniciar-sub{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 8px}
 .qr-otro-de{font-size:11.5px;font-weight:700;color:var(--amber);margin:0 0 4px 2px}
@@ -2017,7 +2020,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261226-0956";
+const APP_VERSION = "20261228-0707";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -8075,7 +8078,7 @@ function itemsMenuTab(id){
       KPI_APARTADOS[ap].vistas.forEach(([k,t])=>out.push({t, on:sub===ap&&(S[campo]||def)===k, fn:()=>{ S.metSub=ap; S[campo]=k; S.histSel=null; if(ap==="recorridos"&&k!=="llegadas") S.histSuc=""; }}));
     });
     out.push({g:"⚠️ Incidencias"});
-    out.push({t:"⚠️ Incidencias y llamados de atención", on:sub==="incidencias", fn:()=>{ S.metSub="incidencias"; }});
+    out.push({t:"⚠️ Incidencias", on:sub==="incidencias", fn:()=>{ S.metSub="incidencias"; }});
   } else if(id==="devmet"){
     const cats=categoriasDevolucionPermitidas(), fija=categoriaDevolucionFija();
     const fresco=cats.includes("Fresco") && (!fija || fija==="Fresco"), carne=cats.includes("Carne") && (!fija || fija==="Carne");
@@ -8090,24 +8093,24 @@ function itemsMenuTab(id){
     const tab=S.mantTab||"resumen", verM=S.mantResVer||"atender";
     let nAb=null; try{ if(S.mant && !S.mant.falta) nAb=(_mm().trabajos||[]).filter(mantAbierto).length; }catch(e){}
     out.push({g:"📊 Resumen"});
-    [["atender","⚠️ Para atender"],["gasto","💸 Gasto por equipo"],["porEquipo","🧾 Trabajos por equipo"]].forEach(([k,t])=>out.push({t, on:tab==="resumen"&&verM===k, fn:()=>{ S.mantTab="resumen"; S.mantResVer=k; }}));
+    [["atender","⚠️ Para atender"],["gasto","💸 Gastos"],["porEquipo","🧾 Por equipo"]].forEach(([k,t])=>out.push({t, on:tab==="resumen"&&verM===k, fn:()=>{ S.mantTab="resumen"; S.mantResVer=k; }}));
     out.push({g:"🗂️ Gestión"});
-    [["trabajos",`🛠️ Trabajos${nAb!=null?` · ${nAb} abierto${nAb!==1?"s":""}`:""}`],["equipos","🧰 Equipos y dispositivos"],["compras","📦 Compras"],["proveedores","📇 Proveedores"]].forEach(([k,t])=>out.push({t, on:tab===k, fn:()=>{ S.mantTab=k; }}));
+    [["trabajos",`🛠️ Trabajos${nAb?` (${nAb})`:""}`],["equipos","🧰 Equipos"],["compras","📦 Compras"],["proveedores","📇 Proveedores"]].forEach(([k,t])=>out.push({t, on:tab===k, fn:()=>{ S.mantTab=k; }}));
   }
   return out;
 }
 // Análisis de Métricas de devoluciones (el menú y la pantalla usan la misma lista)
 function vistasDevoluciones(fresco, carne){
   return [
-    ...(carne?[["carne","🥩 Carne: desperdicios y cebo"]]:[]),
-    ["evo","📈 Evolución en el tiempo (kg por día)"],
-    ...(fresco?[["reing","↩️ Reingreso a producción (cortes)"]]:[]),
-    ["motivo","🎯 ¿Por qué se devuelve? (motivos)"],
-    ["prod","📦 Productos más devueltos"],
-    ["suc","🏪 Sucursales con más devoluciones"],
-    ["detalle","🔍 Detalle: sucursal · producto · motivo"],
-    ["lista","📋 Lista de devoluciones"],
-    ...(fresco?[["dif","📏 Diferencias: lo declarado vs. lo que llegó"]]:[]),
+    ...(carne?[["carne","🥩 Carne"]]:[]),
+    ["evo","📈 Evolución"],
+    ...(fresco?[["reing","↩️ Reingreso"]]:[]),
+    ["motivo","🎯 Motivos"],
+    ["prod","📦 Productos"],
+    ["suc","🏪 Sucursales"],
+    ["detalle","🔍 Detalle"],
+    ["lista","📋 Lista"],
+    ...(fresco?[["dif","📏 Diferencias"]]:[]),
   ];
 }
 // ══════════════════════════════════════════════════════════
@@ -8126,6 +8129,26 @@ function _ramaMenuTab(ctx, menuId, tabActivo){
   // un grupo con una sola opción no necesita abrirse: queda la opción sola
   return out.map(n=>n.hijos&&n.hijos.length===1?{...n.hijos[0], t:n.hijos[0].t}:n);
 }
+// Configuración (Admin): una sección por vez, elegida en el menú
+const CFG_MENU=[
+  {k:"disp", t:"📱 Dispositivos"},
+  {k:"perfiles", t:"👤 Perfiles"},
+  {k:"suc", t:"🏪 Sucursales", hijos:[{k:"horarios", t:"🕐 Horarios"},{k:"market", t:"🏷️ Market o Granja"},{k:"whatsapp", t:"📲 WhatsApp"},{k:"destinos", t:"🎯 Destinos"}]},
+  {k:"fyc", t:"🥬 Fresco y Carne", hijos:[{k:"recepFresco", t:"🥬 Recepción Fresco"},{k:"reingreso", t:"🏭 Reingreso"},{k:"carne", t:"🥩 Carne"}]},
+  {k:"bolsines", t:"🎒 Bolsines"},
+  {k:"firmaRep", t:"🔐 Códigos de firma"},
+];
+const _cfgHojas=()=>CFG_MENU.flatMap(n=>n.hijos||[n]);
+const cfgVer=()=>_cfgHojas().some(h=>h.k===S.cfgVer) ? S.cfgVer : "disp";
+// En el menú, cada opción con su ícono (también las subcategorías): «🥩 Carne»
+const NAV_ICO_EXTRA={"🥩":"carne","🥬":"hoja","🎯":"objetivo","📏":"regla","🥧":"grafico","🟢":"senal","🏷":"etiqueta"};
+function navEtiquetaHtml(t){
+  const x=String(t||""); if(window.__SIN_ICONOS) return escH(x);
+  const m=x.match(_EMO_INI); if(!m) return escH(x);
+  const e=m[0].trim().replace(/\uFE0F/g,""), ic=_icoDe(e) || NAV_ICO_EXTRA[e];
+  const resto=x.slice(m[0].length).trim();
+  return ic ? `${icono(ic,"nv-ic")}${escH(resto)}` : escH(resto);
+}
 function arbolNav(){
   const u=S.user||{};
   if(S.vista && S.vista!=="main") return null;   // pantallas completas (Quejas, Devoluciones, pickeo…) siguen igual
@@ -8136,7 +8159,7 @@ function arbolNav(){
     if(puede("recorridos")) T.push({key:"log:rec", t:"🗺️ Recorridos", on:S.tabLog==="recorridos", fn:()=>{ S.tabLog="recorridos"; }});
     if(puede("flota")) T.push({key:"log:flota", t:"🚚 Dashboard", hijos:[
       {key:"log:flota:vivo", t:"🟢 En vivo", on:S.tabLog==="flotaDash"&&S.flotaVista!=="carga", fn:()=>{ S.tabLog="flotaDash"; S.flotaVista=""; if(!S.flotaDash) cargarDashboardFlota(); }},
-      {key:"log:flota:carga", t:"📅 Carga por día", on:S.tabLog==="flotaDash"&&S.flotaVista==="carga", fn:()=>{ S.tabLog="flotaDash"; abrirCargaDia(); }}]});
+      {key:"log:flota:carga", t:"📅 Carga diaria", on:S.tabLog==="flotaDash"&&S.flotaVista==="carga", fn:()=>{ S.tabLog="flotaDash"; abrirCargaDia(); }}]});
     if(puede("devMetricas")) T.push({key:"log:devmet", t:"📉 Métricas de devoluciones", hijos:_ramaMenuTab("log","devmet",S.tabLog==="devMetricas")});
     if(puede("mantenimiento")) T.push({key:"log:mant", t:"🔧 Mantenimiento", hijos:_ramaMenuTab("log","mant",S.tabLog==="mantenimiento")});
     else if(puedePedirMant()) T.push({key:"log:pmant", t:"🔧 Pedidos de mantenimiento", on:S.tabLog==="pedidosMant", fn:()=>{ S.tabLog="pedidosMant"; }});
@@ -8152,7 +8175,9 @@ function arbolNav(){
       {key:"adm:cat", t:"📚 Catálogo", on:t==="catalogo", fn:()=>{ S.adminTab="catalogo"; }},
       {key:"adm:rec", t:"🚛 Recorridos", on:t==="recorridos", fn:()=>{ S.adminTab="recorridos"; S.subTabRec="armar"; S.armadosCargados=false; }},
       {key:"adm:mant", t:"🔧 Mantenimiento", hijos:_ramaMenuTab("admin","mant",t==="mant")},
-      {key:"adm:conf", t:"⚙️ Configuración", on:t==="config", fn:()=>{ S.adminTab="config"; }},
+      {key:"adm:conf", t:"⚙️ Configuración", hijos:CFG_MENU.map(n=>n.hijos
+        ? {key:"adm:conf:"+n.k, t:n.t, hijos:n.hijos.map(h=>({key:"adm:conf:"+h.k, t:h.t, on:t==="config"&&cfgVer()===h.k, fn:()=>{ S.adminTab="config"; S.cfgVer=h.k; }}))}
+        : {key:"adm:conf:"+n.k, t:n.t, on:t==="config"&&cfgVer()===n.k, fn:()=>{ S.adminTab="config"; S.cfgVer=n.k; }})},
     ];
   }
   return null;
@@ -8177,11 +8202,11 @@ function _navNodosHtml(nodos, nivel){
     if(n.hijos){
       const ab=_navAbierta(n), act=_navTieneActivo(n);
       return `<div class="nv-rama">
-        <button class="nv-it nv-cat ${act?"act":""} ${ab?"ab":""}" data-k="${escH(n.key)}" aria-expanded="${ab}" onclick="navToggle('${escH(n.key)}')"><span class="nv-car" aria-hidden="true">▸</span><span class="nv-t">${escH(nivel>0?sinIconoInicial(n.t):n.t)}</span></button>
+        <button class="nv-it nv-cat ${act?"act":""} ${ab?"ab":""}" data-k="${escH(n.key)}" aria-expanded="${ab}" onclick="navToggle('${escH(n.key)}')"><span class="nv-car" aria-hidden="true">▸</span><span class="nv-t">${navEtiquetaHtml(n.t)}</span></button>
         ${ab?`<div class="nv-hijos">${_navNodosHtml(n.hijos, nivel+1)}</div>`:""}
       </div>`;
     }
-    return `<button class="nv-it nv-hoja ${n.on?"on":""}" data-k="${escH(n.key)}" ${n.on?'aria-current="page"':""} onclick="navIr('${escH(n.key)}')">${nivel===0?`<span class="nv-car" aria-hidden="true"></span>`:""}<span class="nv-t">${escH(nivel>0?sinIconoInicial(n.t):n.t)}</span></button>`;
+    return `<button class="nv-it nv-hoja ${n.on?"on":""}" data-k="${escH(n.key)}" ${n.on?'aria-current="page"':""} onclick="navIr('${escH(n.key)}')">${nivel===0?`<span class="nv-car" aria-hidden="true"></span>`:""}<span class="nv-t">${navEtiquetaHtml(n.t)}</span></button>`;
   }).join("");
 }
 function navLateralHtml(){
@@ -9494,6 +9519,67 @@ function renderCardFirmasRep(){
   </div>`;
 }
 function renderAdminConfig(){
+  if(!navLateralVisible()) return renderAdminConfigTodo();
+  const v=cfgVer(), una=h=>`<div class="cfg-grid cfg-una">${h}</div>`;
+  const tit=(_cfgHojas().find(h=>h.k===v)||{}).t||"";
+  const S_=_cfgSecciones();
+  return `<div class="cfg-sec" data-cfg="${escH(v)}">${v==="disp"?S_.disp:una(S_[v]||"")}</div>`;
+}
+// Cada sección de Configuración por separado (las usa la pantalla por secciones y la de «todo junto»)
+function _cfgSecciones(){
+  const activo=bolsinesActivo();
+  const {ultima,filas,viejos,sinDatos}=dispResumen();
+  const cargado=!(S.dispositivos===null||S.dispositivos===undefined) && !S.dispositivosErr;
+  const tiendas=sucursalesTienda(), nMarket=tiendas.filter(esSucursalMarket).length;
+  return {
+    disp:`<div class="cfg-stats">
+      ${statCard("🔄","VERSIÓN PUBLICADA",`<span class="mono" style="font-size:17px;white-space:nowrap">${escH(ultima)}</span>`,"var(--blue)")}
+      ${statCard("✅","DISPOSITIVOS AL DÍA",cargado?filas.length-viejos.length:"—","var(--green)")}
+      ${statCard("⚠️","CON VERSIÓN VIEJA",cargado?viejos.length:"—",viejos.length?"var(--amber)":"var(--green)")}
+      ${statCard("❔","SUCURSALES SIN DATOS",cargado?sinDatos.length:"—","var(--muted)")}
+    </div>${renderDispositivosAdmin()}`,
+    bolsines:`<div class="card cfg-card">
+      <div class="cfg-tit"><div><h3>🎒 Módulo de Bolsines</h3>
+        <p>Si se apaga, las sucursales no ven "Enviar bolsín" y la pantalla de Tesorería queda oculta. Lo ya cargado no se borra.</p></div></div>
+      <div class="cfg-switch">
+        <div><strong>${activo?"Activado":"Desactivado"}</strong>
+          <p>${activo?"Las sucursales pueden enviar bolsines.":"Nadie puede enviar bolsines por ahora."}</p></div>
+        <button class="btn ${activo?"btn-danger":"btn-success"} btn-md" onclick="toggleBolsinesActivo()">${activo?"Desactivar":"Activar"}</button>
+      </div>
+    </div>`,
+    recepFresco:`<div class="card cfg-card">
+      <div class="cfg-tit"><div><h3>🥬 Recepción Fresco</h3>
+        <p>Áreas cuyos pedidos aprobados prepara Recepción Fresco. Lo que no esté tildado (ej: RRHH, Administración) lo sigue viendo el recepcionista genérico.</p></div></div>
+      <div class="cfg-chips" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
+        ${AREAS_OFICINA.map(area=>{ const on=areasRecepcionFresco().some(a=>normNotif(a)===normNotif(area)); return `
+        <label class="cfg-chip ${on?"on":""}">
+          <input type="checkbox" class="chk-round" ${on?"checked":""} onchange="toggleAreaRecepcionFresco('${escH(area)}',this.checked)"/>
+          <span>${escH(area)}</span>
+        </label>`;}).join("")}
+      </div>
+    </div>`,
+    perfiles:renderConfigPerfiles(),
+    reingreso:renderConfigReingreso(),
+    carne:renderConfigCarne(),
+    horarios:renderConfigHorarios(),
+    market:`<div class="card cfg-card cfg-doble">
+      <div class="cfg-tit"><div><h3>🏪 Sucursales tipo Market</h3>
+        <p>Tildá cuáles son <strong>Market</strong>; el resto es <strong>Granja</strong>. Los Market piden el número de caja al enviar bolsines y pueden devolver Secos.</p></div>
+        <span class="dv-res ok">${nMarket} Market · ${tiendas.length-nMarket} Granja${tiendas.length-nMarket!==1?"s":""}</span></div>
+      <div class="cfg-chips">
+        ${tiendas.map(s=>`
+        <label class="cfg-chip ${esSucursalMarket(s)?"on":""}">
+          <input type="checkbox" class="chk-round" ${esSucursalMarket(s)?"checked":""} onchange="toggleSucursalMarket('${escH(s).replace(/'/g,"&#39;")}',this.checked)"/>
+          <span>${escH(s)}</span><em>${esSucursalMarket(s)?"Market":"Granja"}</em>
+        </label>`).join("")}
+      </div>
+    </div>`,
+    destinos:renderCardDestinosAdmin(),
+    whatsapp:renderCardWhatsapp(),
+    firmaRep:renderCardFirmasRep(),
+  };
+}
+function renderAdminConfigTodo(){
   const activo=bolsinesActivo();
   const {ultima,filas,viejos,sinDatos}=dispResumen();
   const cargado=!(S.dispositivos===null||S.dispositivos===undefined) && !S.dispositivosErr;
@@ -13049,9 +13135,9 @@ function renderMetricasIncidencias(){
 
 // ═══ 📊 KPI's Logística: se elige el apartado y, adentro, qué análisis ver (uno por vez) ═══
 const KPI_APARTADOS = {
-  transferencias:{t:"📋 Transferencias", vistas:[["resumen","📊 Resumen"],["rep","🚚 Por repartidor"],["evo","📈 Evolución en el tiempo"],["estado","🥧 Estado de las solicitudes"],["suc","🏪 Por sucursal / área"],["fuera","📅 Entregadas fuera de fecha"]]},
-  recorridos:{t:"🚛 Recorridos", vistas:[["tiempos","⏱️ Tiempo promedio de cada recorrido"],["llegadas","🕐 Hora promedio de llegada a cada sucursal"],["buscar","📅 Buscar un recorrido por fecha"],["vehiculo","🚚 Por vehículo"]]},
-  incidencias:{t:"⚠️ Incidencias y llamados de atención", vistas:[]},
+  transferencias:{t:"📋 Transferencias", vistas:[["resumen","📊 Resumen"],["rep","🚚 Repartidores"],["evo","📈 Evolución"],["estado","🥧 Estados"],["suc","🏪 Sucursales"],["fuera","📅 Fuera de fecha"]]},
+  recorridos:{t:"🚛 Recorridos", vistas:[["tiempos","⏱️ Duración"],["llegadas","🕐 Llegadas"],["buscar","📅 Por fecha"],["vehiculo","🚚 Vehículos"]]},
+  incidencias:{t:"⚠️ Incidencias", vistas:[]},
 };
 function kpiIr(sub, ver){
   S.metSub=sub;
