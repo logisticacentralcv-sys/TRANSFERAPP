@@ -1313,12 +1313,16 @@ tr[onclick]:active td{background:var(--s3)}
 .hs-kpis span{font-size:12px;color:var(--muted)}.hs-kpis strong{font-size:20px}.hs-kpis small{font-size:11.5px;color:var(--faint)}
 .hs-rec{padding:14px 18px;margin-bottom:8px;transition:border-color .15s}
 .hs-rec.abierto{border-color:#4f9eff66;box-shadow:0 0 0 1px #4f9eff33,0 8px 24px rgba(0,0,0,.25)}
-.hs-cab{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;cursor:pointer}
+.hs-cab{display:grid;grid-template-columns:minmax(0,1fr) auto 14px;align-items:center;gap:16px;cursor:pointer}
 .hs-izq{min-width:0}
 .hs-cod{font-weight:800;font-size:15.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .hs-estado{font:700 11.5px var(--font);padding:2px 9px;border-radius:999px;border:1px solid var(--border2);color:var(--muted);letter-spacing:.01em}
 .hs-estado.ok{color:#4ade80;border-color:#1fa86a55;background:#1fa86a10}
 .hs-estado.auto{color:#f5a623;border-color:#f5a62355;background:#f5a62310}
+.hs-estado.sinres{color:#fbbf24;border-color:#f5a62399;background:#f5a62318;font-weight:800}
+.hs-lista-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 8px}
+.hs-lista-cab h3{margin:0;font-size:15px}
+.hs-todo-ok{font-size:12.5px;font-weight:700;color:#4ade80}
 .hs-estado.curso{color:#7dd3fc;border-color:#4f9eff55;background:#4f9eff10}
 .hs-meta{font-size:12.5px;color:var(--muted);margin-top:3px}
 .hs-faltas-n{color:#f87171;font-weight:700}
@@ -1649,6 +1653,10 @@ button.rd-chip{cursor:pointer}button.rd-chip:hover{filter:brightness(1.2)}
 .rd-chip.otro{color:#fbbf24;border-color:#f5a62355;background:#f5a62312}
 .rd-chip.activo{box-shadow:0 0 0 2px currentColor inset}
 .rd-chip.todas{color:var(--text)}
+.rd-chip.sinres{color:#fbbf24;border-color:#f5a62399;background:#f5a62318;font-weight:800}
+.rd-chip.despues{color:#93c5fd;border-color:#4f9eff55;background:#4f9eff12}
+.rd-chip.anul{color:var(--muted)}
+.rd-sep{width:1px;height:18px;background:var(--border2);margin:0 4px}
 /* línea del recorrido: salida → paradas → vuelta */
 .rd-lista{display:flex;flex-direction:column}
 .rd-par{position:relative;padding:0 0 16px 36px}
@@ -1685,7 +1693,15 @@ button.rd-chip{cursor:pointer}button.rd-chip:hover{filter:brightness(1.2)}
 .rd-linea{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rd-id{font-family:var(--mono);font-size:12.5px;color:var(--blue)}
 .rd-de{display:block;font-size:12px;color:var(--faint)}
-.rd-est{font-size:12.5px;font-weight:700;text-align:right;color:var(--muted)}
+.rd-est{font-size:12.5px;font-weight:700;text-align:right;color:var(--muted);display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.rd-ahora{font-size:12px;font-weight:600}
+.rd-ahora.despues{color:#93c5fd}
+.rd-ahora.pendiente{color:#fbbf24;font-weight:800}
+.rd-resolver{background:#f5a62322;border:1px solid #f5a62399;color:#fbbf24;font-weight:700;padding:3px 12px}
+.rd-resolver:hover{background:#f5a62333}
+.rd-it.sinres{background:#f5a6230d;box-shadow:inset 3px 0 0 #f5a623}
+.rd-it.anul .rd-ico{color:var(--muted)}
+.rd-par.con-sinres .rd-its{border-color:#f5a62399}
 .rd-it.ok .rd-est{color:#4ade80}.rd-it.mal .rd-est{color:#f87171}.rd-it.otro .rd-est{color:#fbbf24}
 .rd-vacio{font-size:12.5px;color:var(--faint);padding:0 2px}
 .rd-fuera{margin:2px 0 6px;padding-top:12px;border-top:1px dashed var(--border2)}
@@ -1695,7 +1711,7 @@ button.rd-chip{cursor:pointer}button.rd-chip:hover{filter:brightness(1.2)}
 .rd-cerrar:hover{color:var(--text);background:var(--s2)}
 @media(max-width:620px){
   .rd-it{grid-template-columns:22px minmax(0,1fr);row-gap:2px}
-  .rd-tipo{grid-column:2}.rd-cuerpo{grid-column:2}.rd-est{grid-column:2;text-align:left}
+  .rd-tipo{grid-column:2}.rd-cuerpo{grid-column:2}.rd-est{grid-column:2;text-align:left;align-items:flex-start}
   .rd-hora{margin-left:0;width:100%}
 }
 .rep-sel-lista{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
@@ -2072,7 +2088,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261228-0750";
+const APP_VERSION = "20261229-0751";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2643,6 +2659,18 @@ function genId(){
     sessionStorage.setItem(storageKey, String(n));
   }catch(e){}
   return "TRF-" + fecha + n;
+}
+// Short number of a transfer: day + its number that day (29/12: the 1st → 2901, the 2nd → 2902, the 105th → 29105).
+// Comes from the id (TRF-DDMMYYYYn); an id with another format keeps its last 4 digits.
+function numCorto(r){
+  const id=String(r&&typeof r==="object"?(r.id??""):(r??"")), dig=id.replace(/\D/g,"");
+  let dd=null, n=null;
+  const m=/^(\d{2})(\d{2})(20\d{2})(\d+)$/.exec(dig);                       // DDMMYYYYn
+  if(m && +m[1]>=1 && +m[1]<=31 && +m[2]>=1 && +m[2]<=12){ dd=m[1]; n=m[4]; }
+  else { const m2=/^(20\d{2})(\d{2})(\d{2})(\d+)$/.exec(dig);                // YYYYMMDDn
+    if(m2 && +m2[2]>=1 && +m2[2]<=12 && +m2[3]>=1 && +m2[3]<=31){ dd=m2[3]; n=m2[4]; } }
+  if(dd===null || !+n) return dig.slice(-4) || id;
+  return dd+String(+n).padStart(2,"0");
 }
 function now(){ return new Date().toISOString(); }
 function fdt(iso){ return iso ? new Date(iso).toLocaleString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "—"; }
@@ -3299,24 +3327,27 @@ function resumenTransfParada(f){
   return `<span class="rd-badge">${n} transferencia${n!==1?"s":""}</span>`;
 }
 function _rdItemHtml(it){
-  const r=it.r, ico=it.e.k==="ok"?"✓":it.e.k==="mal"?"✗":it.e.k==="otro"?"↷":"○";
-  return `<div class="rd-it ${it.e.k}" onclick="openDetalle('${escH(r.id)}')" title="${escH(it.e.tit||"Ver la transferencia")}">
+  const r=it.r, ico={ok:"✓",mal:"✗",otro:"↷",anul:"⊘"}[it.e.k]||"○", sinRes=it.res&&it.res.k==="pendiente";
+  const resolver=sinRes && puede("solicitudes") && S.requests.some(x=>x.id===r.id);
+  return `<div class="rd-it ${it.e.k} ${sinRes?"sinres":""}" onclick="openDetalle('${escH(r.id)}')" title="${escH(it.e.tit||"Ver la transferencia")}">
       <span class="rd-ico">${ico}</span>
       <span class="rd-tipo ${it.tipo}">${it.tipo==="deja"?"Deja":"Retira"}</span>
-      <span class="rd-cuerpo"><span class="rd-linea"><span class="rd-id">${escH(r.id)}</span> ${escH(String(r.descripcion||"").slice(0,60))}</span>
+      <span class="rd-cuerpo"><span class="rd-linea"><span class="rd-id">${escH(numCorto(r))}</span> ${escH(String(r.descripcion||"").slice(0,60))}</span>
         <span class="rd-de">${escH(origenLabel(r))} → ${escH(r.destino||"")}</span></span>
-      <span class="rd-est">${escH(it.e.txt)}</span></div>`;
+      <span class="rd-est"><span class="rd-est1">${escH(it.e.txt)}</span>${it.res?`<span class="rd-ahora ${it.res.k}">${sinRes?"⚠ ":"↻ "}${escH(it.res.txt)}</span>`:""}
+        ${resolver?`<button class="btn btn-sm rd-resolver" onclick="event.stopPropagation();openGestionar('${escH(r.id)}')">Resolver</button>`:""}</span></div>`;
 }
+const _rdCoincide=(x,f)=>!f || (f==="sinres"?!!(x.res&&x.res.k==="pendiente") : f==="despues"?!!(x.res&&x.res.k==="despues") : x.e.k===f);
 // filtro: "" = todas; "ok" | "mal" | "otro" | "pend"
 function _rdItemsHtml(items, filtro, vacio){
-  const ver=filtro?items.filter(x=>x.e.k===filtro):items;
+  const ver=items.filter(x=>_rdCoincide(x, filtro));
   if(ver.length) return `<div class="rd-its">${ver.map(_rdItemHtml).join("")}</div>`;
   return filtro ? "" : `<div class="rd-vacio">${vacio}</div>`;
 }
 function _rdParHtml(f, i, hora, filtro){
-  const mal=f.items.some(x=>x.e.k==="mal"), nom=f.p.libre?`📍 ${f.p.obs||"Otra dirección"}`:f.p.nombre;
-  const atenuada=filtro && !f.items.some(x=>x.e.k===filtro);
-  return `<div class="rd-par ${f.p.llego?"pasada":""} ${mal?"con-mal":""} ${atenuada?"atenuada":""}" data-rd="${escH(f.p.libre?(f.p.obs||""):f.p.nombre)}">
+  const mal=f.items.some(x=>x.e.k==="mal"), sinRes=f.items.some(x=>x.res&&x.res.k==="pendiente"), nom=f.p.libre?`📍 ${f.p.obs||"Otra dirección"}`:f.p.nombre;
+  const atenuada=filtro && !f.items.some(x=>_rdCoincide(x, filtro));
+  return `<div class="rd-par ${f.p.llego?"pasada":""} ${mal?"con-mal":""} ${sinRes?"con-sinres":""} ${atenuada?"atenuada":""}" data-rd="${escH(f.p.libre?(f.p.obs||""):f.p.nombre)}">
       <div class="rd-tit"><span class="rd-num">${f.p.llego?"✓":i+1}</span>
         <span class="rd-nom"><strong>${escH(nom)}</strong>${f.p.repetida?` <span class="ar-tag">vuelve a pasar</span>`:""}</span>
         <span class="rd-hora">${hora}</span></div>
@@ -3337,7 +3368,8 @@ function _rdGruposHtml(vuelta, fuera, fin){
 }
 // Resumen en chips; con onFiltro (historial) se pueden tocar para ver solo esas
 function _rdResumenHtml(todas, pasadas, nPar, onFiltro, filtro){
-  const n=k=>todas.filter(x=>x.e.k===k).length, nOk=n("ok"), nMal=n("mal"), nOtro=n("otro"), nPend=n("pend");
+  const n=k=>todas.filter(x=>x.e.k===k).length, nOk=n("ok"), nMal=n("mal"), nOtro=n("otro"), nPend=n("pend"), nAnul=n("anul");
+  const nSinRes=new Set(todas.filter(x=>x.res&&x.res.k==="pendiente").map(x=>x.r.id)).size, nDesp=new Set(todas.filter(x=>x.res&&x.res.k==="despues").map(x=>x.r.id)).size;
   const chip=(k,cls,txt)=>onFiltro
     ? `<button class="rd-chip ${cls} ${filtro===k?"activo":""}" onclick="event.stopPropagation();filtrarRdHist('${onFiltro}','${k}')">${txt}</button>`
     : `<span class="rd-chip ${cls}">${txt}</span>`;
@@ -3346,29 +3378,54 @@ function _rdResumenHtml(todas, pasadas, nPar, onFiltro, filtro){
     ${chip("ok","ok",`✓ ${nOk} hecha${nOk!==1?"s":""}`)}
     ${nMal?chip("mal","mal",`✗ ${nMal} sin hacer`):""}
     ${nOtro?chip("otro","otro",`↷ ${nOtro} las hizo otro recorrido`):""}
-    ${nPend?chip("pend","pend",`○ ${nPend} pendiente${nPend!==1?"s":""}`):""}`;
+    ${nPend?chip("pend","pend",`○ ${nPend} pendiente${nPend!==1?"s":""}`):""}
+    ${nAnul?chip("anul","anul",`⊘ ${nAnul} cancelada${nAnul!==1?"s":""}`):""}
+    ${nSinRes||nDesp?`<span class="rd-sep"></span>`:""}
+    ${nSinRes?chip("sinres","sinres",`⚠ ${nSinRes} sin resolver`):""}
+    ${nDesp?chip("despues","despues",`↻ ${nDesp} resuelta${nDesp!==1?"s":""} después`):""}`;
 }
 // ═══ History: what each past route had and what was done (the same view as «Recorridos de hoy») ═══
 // Every transfer the route had: the ones still in it, the ones it had when it left (departure snapshot) and
 // the ones it left undone (incidencias), even if they were released afterwards to be reassigned
+// One pass of the history = one index of all transfers (rebuilt every time the history is drawn)
+let _histIdx=null;
+function _indiceHist(){
+  if(_histIdx) return _histIdx;
+  const byId=new Map(), byArm=new Map();
+  [...S.requests, ...(S.histTransf||[])].forEach(r=>{ if(!r||!r.id||byId.has(String(r.id))) return; byId.set(String(r.id), r);
+    if(r.armadoId){ if(!byArm.has(r.armadoId)) byArm.set(r.armadoId, []); byArm.get(r.armadoId).push(r); } });
+  const incPorSol=new Map(); ((S.hist&&S.hist.incid)||[]).forEach(i=>{ const k=String(i.solicitud_id||""); if(!incPorSol.has(k)) incPorSol.set(k, []); incPorSol.get(k).push(i); });
+  return _histIdx={byId, byArm, incPorSol, tp:new Map()};
+}
 function transfAsignadasHist(a){
+  const ix=_indiceHist();
   let foto=a.estimacion; if(typeof foto==="string"){ try{ foto=JSON.parse(foto); }catch(e){ foto=null; } }
   const ids=new Set([...((foto&&foto.transferencias)||[]).map(String),
     ...((S.hist&&S.hist.incid)||[]).filter(x=>x.armado_id===a.id && !String(x.solicitud_id||"").startsWith("DEV-")).map(x=>String(x.solicitud_id))]);
-  const vistos=new Set(), out=[];
-  [...S.requests, ...(S.histTransf||[])].forEach(r=>{ if(vistos.has(r.id)) return; if(r.armadoId===a.id || ids.has(String(r.id))){ vistos.add(r.id); out.push(r); } });
-  return out.filter(r=>!["Cancelada","Rechazada"].includes(r.estado));
+  const out=new Map(); (ix.byArm.get(a.id)||[]).forEach(r=>out.set(String(r.id), r));
+  ids.forEach(id=>{ const r=ix.byId.get(id); if(r) out.set(id, r); });
+  return [...out.values()];
 }
+const _ANULADA=["Cancelada","Rechazada"];
+const _fdh=t=>{ try{ const d=new Date(t); if(isNaN(d)) return ""; return `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")} ${_hm(t)}`; }catch(e){ return ""; } };
 function transfPorParadaHist(a, x){
-  const h=S.hist||{}, v=(h.viajes||{})[a.idViaje]||null, ex=extremosDe(a), abierto=a.estado==="EN_CURSO";
+  const ix=_indiceHist(); if(ix.tp.has(a.id)) return ix.tp.get(a.id);
+  const h=S.hist||{}, v=(h.viajes||{})[a.idViaje]||null, ex=extremosDe(a), abierto=a.estado==="EN_CURSO"||a.estado==="PREPARADO";
   const reps=new Set([a.dniRep, v&&v.dni_rep1, v&&v.dni_rep2].map(_dniLimpio).filter(Boolean));
-  const incs=(h.incid||[]).filter(i=>i.armado_id===a.id);
+  const tDe=s_=>{ const t=Date.parse(s_||""); return isNaN(t)?null:t; };
+  // the route ends when it came back (QR) or when it was closed; 15 min of margin for what is registered on arrival
+  const finT=(()=>{ const t=tDe(x.vueltaReal?x.vuelta:(a.cerradoAt||x.vuelta)); return t===null?null:t+15*60000; })();
+  const tSalida=tDe(x.salida);
+  const despues=t=>!abierto && finT!==null && t!==null && t>finT;
+  const incsDe=id=>ix.incPorSol.get(String(id))||[];
   const filas=(x.filas||[]).map((f,i)=>({p:{nombre:f.nombre, llego:f.llego}, f, i, items:[]}));
   const vis={}; filas.forEach(fl=>{ const k=normNotif(fl.p.nombre); fl.p.repetida=!!vis[k]; vis[k]=true; });
   const idx=(n,desde)=>{ const k=normNotif(n); let j=filas.findIndex((fl,i)=>i>=desde && fl.p.llego && normNotif(fl.p.nombre)===k);
     if(j<0) j=filas.findIndex((fl,i)=>i>=desde && normNotif(fl.p.nombre)===k); return j; };
   const fuera=[], vuelta=[];
   transfAsignadasHist(a).forEach(r=>{
+    // cancelled before leaving: it wasn't part of the route
+    if(_ANULADA.includes(r.estado) && (tSalida===null || (tDe(r.updatedAt)||0)<tSalida)) return;
     const o=(saleDeFabrica(r) || _esBaseDe(origenLabel(r), ex.inicio)) ? null : origenLabel(r);
     const d=(terminaEnFabrica(r) || _esBaseDe(r.destino, ex.fin)) ? null : r.destino;
     let jo=-1;
@@ -3379,30 +3436,51 @@ function transfPorParadaHist(a, x){
       else fuera.push({r, tipo:"deja"}); }
     else vuelta.push({r, tipo:"deja"});
   });
-  const est=it=>{ const r=it.r, inc=incs.filter(i=>String(i.solicitud_id)===String(r.id));
+  // How it stands now (for what wasn't done in the route): resolved later (when and how) or still pending
+  const ahora=(r, tipo)=>{
+    const otroArm=r.armadoId&&r.armadoId!==a.id?armadoDe(r.armadoId):null, manual=incsDe(r.id).some(i=>i.tipo==="ENTREGA_MANUAL");
+    if(_ANULADA.includes(r.estado)) return {k:"despues", txt:`Se resolvió después: se ${r.estado==="Cancelada"?"canceló":"rechazó"}${r.updatedAt?` · ${_fdh(r.updatedAt)}`:""}`};
+    if(_HECHA_ENTREGA.includes(r.estado)){ const t=r.deliveredAt||r.updatedAt;
+      return {k:"despues", txt:`Se resolvió después: ${r.estado==="En el buzón"?"quedó en el buzón":"entregada"}${r.nombreQuienEntrego?` · ${r.nombreQuienEntrego}`:""}${manual?" (a mano)":otroArm?` (${codigoArmado(otroArm)})`:""}${t?` · ${_fdh(t)}`:""}`}; }
+    if(tipo==="retira" && (r.levantadoAt || ["En tránsito","En fábrica"].includes(r.estado)))
+      return {k:"despues", txt:`Se resolvió después: la retiró${r.nombreQuienLevanto?` ${r.nombreQuienLevanto}`:""}${otroArm?` (${codigoArmado(otroArm)})`:""}${r.levantadoAt?` · ${_fdh(r.levantadoAt)}`:""}`};
+    const enCurso=otroArm && ["PREPARADO","EN_CURSO"].includes(otroArm.estado);
+    return {k:"pendiente", txt:`Sin resolver · figura «${r.estado}»${otroArm?` · ${enCurso?"la lleva":"estaba en"} ${codigoArmado(otroArm)}`:""}`};
+  };
+  const est=it=>{ const r=it.r, inc=incsDe(r.id).filter(i=>i.armado_id===a.id);
+    const sinHacer=(txt,tit)=>abierto ? {k:"pend", txt:r.estado} : {k:"mal", txt, tit, res:ahora(r, it.tipo)};
     if(it.tipo==="deja"){
       const falta=inc.find(i=>(i.tipo||"NO_ENTREGO")==="NO_ENTREGO");
-      if(falta) return {k:"mal", txt:"No la entregó", tit:falta.detalle||""};
+      if(falta) return {k:"mal", txt:"No la entregó", tit:falta.detalle||"", res:ahora(r, "deja")};
       if(it.fab && (r.fabricaAt || ["En fábrica","En tránsito",..._HECHA_ENTREGA].includes(r.estado))) return {k:"ok", txt:"La dejó en Fábrica (sigue en otro recorrido)"};
+      if(_ANULADA.includes(r.estado)) return despues(tDe(r.updatedAt)) ? sinHacer("No la entregó en el recorrido") : {k:"anul", txt:`Se ${r.estado==="Cancelada"?"canceló":"rechazó"} durante el recorrido`};
       const ent=_HECHA_ENTREGA.includes(r.estado), porEste=r.armadoId===a.id || reps.has(_dniLimpio(r.dniEntrega));
+      if(ent && despues(tDe(r.deliveredAt||r.updatedAt))) return sinHacer("No la entregó en el recorrido");
       const sinReg=inc.find(i=>["ENTREGA_MANUAL","ENTREGA_AUTOMATICA","BOLSIN_SIN_REGISTRO"].includes(i.tipo));
       if(ent && porEste) return {k:"ok", txt:`${r.estado==="En el buzón"?"En el buzón":"Entregada"}${r.nombreQuienEntrego?` · ${r.nombreQuienEntrego}`:""}${sinReg?" (no la registró)":""}`, tit:sinReg?sinReg.detalle:""};
       if(ent) return {k:"otro", txt:`La entregó otro recorrido${r.nombreQuienEntrego?` (${r.nombreQuienEntrego})`:""}`};
-      if(r.armadoId!==a.id) return {k:"mal", txt:`No se hizo · ahora «${r.estado}»${r.armadoId&&armadoDe(r.armadoId)?` en ${codigoArmado(armadoDe(r.armadoId))}`:""}`};
-      return abierto ? {k:"pend", txt:r.estado} : {k:"mal", txt:`No se hizo · figura «${r.estado}»`};
+      return sinHacer("No se hizo");
     }
     const falta=inc.find(i=>i.tipo==="NO_LEVANTADA");
-    if(falta) return {k:"mal", txt:"No se retiró", tit:falta.detalle||""};
+    if(falta) return {k:"mal", txt:"No se retiró", tit:falta.detalle||"", res:ahora(r, "retira")};
+    if(_ANULADA.includes(r.estado)) return despues(tDe(r.updatedAt)) ? sinHacer("No se retiró en el recorrido") : {k:"anul", txt:`Se ${r.estado==="Cancelada"?"canceló":"rechazó"} durante el recorrido`};
     const lev=!!r.levantadoAt || ["En tránsito","En fábrica",..._HECHA_ENTREGA].includes(r.estado), porEste=r.armadoId===a.id || reps.has(_dniLimpio(r.dniRepartidor));
+    if(lev && despues(tDe(r.levantadoAt))) return sinHacer("No se retiró en el recorrido");
     if(lev && porEste) return {k:"ok", txt:`La retiró${r.nombreQuienLevanto?` ${r.nombreQuienLevanto}`:""}`};
     if(lev) return {k:"otro", txt:`La retiró otro recorrido${r.nombreQuienLevanto?` (${r.nombreQuienLevanto})`:""}`};
-    if(r.armadoId!==a.id) return {k:"mal", txt:`No se retiró · ahora «${r.estado}»`};
-    return abierto ? {k:"pend", txt:r.estado} : {k:"mal", txt:`No se retiró · figura «${r.estado}»`};
+    return sinHacer("No se retiró");
   };
-  [...filas.flatMap(f=>f.items), ...fuera, ...vuelta].forEach(it=>{ it.e=est(it); });
-  // if it didn't pick it up (or another route did), the «drop it at the end» line adds nothing: it's already counted at the pickup
+  [...filas.flatMap(f=>f.items), ...fuera, ...vuelta].forEach(it=>{ it.e=est(it); it.res=it.e.res||null; });
+  // if it didn't pick it up (or another route did), the «drop it» line adds nothing: it's already counted at the pickup
   const noRetiro=new Set([...filas.flatMap(f=>f.items), ...fuera].filter(it=>it.tipo==="retira" && it.e.k!=="ok").map(it=>it.r.id));
-  return {filas, fuera, vuelta:vuelta.filter(it=>!noRetiro.has(it.r.id))};
+  const sinDoble=arr=>arr.filter(it=>!(it.tipo==="deja" && noRetiro.has(it.r.id)));
+  filas.forEach(f=>{ f.items=sinDoble(f.items); });
+  const out={filas, fuera:sinDoble(fuera), vuelta:sinDoble(vuelta)};
+  const todas=[...filas.flatMap(f=>f.items), ...out.fuera, ...out.vuelta];
+  out.sinResolver=new Set(todas.filter(it=>it.res&&it.res.k==="pendiente").map(it=>it.r.id)).size;
+  out.nTransf=new Set(todas.map(it=>it.r.id)).size;
+  ix.tp.set(a.id, out);
+  return out;
 }
 function filtrarRdHist(id, k){ S.histRdFiltro=S.histRdFiltro||{}; S.histRdFiltro[id]=(S.histRdFiltro[id]===k?"":k); render(); }
 function transfPorParadaHistHtml(a, x){
@@ -10435,7 +10513,7 @@ async function confirmarBorrarUsuario(dni, usuario){
 function coincideBusqueda(r, q){
   if(!q) return true;
   const id=String(r.id||"");
-  return [id, id.replace(/\D/g,"").slice(-4), origenLabel(r), r.destino, r.descripcion, solicitanteLabel(r), r.observaciones, r.recorrido, etiquetaPreparacion(r), r.estado, r.nombreQuienLevanto, r.nombreQuienEntrego]
+  return [id, numCorto(r), id.replace(/\D/g,"").slice(-4), etiquetaVieja(r), origenLabel(r), r.destino, r.descripcion, solicitanteLabel(r), r.observaciones, r.recorrido, etiquetaPreparacion(r), r.estado, r.nombreQuienLevanto, r.nombreQuienEntrego]
     .some(v=>normNotif(String(v||"")).includes(q));
 }
 // ═══ Recepción · 🎒 Bolsines: los que tiene para dar (por recorrido y sin recorrido) y los que ya dio hoy ═══
@@ -10449,7 +10527,7 @@ function renderBolsinesRecepcion(q){
   const ordenD=(x,y)=>String(x.destino||"").localeCompare(String(y.destino||""),"es");
   const fila=r=>`<div class="bq-fila">
       <span class="bq-dest">→ <strong>${escH(r.destino||"")}</strong></span>
-      <span class="bq-meta">#${escH(String(r.id).slice(-4))}${r.descripcion?` · ${escH(r.descripcion)}`:""}${bolsinSinMarcarListo(r)?` · <span class="bq-espera">⏳ Tesorería no lo marcó listo</span>`:""}${precintosDe(r).length?`<br>🔒 ${precintosDe(r).map(escH).join(" · ")}`:""}</span>
+      <span class="bq-meta">#${escH(numCorto(r))}${r.descripcion?` · ${escH(r.descripcion)}`:""}${bolsinSinMarcarListo(r)?` · <span class="bq-espera">⏳ Tesorería no lo marcó listo</span>`:""}${precintosDe(r).length?`<br>🔒 ${precintosDe(r).map(escH).join(" · ")}`:""}</span>
       <button class="btn btn-ghost btn-sm" onclick="darBolsines(['${escH(r.id)}'])">Dar</button></div>`;
   const grupo=(tit,sub,rs)=>{ rs=[...rs].sort(ordenD); const ids=JSON.stringify(rs.map(r=>r.id));
     return `<div class="card bq-grupo">
@@ -10473,7 +10551,7 @@ function renderBolsinesRecepcion(q){
     ${dados.length?`<details class="card bq-grupo bq-dados" ${S.bqDadosAbierto?"open":""} ontoggle="S.bqDadosAbierto=this.open">
       <summary><strong>✅ Salieron hoy</strong> <span class="tab-n">${dados.length}</span></summary>
       ${dados.map(r=>`<div class="bq-fila"><span class="bq-dest">→ <strong>${escH(r.destino||"")}</strong></span>
-        <span class="bq-meta">#${escH(String(r.id).slice(-4))} · 🚚 ${escH(r.nombreQuienLevanto||"—")} · ${hora(r.levantadoAt)}${String(r.nombreEntregoOrigen||"").startsWith("Recepción")?" · se lo diste vos":""}${r.estado!=="En tránsito"?` · ${escH(r.estado==="En el buzón"?"en el buzón":"entregado")}`:""}</span></div>`).join("")}
+        <span class="bq-meta">#${escH(numCorto(r))} · 🚚 ${escH(r.nombreQuienLevanto||"—")} · ${hora(r.levantadoAt)}${String(r.nombreEntregoOrigen||"").startsWith("Recepción")?" · se lo diste vos":""}${r.estado!=="En tránsito"?` · ${escH(r.estado==="En el buzón"?"en el buzón":"entregado")}`:""}</span></div>`).join("")}
     </details>`:""}
   </div>`;
 }
@@ -11063,7 +11141,6 @@ function renderEntregaRepModal(){
   <div class="er2-pie"><button class="btn btn-success btn-md er2-ok" onclick="entregaRepSeguir()" ${d.loading?"disabled":""}>${d.loading?`<span class="spinner"></span> Verificando…`:"Seguir →"}</button>
     <button class="btn btn-ghost btn-md" onclick="closeModal()">Cancelar</button></div></div>`;
   const c=_candidatosEntrega(d), tot=d.sel.size+d.devSel.size;
-  const ult4=id=>String(id).slice(-4);
   const card=r=>{ const on=d.sel.has(r.id), seg=r.estado==="En fábrica"||r.estado==="No entregada";
     return `<label class="er2-card ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="S.entregaRep.sel[this.checked?'add':'delete']('${escH(r.id)}');render()"/>
       <span class="er2-check">${on?"✓":""}</span>
@@ -11072,7 +11149,7 @@ function renderEntregaRepModal(){
         <span class="er2-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</span>
         ${precintosHtml(r)}
         ${faltaPrepararEnOrigen(r)&&r.tipoPedido!=="bolsin"?`<span class="er2-meta" style="color:#f5b43c">⏳ todavía no la marcaste lista (se la das igual)</span>`:""}
-        <span class="er2-meta">#${escH(ult4(r.id))}${r.tipoPedido!=="bolsin"&&r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)&&enArmadoAbierto(r)?` · 🔀 era de ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${r.tipoPedido==="bolsin"?` · 🎒 bolsín${r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)?` · ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${bolsinSinMarcarListo(r)?" · ⏳ Tesorería no lo marcó listo":""}`:` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
+        <span class="er2-meta">#${escH(numCorto(r))}${r.tipoPedido!=="bolsin"&&r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)&&enArmadoAbierto(r)?` · 🔀 era de ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${r.tipoPedido==="bolsin"?` · 🎒 bolsín${r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)?` · ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${bolsinSinMarcarListo(r)?" · ⏳ Tesorería no lo marcó listo":""}`:` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
     </label>`; };
   const cardDev=x=>{ const on=d.devSel.has(String(x.id));
     return `<label class="er2-card ${on?"on":""}"><input type="checkbox" ${on?"checked":""} onchange="S.entregaRep.devSel[this.checked?'add':'delete']('${escH(String(x.id))}');render()"/>
@@ -11401,8 +11478,10 @@ function etiquetaPreparacion(r){
   const a=r&&r.armadoId?armadoDe(r.armadoId):null;
   // misma etiqueta en todos lados: aunque no estén cargados los recorridos, se usa el que quedó guardado
   const base=(a?a.recorrido:(r&&r.armadoId&&r.recorrido?r.recorrido:(esDestinoOtraDireccion(r)?"DIRECCIÓN":(r.destino||"")))).toUpperCase();
-  return `${base}-${String(r.id||"").replace(/\D/g,"").slice(-4)}`;
+  return `${base}-${numCorto(r)}`;
 }
+// the label as it was written before (last 4 digits of the id): still findable when searching
+function etiquetaVieja(r){ const e=etiquetaPreparacion(r); return e.slice(0, e.lastIndexOf("-")+1)+String(r.id||"").replace(/\D/g,"").slice(-4); }
 function etiquetaHtml(r){
   const a=r&&r.armadoId?armadoDe(r.armadoId):null;
   return `<div class="etiq"><div class="etiq-tit">${a?`🚛 Tu pedido se retira hoy con el recorrido <strong>${escH(codigoArmado(a))}</strong>`:`📦 Todavía no hay un recorrido que la lleve`}</div>
@@ -14223,7 +14302,7 @@ function hojaRutaHtml(id){
       const de = donde==="volver" ? ` de ${e(origenLabel(r))}` : donde==="salir" ? ` para ${e(r.destino||"")}` : "";
       return `<div class="it"><b>${n} ${n!==1?"bolsines":"bolsín"}</b>${de}${ps.length?` <span class="pr">🔒 ${ps.map(e).join(" · ")}</span>`:""}</div>`;
     }
-    return `<div class="it"><b>${e(String(r.id).slice(-4))}</b> ${e(corto(mayus(r.descripcion),44))}</div>`;
+    return `<div class="it"><b>${e(numCorto(r))}</b> ${e(corto(mayus(r.descripcion),44))}</div>`;
   };
   const filas=paradas.map((p,i)=>{
     const nom=p.libre?(p.obs||"Otra dirección"):p.nombre;
@@ -15647,6 +15726,7 @@ function _fd(iso){ try{ const d=new Date(iso.length<=10?iso+"T12:00:00":iso); re
 const _dif = d => { if(d===null||d===undefined||isNaN(+d)) return ""; d=Math.round(+d);
   return `<span class="hs-dif ${d>15?"tarde":d<-15?"antes":"ok"}">${d>0?"+":d<0?"−":""}${fmtDuracionMin(Math.abs(d))}</span>`; };
 function renderHistoricoRecorridos(){
+  _histIdx=null;
   if(!S.hist){ setTimeout(cargarHistoricoRecorridos,0); return `<div class="pk-vacio"><span class="spinner"></span> Cargando el histórico…</div>`; }
   const h=S.hist;
   if(h.cargando) return `<div class="pk-vacio"><span class="spinner"></span> Cargando el histórico…</div>`;
@@ -15654,7 +15734,7 @@ function renderHistoricoRecorridos(){
   const q=normNotif(S.histBusq||""), verR=S.metVerR||"tiempos", suc=verR==="llegadas"?(S.histSuc||""):"";
   let lista=h.armados.map(a=>({a, x:analizarRecorrido(a)}));
   // también por N° de transferencia: ¿en qué recorrido estaba y quién la llevaba?
-  if(q) lista=lista.filter(({a,x})=>[codigoArmado(a),a.recorrido,a.nombreRep].some(v=>normNotif(v||"").includes(q)) || (x.transfList||[]).some(r=>normNotif(String(r.id)).includes(q)));
+  if(q) lista=lista.filter(({a,x})=>[codigoArmado(a),a.recorrido,a.nombreRep].some(v=>normNotif(v||"").includes(q)) || transfAsignadasHist(a).some(r=>normNotif(String(r.id)).includes(q) || numCorto(r)===q));
   const recorridosBase=[...new Set(h.armados.map(a=>String(a.recorrido||"").toUpperCase()))].sort();
   if(S.histRec) lista=lista.filter(({a})=>normNotif(a.recorrido)===normNotif(S.histRec));
   // Cómo se cerró: con el QR de Fábrica (tiempos reales) o solo a las 5 h
@@ -15776,18 +15856,20 @@ function renderHistoricoRecorridos(){
       <div class="card gr-card"><h3>📈 Día por día</h3><p class="ar-sub">Una línea por sucursal (si llegó más de una vez el mismo día, el promedio). Tocá una sucursal abajo para mostrarla u ocultarla.</p>${graficoLlegadasLineas(lista)}</div>`;
   }
   // 📅 Buscar un recorrido por fecha
+  const nConSinRes=lista.filter(({a,x})=>transfPorParadaHist(a, x).sinResolver).length;
+  if(S.histSinRes) lista=lista.filter(({a,x})=>transfPorParadaHist(a, x).sinResolver);
   const graficos=`
-    ${sel?detalleRecorridoMetricas(sel.a, sel.x):""}
     <div class="hs-buscar-ayuda">📅 Elegí el día arriba (o los últimos días) y buscá por recorrido, repartidor o N° de transferencia. Tocá un recorrido para ver, parada por parada, qué transferencias tenía y si se hicieron.</div>
-    <h3 style="margin:14px 0 8px;font-size:15px">${S.histFecha?`Recorridos del ${escH(_fd(S.histFecha))}`:"Todos los recorridos"} <span class="tab-n">${lista.length}</span></h3>`;
+    <div class="hs-lista-cab"><h3>${S.histFecha?`Recorridos del ${escH(_fd(S.histFecha))}`:"Todos los recorridos"} <span class="tab-n">${lista.length}</span></h3>
+      ${nConSinRes||S.histSinRes?`<button class="rd-chip sinres ${S.histSinRes?"activo":""}" onclick="S.histSinRes=!S.histSinRes;render()">${S.histSinRes?"✕ Ver todos":`⚠ ${nConSinRes} recorrido${nConSinRes!==1?"s":""} con algo sin resolver`}</button>`:`<span class="hs-todo-ok">✓ Todo resuelto</span>`}</div>`;
   return controles+kpis+graficos+(lista.length?lista.map(({a,x})=>{
     const abierto=(S.histAbiertos||new Set()).has(a.id);
-    const id=escH(a.id), estCls=a.estado==="EN_CURSO"?"curso":a.estado==="CERRADO_AUTO"||x.auto?"auto":"ok";
+    const id=escH(a.id), estCls=a.estado==="EN_CURSO"?"curso":a.estado==="CERRADO_AUTO"||x.auto?"auto":"ok", tpH=transfPorParadaHist(a, x), nSR=tpH.sinResolver, nT=tpH.nTransf||x.transf;
     return `<div class="card hs-rec ${abierto?"abierto":""}">
-      <div class="hs-cab" ondblclick="S.histSel='${id}';render();window.scrollTo({top:0,behavior:'smooth'})" onclick="S.histAbiertos=S.histAbiertos||new Set();S.histAbiertos.has('${id}')?S.histAbiertos.delete('${id}'):S.histAbiertos.add('${id}');render()">
-        <div class="hs-izq"><div class="hs-cod">${escH(codigoArmado(a))} <span class="hs-estado ${estCls}">${est[a.estado]||a.estado}</span>${x.auto?` <span class="hs-estado auto">cerró solo</span>`:""}</div>
+      <div class="hs-cab" onclick="S.histAbiertos=S.histAbiertos||new Set();S.histAbiertos.has('${id}')?S.histAbiertos.delete('${id}'):S.histAbiertos.add('${id}');render()">
+        <div class="hs-izq"><div class="hs-cod">${escH(codigoArmado(a))} <span class="hs-estado ${estCls}">${est[a.estado]||a.estado}</span>${x.auto?` <span class="hs-estado auto">cerró solo</span>`:""}${nSR?` <span class="hs-estado sinres" title="Transferencias que no se hicieron en el recorrido y todavía no se resolvieron">⚠ ${nSR} sin resolver</span>`:""}</div>
           <div class="hs-meta">${[_fd(a.fecha||a.createdAt), escH(a.nombreRep||"sin repartidor"), camDe(a)?`🚚 ${escH(nombreCamion(camDe(a)))}`:"", x.manana===true?"☀️ mañana con pedido":x.manana===false?"🔁 otra salida":""].filter(Boolean).join(" · ")}</div>
-          <div class="hs-meta"><span>${x.transf} transferencia${x.transf!==1?"s":""}</span>${x.faltas?` · <span class="hs-faltas-n">${x.faltas} falta${x.faltas!==1?"s":""}</span>`:""}</div></div>
+          <div class="hs-meta"><span>${nT} transferencia${nT!==1?"s":""}</span>${x.faltas?` · <span class="hs-faltas-n">${x.faltas} falta${x.faltas!==1?"s":""}</span>`:""}</div></div>
         <div class="hs-tiempos">
           <div><span>Salió</span><strong>${x.salida?_hm(x.salida):"—"}</strong></div>
           <div><span>Volvió</span><strong>${x.vueltaReal?_hm(x.vuelta):x.auto?`<span class="hs-solo" title="Nadie escaneó el QR de Fábrica al volver: se cerró solo a las 5 h${x.vuelta?` (${_hm(x.vuelta)})`:""}">cerró solo</span>`:"—"}</strong></div>
@@ -15795,10 +15877,7 @@ function renderHistoricoRecorridos(){
           <div><span>Tardó</span><strong ${!x.vueltaReal&&x.auto?`title="No se sabe: no escanearon el QR de Fábrica al volver (no cuenta en los promedios)"`:""}>${x.realMin!==null?_fmtMin(x.realMin):x.auto?"¿?":"—"}</strong></div>
           <div class="hs-dif-col">${x.realMin!==null&&x.estMin!==null?_dif(x.realMin-x.estMin):""}</div>
         </div>
-        <div class="hs-acc">
-          <button class="btn btn-ghost btn-sm" title="Ver los gráficos de este recorrido" onclick="event.stopPropagation();S.histSel='${id}';render();window.scrollTo({top:0,behavior:'smooth'})">📊 Ver</button>
-          <span class="hs-chev">${abierto?"▲":"▼"}</span>
-        </div>
+        <div class="hs-acc"><span class="hs-chev">${abierto?"▲":"▼"}</span></div>
       </div>
       ${abierto?transfPorParadaHistHtml(a, x):""}
     </div>`; }).join(""):`<div class="pk-vacio">No hay recorridos en el período.</div>`);
