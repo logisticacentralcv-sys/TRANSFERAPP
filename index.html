@@ -63,6 +63,22 @@ footer{border-top:1px solid var(--border);padding:10px 20px;display:flex;justify
 .req{color:var(--red);margin-left:2px}
 .inp,select,textarea{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:var(--rsm);padding:10px 13px;color:var(--text);font-size:15px;font-family:var(--font);outline:none;transition:border-color .15s}
 .inp:focus,select:focus,textarea:focus{border-color:var(--blue)}
+.entrega-rep .erb-acc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.entrega-rep.abierto{flex-wrap:wrap}
+.erb-lista{flex-basis:100%;display:flex;flex-direction:column;gap:12px;margin-top:4px;padding-top:12px;border-top:1px solid var(--border)}
+.erb-tit{font-size:12.5px;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.erb-tit strong{color:var(--text)}
+.erb-it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;background:var(--s2);border:1px solid var(--border);border-radius:9px;cursor:pointer;font-size:13.5px}
+.erb-it+.erb-it{margin-top:4px}
+.erb-it:hover{border-color:var(--border2)}
+.erb-n{font-family:var(--mono);font-size:12.5px;color:var(--blue)}
+.erb-desc{min-width:0}
+.erb-de{display:block;font-size:12px;color:var(--faint)}
+.erb-dest{font-weight:700;font-size:13px;white-space:nowrap}
+@media(max-width:620px){ .erb-it{grid-template-columns:auto minmax(0,1fr)} .erb-dest{grid-column:2} }
+.inp-oculto{-webkit-text-security:disc;text-security:disc;letter-spacing:.08em}
+.inp-oculto::placeholder{letter-spacing:normal}
+.inp:-webkit-autofill,.inp:-webkit-autofill:hover,.inp:-webkit-autofill:focus{-webkit-text-fill-color:var(--text);caret-color:var(--text);-webkit-box-shadow:0 0 0 1000px var(--s2) inset;transition:background-color 99999s}
 .inp.err{border-color:var(--red)!important;background:#f0525210}
 textarea{resize:vertical;min-height:76px}
 select{cursor:pointer}
@@ -2088,7 +2104,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261229-0751";
+const APP_VERSION = "20261229-0957";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -7544,6 +7560,9 @@ function iconizarHtml(h){
   const resto=h.slice(i);
   return out + (modo==="crudo" ? resto : modo==="plano" ? quitarEmojis(resto) : iconizarTexto(resto));
 }
+// Inside the app (not on the login screen) the browser must not fill fields with saved users/passwords:
+// it used to put the account name («RECEPCION») into the search box
+const _sinAutocompletar=h=>h.replace(/<input(?![^>]*\bautocomplete=)/g,'<input autocomplete="off"');
 function aplicarRenderDOMInterno(){
   const elBg = $("app");
   const elModal = $("app-modal");
@@ -7552,14 +7571,14 @@ function aplicarRenderDOMInterno(){
   const htmlBg = S.view==="login" ? renderLogin() : renderApp();
   if(htmlBg !== _ultimoHTML){
     _ultimoHTML = htmlBg;
-    morphSeguro(elBg, `<div id="app">${iconizarHtml(htmlBg)}</div>`);
+    morphSeguro(elBg, `<div id="app">${iconizarHtml(S.view==="login"?htmlBg:_sinAutocompletar(htmlBg))}</div>`);
   }
 
   const _nb=document.querySelector(".navbar"); if(_nb) document.documentElement.style.setProperty("--nav-h", _nb.offsetHeight+"px");
   const htmlModal = (S.view==="login" && S.modal!=="identificarLogistica" && !(S.modal==="identidadRep" && S.identidadRepModal?.alIngresar)) ? "" : (renderModals() + renderLightbox() + menuTabHtml());
   if(htmlModal !== _ultimoHTMLModal){
     _ultimoHTMLModal = htmlModal;
-    morphSeguro(elModal, `<div id="app-modal">${iconizarHtml(htmlModal)}</div>`);
+    morphSeguro(elModal, `<div id="app-modal">${iconizarHtml(S.view==="login"?htmlModal:_sinAutocompletar(htmlModal))}</div>`);
   }  actualizarIndicadoresTabs();
   // Mapas (los maneja Leaflet): al día en cada redibujo, aunque el HTML no haya cambiado
   // (por ejemplo cuando terminan de llegar las ubicaciones o el camino por calles)
@@ -9749,7 +9768,7 @@ function renderCardFirmasRep(){
           <option value="dni" ${modo==="dni"&&!editando?"selected":""}>DNI (predeterminado)</option>
           <option value="codigo" ${modo==="codigo"||editando?"selected":""}>Código</option></select>
         <div class="fr-cod">${editando
-          ? `<input id="fr-cod" class="inp" type="password" inputmode="numeric" maxlength="6" placeholder="Código nuevo" onkeydown="if(event.key==='Enter')guardarCodigoRep('${dni}')"/>
+          ? `<input id="fr-cod" class="inp inp-oculto" type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" maxlength="6" placeholder="Código nuevo" onkeydown="if(event.key==='Enter')guardarCodigoRep('${dni}')"/>
              <button class="btn btn-success btn-sm" onclick="guardarCodigoRep('${dni}')">Guardar</button>
              <button class="btn btn-ghost btn-sm" onclick="S.firmaEdit=null;render()">Cancelar</button>
              ${ed.err?`<div class="err-msg" style="display:block;width:100%">${escH(ed.err)}</div>`:""}`
@@ -10587,7 +10606,7 @@ function renderRecepcionista(){
     ${pageHead("Recepción","Gestión de transferencias en fábrica",accesosRapidosHtml())}
     ${renderEntregarAlRepartidorBanner()}
     <div class="rec-busq-wrap">
-      <input class="inp rec-busq" type="search" placeholder="🔎 Buscar por N°, etiqueta (ej. NORTE-1045), sucursal, producto, solicitante…" value="${escH(S.recBusq||"")}" oninput="S.recBusq=this.value;render()" autocomplete="off"/>
+      <input class="inp rec-busq" type="search" placeholder="🔎 Buscar por N°, etiqueta (ej. NORTE-2901), sucursal, producto, solicitante…" value="${escH(S.recBusq||"")}" oninput="S.recBusq=this.value;render()" autocomplete="off"/>
       ${q?`<button class="btn btn-ghost btn-sm" onclick="S.recBusq='';render()">✕ Limpiar</button><span class="rec-busq-n">${eA.length+sA.length+eH.length+sH.length} resultado${eA.length+sA.length+eH.length+sH.length!==1?"s":""}</span>`:""}
     </div>
     <div class="toolbar">
@@ -10921,7 +10940,9 @@ function esSucursalReal(nombre){
 const ESTADOS_SIN_PREPARAR=["Aprobada","Programada","Reprogramada"];
 const faltaPrepararEnOrigen = r => !!r && ESTADOS_SIN_PREPARAR.includes(r.estado) && r.tipoPedido!=="devolucion" && (!r.scheduledAt || String(r.scheduledAt).slice(0,10)<=hoyLocalISO());
 const loEntregaLaSucursal = r => !!r && !["En fábrica","No entregada"].includes(r.estado) && esSucursalReal(origenLabel(r));
-const paraEntregarEnSucursal = suc => S.requests.filter(r=>r.estado==="Lista para retirar" && r.tipoPedido!=="bolsin" && normNotif(origenLabel(r))===normNotif(suc));   // los bolsines no: los toma el repartidor
+// Asignada a un recorrido abierto (o sea, a un repartidor): se da por lista para retirar aunque no la hayan marcado
+const listaPorAsignacion = r => faltaPrepararEnOrigen(r) && r.tipoPedido!=="bolsin" && enArmadoAbierto(r);
+const paraEntregarEnSucursal = suc => S.requests.filter(r=>(r.estado==="Lista para retirar" || listaPorAsignacion(r)) && r.tipoPedido!=="bolsin" && normNotif(origenLabel(r))===normNotif(suc));   // los bolsines no: los toma el repartidor
 // Si la sucursal está cerrada (ej: bolsines que quedan de noche), el repartidor puede retirar igual:
 // queda registrado que fue sin la firma de la sucursal y a la sucursal le llega un aviso.
 const ORIGEN_CERRADA = "🔒 Sucursal cerrada (sin firma)";
@@ -11029,8 +11050,8 @@ const ESTADOS_ENTREGABLES_FAB = ["Lista para retirar","En fábrica","No entregad
 const saleDeFabricaRecepcion = r => !!r && r.tipoPedido!=="devolucion" && r.tipoPedido!=="bolsin" && !enDepositoEsperando(r)
   && !_esDeposito(origenLabel(r)) && !_esTesoreriaLugar(origenLabel(r)) && !loEntregaLaSucursal(r)
   && (esOrigenEnFabrica(r) || r.estado==="En fábrica" || r.estado==="No entregada");
-const paraEntregarEnFabrica = () => S.requests.filter(r=>ESTADOS_ENTREGABLES_FAB.includes(r.estado) && saleDeFabricaRecepcion(r));
-const paraEntregarEnDeposito = () => S.requests.filter(r=>(r.estado==="Lista para retirar" && r.tipoPedido!=="bolsin" && _esDeposito(origenLabel(r))) || enDepositoEsperando(r));
+const paraEntregarEnFabrica = () => S.requests.filter(r=>(ESTADOS_ENTREGABLES_FAB.includes(r.estado) || listaPorAsignacion(r)) && saleDeFabricaRecepcion(r));
+const paraEntregarEnDeposito = () => S.requests.filter(r=>((r.estado==="Lista para retirar" || listaPorAsignacion(r)) && r.tipoPedido!=="bolsin" && _esDeposito(origenLabel(r))) || enDepositoEsperando(r));
 const devolucionesParaEntregar = suc => S.devoluciones.filter(d=>d.estado==="Pendiente" && normNotif(d.sucursal)===normNotif(suc));
 // Bolsines que el repartidor normalmente toma solo (QR), pero que quien lo tiene en la mano (Recepción, el Depósito,
 // la sucursal) también le puede asignar con su DNI: así quedan a su nombre aunque no tenga recorrido iniciado.
@@ -11050,6 +11071,24 @@ function avisoEntregaSuc(r){
                            : `<div class="rep-entrega-suc">🏭 Te lo entrega Recepción: te va a pedir tu DNI</div>`;
 }
 // Aviso arriba de todo para quien entrega
+// Lo que está listo para darle al repartidor, por recorrido: qué es cada cosa (N°, qué lleva, adónde va)
+function listasParaRepartidorHtml(modo){
+  const trans = modo==="deposito" ? paraEntregarEnDeposito() : modo==="fabrica" ? paraEntregarEnFabrica() : paraEntregarEnSucursal(S.user.area);
+  const devs = modo==="sucursal" ? devolucionesParaEntregar(S.user.area) : [];
+  const grupos=new Map();
+  trans.forEach(r=>{ const a=r.armadoId&&enArmadoAbierto(r)?armadoDe(r.armadoId):null, k=a?a.id:"_sin";
+    if(!grupos.has(k)) grupos.set(k, {a, rs:[]}); grupos.get(k).rs.push(r); });
+  const orden=[...grupos.values()].sort((x,y)=>(x.a?0:1)-(y.a?0:1) || String(x.a?codigoArmado(x.a):"").localeCompare(String(y.a?codigoArmado(y.a):"")));
+  const fila=r=>`<div class="erb-it" onclick="openDetalle('${escH(r.id)}')" title="Ver la transferencia">
+      <span class="erb-n">#${escH(numCorto(r))}</span>
+      <span class="erb-desc"><strong>${escH(r.descripcion||"—")}</strong>${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}
+        <span class="erb-de">${r.estado==="En fábrica"||r.estado==="No entregada"?`↩️ venía de ${escH(origenLabel(r))} · `:""}${listaPorAsignacion(r)?"asignada al recorrido (no la marcaron lista) · ":""}${escH(solicitanteLabel(r)||"")}</span></span>
+      <span class="erb-dest">→ ${escH(r.destino||"")}</span></div>`;
+  return `<div class="erb-lista">
+    ${orden.map(g=>`<div class="erb-grupo"><div class="erb-tit">${g.a?`🚚 <strong>${escH(codigoArmado(g.a))}</strong> · ${g.a.estado==="EN_CURSO"&&g.a.nombreRep?`lo lleva ${escH(g.a.nombreRep)}`:"todavía no salió"}`:"Sin recorrido"} <span class="tab-n">${g.rs.length}</span></div>${g.rs.map(fila).join("")}</div>`).join("")}
+    ${devs.length?`<div class="erb-grupo"><div class="erb-tit">↩️ Devoluciones <span class="tab-n">${devs.length}</span></div>${devs.map(x=>`<div class="erb-it"><span class="erb-n">Dev. ${escH(String(x.id))}</span><span class="erb-desc"><strong>Devolución ${escH(x.tipoDevolucion||"Fresco")}</strong> · ${productosDeDevolucion(x).length} producto${productosDeDevolucion(x).length!==1?"s":""}</span></div>`).join("")}</div>`:""}
+  </div>`;
+}
 function renderEntregarAlRepartidorBanner(){
   let modo=null, n=0;
   if(esDeposito()){ modo="deposito"; n=paraEntregarEnDeposito().length; }
@@ -11068,10 +11107,13 @@ function renderEntregarAlRepartidorBanner(){
     <button class="btn btn-ghost btn-md" onclick="abrirEntregarAlRepartidor('${modo}',{soloBolsines:true})">🎒 Asignar con DNI</button>
   </div>`;
   }
-  return `<div class="card entrega-rep">
+  const abierto=!!S.verListasRep;
+  return `<div class="card entrega-rep ${abierto?"abierto":""}">
     <div><strong>🤝 ${n} ${n!==1?"cosas listas":"cosa lista"} para entregar al repartidor</strong>
       <div class="ar-sub">Cuando venga, tocá "Entregar" y que escriba su DNI (una sola vez para todo). Sin su DNI no se lo entregues.</div></div>
-    <button class="btn btn-success btn-md" onclick="abrirEntregarAlRepartidor('${modo}')">🤝 Entregar al repartidor</button>
+    <div class="erb-acc"><button class="btn btn-ghost btn-md" onclick="S.verListasRep=!S.verListasRep;render()">${abierto?"Ocultar ▴":"Ver cuáles ▾"}</button>
+      <button class="btn btn-success btn-md" onclick="abrirEntregarAlRepartidor('${modo}')">🤝 Entregar al repartidor</button></div>
+    ${abierto?listasParaRepartidorHtml(modo):""}
   </div>`;
 }
 // Se lleva algo que era de OTRO recorrido (ej: SUR levanta en San Juan una de NORTE para Patagones): se puede.
@@ -11100,7 +11142,7 @@ function _candidatosEntrega(d){
   // lo de otros recorridos aparece aparte y sin marcar: si se lo lleva este repartidor, pasa a su recorrido
   if(d.modo==="deposito"){ const base=paraEntregarEnDeposito(); return {trans:[...base.filter(r=>!deOtroRecorrido(r)), ...bols], devs:[], otrosRec:base.filter(r=>deOtroRecorrido(r) && r.tipoPedido!=="bolsin")}; }
   if(d.modo==="fabrica") return {trans:[...paraEntregarEnFabrica(), ...bols], devs:[], otrosRec:[]};
-  const base=[...paraEntregarEnSucursal(S.user.area), ...S.requests.filter(r=>faltaPrepararEnOrigen(r) && r.tipoPedido!=="bolsin" && normNotif(origenLabel(r))===normNotif(S.user.area))];   // lo aprobado sin marcar lista también se puede dar
+  const base=[...new Map([...paraEntregarEnSucursal(S.user.area), ...S.requests.filter(r=>faltaPrepararEnOrigen(r) && r.tipoPedido!=="bolsin" && normNotif(origenLabel(r))===normNotif(S.user.area))].map(r=>[r.id,r])).values()];   // lo aprobado sin marcar lista también se puede dar
   return {trans:base.filter(r=>!deOtroRecorrido(r)).concat(bols), devs:devolucionesParaEntregar(S.user.area), otrosRec:base.filter(r=>deOtroRecorrido(r) && r.tipoPedido!=="bolsin")};
 }
 async function entregaRepSeguir(){
@@ -11134,7 +11176,7 @@ function renderEntregaRepModal(){
   <div class="er2-paso1">
     <div class="er2-ico">🚚</div>
     <p>Que el repartidor escriba su ${hayCodigosRep()?"DNI o código":"DNI"}.<br><span>${d.soloBolsines?(d.pre.length?`Después confirmás ${d.pre.length===1?"el bolsín":`los ${d.pre.length} bolsines`} que elegiste (y podés sumar otros).`:"Si tiene recorrido, te aparecen marcados los bolsines de su recorrido. Si no, marcás los que se lleva."):d.modo==="fabrica"?"Te aparecen marcadas las de su recorrido.":"Te aparece todo lo que tiene para retirar acá."}</span></p>
-    <input id="er-dni" class="inp er2-dni ${d.err?"err":""}" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••••" value="${escH(d.dni)}"
+    <input id="er-dni" class="inp inp-oculto er2-dni ${d.err?"err":""}" type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" autocomplete="off" placeholder="••••••••" value="${escH(d.dni)}"
       oninput="S.entregaRep.dni=this.value;S.entregaRep.err=''" onkeydown="if(event.key==='Enter')entregaRepSeguir()"/>
     ${d.err?`<div class="err-msg" style="display:block;text-align:center">${escH(d.err)}</div>`:""}
   </div>
@@ -11148,7 +11190,7 @@ function renderEntregaRepModal(){
         ${dirDestinoHtml(r,true)}
         <span class="er2-desc">${escH(r.descripcion||"")}${r.cantidad?` · ${escH(String(r.cantidad))} ${escH(r.unidad||"")}`:""}</span>
         ${precintosHtml(r)}
-        ${faltaPrepararEnOrigen(r)&&r.tipoPedido!=="bolsin"?`<span class="er2-meta" style="color:#f5b43c">⏳ todavía no la marcaste lista (se la das igual)</span>`:""}
+        ${faltaPrepararEnOrigen(r)&&r.tipoPedido!=="bolsin"&&!listaPorAsignacion(r)?`<span class="er2-meta" style="color:#f5b43c">⏳ todavía no la marcaste lista (se la das igual)</span>`:""}
         <span class="er2-meta">#${escH(numCorto(r))}${r.tipoPedido!=="bolsin"&&r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)&&enArmadoAbierto(r)?` · 🔀 era de ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${r.tipoPedido==="bolsin"?` · 🎒 bolsín${r.armadoId&&armadoDe(r.armadoId)&&(!d.arm||r.armadoId!==d.arm.id)?` · ${escH(codigoArmado(armadoDe(r.armadoId)))}`:""}${bolsinSinMarcarListo(r)?" · ⏳ Tesorería no lo marcó listo":""}`:` · 🏷️ ${escH(etiquetaPreparacion(r))}`}${seg?` · venía de ${escH(origenLabel(r))}`:""}</span></span>
     </label>`; };
   const cardDev=x=>{ const on=d.devSel.has(String(x.id));
@@ -11189,6 +11231,8 @@ async function entregarARepartidor(ids, devIds, rep, arm, entrego){
     const ch = seg ? {estado:"En tránsito", nombreQuienEntrego:rep.nombre, dniEntrega:dni, salidaFabricaAt:ts, pasaPorFabrica:true, updatedAt:ts}
                    : {estado:"En tránsito", nombreQuienLevanto:rep.nombre, dniRepartidor:dni, levantadoAt:ts, updatedAt:ts};
     ch.nombreEntregoOrigen=entrego;
+    // si no la habían marcado lista, entregarla al repartidor ya es darla por lista
+    if(!seg && faltaPrepararEnOrigen(r) && !r.listoAt){ ch.listoAt=ts; ch.nombreListoPor=entrego; ch.aclaracionListo="Se dio por lista al entregarla al repartidor"; }
     if(arm && r.armadoId!==arm.id){ ch.armadoId=arm.id; ch.recorrido=arm.recorrido; }   // queda en el recorrido de quien realmente la lleva
     const otro=_llevaDeOtroRecorrido(r, arm, rep.nombre); if(otro) Object.assign(ch, otro.ch);
     const res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",id).eq("estado",r.estado));
@@ -11316,6 +11360,31 @@ async function entregarEnTransitoVencidas(){
     }
     if(n){ toast(`⏱️ ${n} que llevaba${n!==1?"n":""} más de 3 h en tránsito se dio${n!==1?"eron":""} por entregada${n!==1?"s":""}`); render(); }
   }catch(e){ console.warn("Entrega a las 3 h:",e); }
+  return n;
+}
+// «Entregada (sin confirmar)» (la dejaron con la sucursal cerrada): si nadie confirmó, a las 00 de ese día se valida sola.
+// Los bolsines del buzón no: esos los confirma Tesorería.
+const _diaLocalDe = t => { const d=new Date(t); if(isNaN(d)) return ""; return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+async function validarSinConfirmarVencidas(){
+  if(!["logistica","admin"].includes(S.user?.rol)) return 0;
+  let n=0;
+  try{
+    const { data } = await sb.from("solicitudes").select("*").eq("estado","Entregada (sin confirmar)").limit(1000);
+    const hoy=hoyLocalISO();
+    for(const r of toCamelRows(data||[])){
+      if(r.tipoPedido==="bolsin" && esDestinoBuzon(r.destino)) continue;
+      const dia=_diaLocalDe(r.deliveredAt||r.updatedAt||r.createdAt);
+      if(!dia || dia>=hoy) continue;   // todavía es el mismo día: la sucursal puede confirmarla
+      const ch={estado:"Entregada", updatedAt:now()};
+      firmarCierreAuto(r, ch, `nadie de ${r.destino||"la sucursal"} confirmó que la recibió: se validó sola a las 00`);
+      let res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",r.id).eq("estado","Entregada (sin confirmar)"));
+      if(!res.ok && _errColManual(res.error)){ Object.keys(ch).filter(k=>k.startsWith("cambioManual")).forEach(k=>delete ch[k]);
+        res=await updVerificado("solicitudes", toSnakeRow(ch), q=>q.eq("id",r.id).eq("estado","Entregada (sin confirmar)")); }
+      if(!res.ok) continue;   // la confirmaron recién
+      S.requests=S.requests.map(x=>x.id===r.id?{...x,...ch}:x); n++;
+    }
+    if(n){ toast(`🔒 ${n} entregada${n!==1?"s":""} sin confirmar se validó${n!==1?"ron":""} sola${n!==1?"s":""} (pasaron las 00)`); render(); }
+  }catch(e){ console.warn("Validar sin confirmar:",e); }
   return n;
 }
 async function barrerEnTransitoColgado(){
@@ -13755,7 +13824,7 @@ async function asegurarSesionRepartidor(dni){
 function renderQrDniModal(){
   const d=S.qrDni||{}, lugar=String(d.q?.s||"").replace(/^fabrica$/i,"Fábrica").replace(/^deposito$/i,"Depósito").replace(/^tesoreria$/i,"Buzón de Tesorería");
   return `<p style="font-size:15px;margin:0 0 12px">📍 Escaneaste <strong>${escH(lugar)}</strong>. Escribí tu DNI${hayCodigosRep()?" o tu código":""} para seguir.</p>
-    <div class="field"><input id="qrdni" class="inp ${d.err?"err":""}" type="password" inputmode="numeric" autocomplete="off" placeholder="Tu DNI${hayCodigosRep()?" o código":""}" value="${escH(d.dni||"")}"
+    <div class="field"><input id="qrdni" class="inp inp-oculto ${d.err?"err":""}" type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" autocomplete="off" placeholder="Tu DNI${hayCodigosRep()?" o código":""}" value="${escH(d.dni||"")}"
       oninput="S.qrDni.dni=this.value;S.qrDni.err=''" onkeydown="if(event.key==='Enter')confirmarQrDni()"/>
       ${d.err?`<span class="err-msg">${escH(d.err)}</span>`:""}</div>
     <div class="cc-acciones"><button class="btn btn-ghost btn-md" onclick="S.modal=null;S.qrDni=null;render()">Cancelar</button>
@@ -14445,6 +14514,7 @@ async function abrirArmarDelDia(){
     _puestaAlDiaProm=(async()=>{
       try{ await soltarNoAprobadasDeRecorridos(); }catch(e){}
       try{ await barrerEnTransitoColgado(); }catch(e){}
+      try{ await validarSinConfirmarVencidas(); }catch(e){}
       try{ await corregirBolsinesMalAsignados(); }catch(e){}
       try{ await asignarPendientesEnFabrica(); }catch(e){}
     })().finally(()=>{ _puestaAlDiaProm=null; S.armadoActualizando=false; if(!_arrP) render(); });
@@ -17427,7 +17497,7 @@ function renderSalirSoloModal(){
     <p style="font-size:14.5px;color:var(--muted);margin:0 0 16px;line-height:1.5">Vas a salir con <strong>${escH(a?codigoArmado(a):"el recorrido")}</strong> como <strong>único repartidor</strong>.<br>¿Estás seguro de que va un solo repartidor?</p>
     ${d.compa?`<div style="text-align:left">
         <label style="font-size:13px;font-weight:600">DNI o código de tu compañero</label>
-        <input id="solo-dni2" class="inp" style="margin-top:4px" type="password" inputmode="numeric" autocomplete="off" value="${escH(d.dni2||"")}" oninput="S.salirSolo.dni2=this.value;S.salirSolo.err=''" onkeydown="if(event.key==='Enter')salirConCompa()"/>
+        <input id="solo-dni2" class="inp inp-oculto" style="margin-top:4px" type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" autocomplete="off" value="${escH(d.dni2||"")}" oninput="S.salirSolo.dni2=this.value;S.salirSolo.err=''" onkeydown="if(event.key==='Enter')salirConCompa()"/>
         ${d.err?`<span class="err-msg" style="display:block">${escH(d.err)}</span>`:""}
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
@@ -17617,6 +17687,8 @@ function estoyEnLista(){
   // En una sucursal: lo aprobado que sale de acá y todavía no marcaron «Lista para retirar» (para que sepa qué se tiene que llevar)
   let porPreparar=[];
   if(!e.fabrica && !e.base){
+    if(e.armado){ const mias=S.requests.filter(r=>listaPorAsignacion(r) && r.armadoId===e.armado.id && normNotif(origenLabel(r))===n && !retirarFinal.includes(r)
+        && !(noLlevaBolsines(e.armado) && r.tipoPedido==="bolsin")); retirarFinal=[...retirarFinal, ...mias]; }   // asignada a su recorrido = lista
     porPreparar=S.requests.filter(r=>faltaPrepararEnOrigen(r) && normNotif(origenLabel(r))===n && !retirarFinal.includes(r) && !(enArmadoAbierto(r) && r.armadoId!==e.armado?.id));
     if(e.armado && noLlevaBolsines(e.armado)) porPreparar=porPreparar.filter(r=>r.tipoPedido!=="bolsin");
   }
@@ -17709,7 +17781,7 @@ function renderEstoyEn(){
         <button class="btn btn-md ${e.conCompa?"btn-ghost":"btn-teal"}" onclick="S.estoyEn.conCompa=false;S.estoyEn.dni2='';render()">Voy solo</button>
         <button class="btn btn-md ${e.conCompa?"btn-teal":"btn-ghost"}" onclick="S.estoyEn.conCompa=true;render();setTimeout(()=>document.getElementById('qr-acomp')?.focus(),80)">Voy con un compañero</button>
       </div>
-      ${e.conCompa?`<input id="qr-acomp" class="inp" style="margin-top:10px" type="password" inputmode="numeric" autocomplete="off" placeholder="DNI o código de tu compañero" value="${escH(e.dni2||"")}" oninput="S.estoyEn.dni2=this.value"/>
+      ${e.conCompa?`<input id="qr-acomp" class="inp inp-oculto" style="margin-top:10px" type="text" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="numeric" autocomplete="off" placeholder="DNI o código de tu compañero" value="${escH(e.dni2||"")}" oninput="S.estoyEn.dni2=this.value"/>
         <div class="ar-sub" style="margin-top:4px">Así lo que le entreguen a cualquiera de los dos queda en el mismo recorrido.</div>`:""}
     </div>
     <div class="card qr-iniciar">
@@ -23156,6 +23228,10 @@ async function sincronizarSolicitudes(){
   return _syncSolProm;
 }
 setInterval(()=>{ if(!document.hidden) sincronizarSolicitudes(); }, 60000);
+// a las 00 (y cada 10 min) una sesión de Logística/Admin valida las «Entregada (sin confirmar)» del día anterior
+let _ultValidaSC="";
+setInterval(()=>{ if(S.view!=="app" || !["logistica","admin"].includes(S.user?.rol)) return; const k=hoyLocalISO()+"-"+Math.floor(Date.now()/600000);
+  if(k!==_ultValidaSC){ _ultValidaSC=k; validarSinConfirmarVencidas(); } }, 60000);
 // Nada queda en tránsito más de 3 h: se revisa cada 10 min con la app de Logística abierta (antes solo al abrir
 // «Armar», y si nadie entraba se cerraba recién al otro día, con la hora de ese momento)
 let _ultRevisionTransito=0;
