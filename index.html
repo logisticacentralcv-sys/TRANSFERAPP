@@ -76,6 +76,26 @@ footer{border-top:1px solid var(--border);padding:10px 20px;display:flex;justify
 .erb-de{display:block;font-size:12px;color:var(--faint)}
 .erb-dest{font-weight:700;font-size:13px;white-space:nowrap}
 @media(max-width:620px){ .erb-it{grid-template-columns:auto minmax(0,1fr)} .erb-dest{grid-column:2} }
+.cal-prod-desp{position:absolute;left:0;right:0;top:74px;z-index:60;max-height:360px;overflow-y:auto;padding:6px;box-shadow:0 12px 32px #000a}
+.cal-prod-desp-tit{padding:6px 10px 8px;font-size:12px;color:#a9b8d0;text-transform:uppercase;letter-spacing:.08em}
+.cal-prod-op{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer}
+.cal-prod-op:hover{background:var(--s2)}
+.cal-prod-op.on{background:#4f9eff18}
+.cal-prod-op.todos{display:block;color:var(--blue);font-weight:700;font-size:14px;border-bottom:1px solid var(--border);border-radius:8px 8px 0 0;margin-bottom:4px}
+.cal-prod-chk{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border2);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff}
+.cal-prod-op.on .cal-prod-chk{background:var(--blue);border-color:var(--blue)}
+.cal-prod-nom{font-size:15px;font-weight:600;color:var(--text);min-width:0}
+.cal-prod-n{font-size:13px;color:#a9b8d0;white-space:nowrap}
+.cal-prod-elegidos{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.cal-prod-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-radius:999px;background:#4f9eff22;border:1px solid #4f9eff66;font-size:13.5px;font-weight:700}
+.cal-prod-tag button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px}
+.cal-prod-tag button:hover{color:var(--text)}
+.cal-pdf{display:flex;justify-content:flex-end;margin-top:12px}
+.cal-ctrl-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.cal-ctrl-lbl{font-size:13px;font-weight:700;color:#a9b8d0;text-transform:uppercase;letter-spacing:.07em;margin-right:6px}
+.cal-ctrl-ayuda{flex-basis:100%;font-size:12.5px;color:var(--muted);line-height:1.45}
+.cal-ctrl-aviso{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 16px;margin-bottom:16px;border-radius:12px;background:#f5a62312;border:1px solid #f5a62366;font-size:14px;color:var(--text)}
+.cal-ctrl-aviso .btn{margin-left:auto}
 .inp-oculto{-webkit-text-security:disc;text-security:disc;letter-spacing:.08em}
 .inp-oculto::placeholder{letter-spacing:normal}
 .inp:-webkit-autofill,.inp:-webkit-autofill:hover,.inp:-webkit-autofill:focus{-webkit-text-fill-color:var(--text);caret-color:var(--text);-webkit-box-shadow:0 0 0 1000px var(--s2) inset;transition:background-color 99999s}
@@ -2104,7 +2124,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261229-0957";
+const APP_VERSION = "20261230-1506";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -2538,7 +2558,7 @@ let S = {
   devolucionFiltroFecha: "",
   devolucionFiltroProducto: "",
   devolucionFiltroTipo: "", estoyEn: null, viajesCache: {}, pickeoDni: null, reclamoVista: "pendientes", reclamoProveedor: "", reclamoQuery: "", reclamoAbierto: {}, reclamoPend: null, provPorProducto: {}, provFalta: false, provCargando: false, pickeo: null, evalSecos: {},
-  tabCalidad: "metricas", calidadDesde: "", calidadHasta: "", calidadProducto: "", calidadMetrica: "kg", calidadProdAbierto: false, calidadMotivoSel: "", calidadDiaSel: "", calidadSucursal: "", devMetCategoria: "",
+  tabCalidad: "metricas", calidadDesde: "", calidadHasta: "", calidadProducto: "", calidadProds: [], calidadProdBusca: "", calidadMetrica: "kg", calidadProdAbierto: false, calidadMotivoSel: "", calidadDiaSel: "", calidadSucursal: "", devMetCategoria: "",
   tabDevGestor: "activas",
   devolucionAccionId: "", // id de la devolución que se está confirmando/rechazando
   devolucionAccionTipo: "", // "confirmar" | "noConfirmar"
@@ -6501,7 +6521,21 @@ function renderConfigReingreso(){
 
 // ── Métricas: reingreso a producción ──
 // Solo lo que Producción controló (lo marcado «⏭️ No se controló» no cuenta). q: filtro de producto (como el resto de las métricas)
-const _coincideProd=(x,q)=>{ const nq=normNotif(q||""); return !nq || normNotif(x.descripcion||"").includes(nq) || normNotif(x.codigoInterno||"").includes(nq); };
+const _coincideProd=(x,q)=>{
+  if(Array.isArray(q)) return !q.length || q.some(n=>normNotif(n)===normNotif(x.descripcion||""));
+  const nq=normNotif(q||""); return !nq || normNotif(x.descripcion||"").includes(nq) || normNotif(x.codigoInterno||"").includes(nq); };
+// Cómo está cada devolución: ✅ controlada en fábrica (la encargada, Producción o el pickeo) · 📥 llegó y falta controlarla ·
+// 🚚 cargada, todavía no llegó. La carne (desperdicios) no tiene control: se registra con fotos.
+const CONTROL_DEV={ctrl:"✅ Controladas", recibida:"📥 Llegaron sin controlar", camino:"🚚 Todavía no llegaron"};
+function controlDev(d){
+  if(esCarne(d)) return "carne";
+  if(["Confirmada","No confirmada","Clasificada","Rechazada"].includes(d.estado)
+     || productosDeDevolucion(d).some(x=>x.controladoAt || (x.produccion && !x.produccion.sinControl))) return "ctrl";
+  if(LLEGO_A_FABRICA.includes(d.estado) || d.dejadoFabricaAt) return "recibida";
+  return "camino";
+}
+// lo que se contó en fábrica, si ya la controlaron; si no, lo que cargó la sucursal
+const _cantControlada=(p,ctrl)=>ctrl && p.cantidadRecibida!==undefined && p.cantidadRecibida!==null && p.cantidadRecibida!=="" ? (+p.cantidadRecibida||0) : (+p.cantidad||0);
 function lineasReingresoMet(devs, q){
   const out=[];
   devs.filter(esFresco).forEach(d=>{ const f=(d.createdAt||"").slice(0,10);
@@ -8278,17 +8312,25 @@ function metSeleccionarEstado(label){
   if(S.metEstadoSel) setTimeout(()=>{ document.getElementById("met-detalle-estado")?.scrollIntoView({behavior:"smooth",block:"start"}); },80);
 }
 
-function calidadFiltrarProducto(nombre){
-  S.calidadProducto = nombre;
-  S.calidadProdAbierto = false;
+// Productos elegidos para analizar (uno o varios)
+function calidadToggleProducto(nombre){
+  const l=S.calidadProds||[], i=l.findIndex(n=>normNotif(n)===normNotif(nombre));
+  S.calidadProds = i>=0 ? l.filter((_,j)=>j!==i) : [...l, nombre];
+  S.calidadMotivoSel=""; S.calidadDiaSel="";
   render();
+}
+function calidadAgregarProductos(nombres){
+  const l=[...(S.calidadProds||[])]; nombres.forEach(n=>{ if(!l.some(x=>normNotif(x)===normNotif(n))) l.push(n); });
+  S.calidadProds=l; S.calidadProdBusca=""; S.calidadMotivoSel=""; S.calidadDiaSel="";
+  const el=document.getElementById("calidad-prod-input"); if(el) el.value="";   // el campo con foco no lo pisa el redibujado
+  render();
+}
+function calidadFiltrarProducto(nombre){   // desde un ranking: lo suma a lo que se está analizando
+  calidadToggleProducto(nombre);
   window.scrollTo({top:0,behavior:"smooth"});
 }
-function calidadElegirProducto(nombre){
-  S.calidadProducto = nombre;
-  S.calidadProdAbierto = false;
-  render();
-}
+function calidadElegirProducto(nombre){ calidadToggleProducto(nombre); }
+function calidadElegirControl(k){ S.devMetControl=k; try{ localStorage.setItem("tl_dev_control", k); }catch(e){} S.calidadMotivoSel=""; S.calidadDiaSel=""; render(); }
 // Tocar una porción de la dona: se marca y se baja al detalle de
 // dónde sale ese porcentaje. Tocarla de nuevo la desmarca.
 function calidadSeleccionarMotivo(label){
@@ -8607,7 +8649,10 @@ function cardCarneMetricas(devs, items, devsCebo){
 }
 function renderMetricasDevoluciones(){
   const desde=S.calidadDesde||"", hasta=S.calidadHasta||"";
-  const q=(S.calidadProducto||"").trim();
+  const prodSel=(S.calidadProds||[]).filter(Boolean), q=prodSel;
+  const qTxt=prodSel.length===1?prodSel[0]:prodSel.length?`${prodSel.length} productos elegidos`:"";
+  const busca=(S.calidadProdBusca||"").trim();
+  if(S.devMetControl===undefined){ try{ S.devMetControl=localStorage.getItem("tl_dev_control")||""; }catch(e){ S.devMetControl=""; } }
   let metrica=S.calidadMetrica||"kg";
   // Calidad tiene una categoría fija (Fresco); el resto elige: todas o una.
   const catFija=categoriaDevolucionFija();
@@ -8627,9 +8672,11 @@ function renderMetricasDevoluciones(){
   const devsCebo=devs.filter(esCeboDev); devs=devs.filter(d=>!esCeboDev(d));
 
   let items=[];
+  const ctrlDe=new Map(devs.map(d=>[d.id, controlDev(d)]));
   devs.forEach(d=>{
+    const ctrl=ctrlDe.get(d.id)==="ctrl";
     productosDeDevolucion(d).forEach(p=>{
-      items.push({...p, devId:d.id, sucursal:d.sucursal||"—", fecha:d.createdAt?d.createdAt.slice(0,10):"?"});
+      items.push({...p, cantidadDeclarada:p.cantidad, cantidad:_cantControlada(p,ctrl), devId:d.id, sucursal:d.sucursal||"—", fecha:d.createdAt?d.createdAt.slice(0,10):"?"});
     });
   });
   const esKg=u=>normNotif(u||"")==="kg";
@@ -8643,12 +8690,18 @@ function renderMetricasDevoluciones(){
     o.veces++; if(esKg(p.unidad)) o.kg+=(+p.cantidad||0);
   });
 
-  if(q){
-    const nq=normNotif(q);
-    items=items.filter(p=>normNotif(p.descripcion||"").includes(nq)||normNotif(p.codigoInterno||"").includes(nq));
+  if(prodSel.length){
+    items=items.filter(p=>_coincideProd(p, prodSel));
     const ids=new Set(items.map(p=>p.devId));
     devs=devs.filter(d=>ids.has(d.id));
   }
+  // controladas / llegaron sin controlar / todavía no llegaron
+  const nCtrl={ctrl:0,recibida:0,camino:0,carne:0}; devs.forEach(d=>{ nCtrl[ctrlDe.get(d.id)]++; });
+  const verCtrl=cat==="Carne"?"":(CONTROL_DEV[S.devMetControl]?S.devMetControl:"");
+  if(verCtrl){ devs=devs.filter(d=>ctrlDe.get(d.id)===verCtrl); const ids=new Set(devs.map(d=>d.id)); items=items.filter(p=>ids.has(p.devId)); }
+  const nSinCtrl=nCtrl.recibida+nCtrl.camino;
+  _ultMetDev={devs, prodSel, filtros:[cat?`Categoría ${cat}`:"Todas las categorías", desde||hasta?`${desde?fechaCortaISO(desde):"desde el inicio"} → ${hasta?fechaCortaISO(hasta):"hoy"}`:"Todas las fechas",
+    sucSel?`Sucursal ${sucSel}`:"Todas las sucursales", verCtrl?CONTROL_DEV[verCtrl].replace(/^\S+\s/,""):"Todas las cargadas", prodSel.length?`Productos: ${prodSel.join(", ")}`:"Todos los productos"]};
 
   const totalKg=items.filter(p=>esKg(p.unidad)).reduce((a,p)=>a+(+p.cantidad||0),0);
   const totalUnid=items.filter(p=>!esKg(p.unidad)).reduce((a,p)=>a+(+p.cantidad||0),0);
@@ -8700,34 +8753,36 @@ function renderMetricasDevoluciones(){
   });
   const detalleOrd=Object.values(detalle).sort((a,b)=>b.cantidad-a.cantidad);
 
-  // ── Desplegable de productos (solo los que se devolvieron) ──
-  const nq=normNotif(q);
-  const sugerencias=Object.entries(catalogo)
-    .filter(([k])=>!nq || normNotif(k).includes(nq))
-    .sort((a,b)=>b[1].veces-a[1].veces).slice(0,10);
+  // ── Desplegable de productos (solo los que se devolvieron): se pueden elegir varios ──
+  const nq=normNotif(busca), elegido=k=>prodSel.some(n=>normNotif(n)===normNotif(k));
+  const coinciden=Object.entries(catalogo).filter(([k])=>!nq || normNotif(k).includes(nq)).sort((a,b)=>b[1].veces-a[1].veces);
+  const sugerencias=coinciden.slice(0, nq?30:12);
+  const jsArg=v=>JSON.stringify(v).replace(/'/g,"&apos;");
+  const sinElegir=coinciden.filter(([k])=>!elegido(k)).map(([k])=>k);
   const desplegable = (S.calidadProdAbierto && sugerencias.length) ? `
-    <div class="card" style="position:absolute;left:0;right:0;top:74px;z-index:60;max-height:340px;overflow-y:auto;padding:6px;box-shadow:0 12px 32px #000a">
-      <div style="padding:6px 10px 8px;font-size:12px;color:#a9b8d0;text-transform:uppercase;letter-spacing:.08em">${nq?"Coincidencias":"Más devueltos"}</div>
+    <div class="card cal-prod-desp">
+      <div class="cal-prod-desp-tit">${nq?"Coincidencias":"Más devueltos"} · tocá para sumar o sacar</div>
+      ${nq&&sinElegir.length>1?`<div class="cal-prod-op todos" onmousedown='event.preventDefault();calidadAgregarProductos(${jsArg(sinElegir)})'>➕ Elegir los ${sinElegir.length} que dicen «${escH(busca)}»</div>`:""}
       ${sugerencias.map(([k,v])=>`
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;cursor:pointer"
-          onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''"
-          onmousedown='calidadElegirProducto(${JSON.stringify(k).replace(/'/g,"&apos;")})'>
-          <span style="font-size:15px;font-weight:600;color:var(--text)">${escH(k)}</span>
-          <span style="font-size:13px;color:#a9b8d0;flex-shrink:0">${v.veces} ${v.veces===1?"vez":"veces"}${v.kg?` · ${fmtNum(v.kg)} kg`:""}</span>
+        <div class="cal-prod-op ${elegido(k)?"on":""}" onmousedown='event.preventDefault();calidadToggleProducto(${jsArg(k)})'>
+          <span class="cal-prod-chk">${elegido(k)?"✓":""}</span>
+          <span class="cal-prod-nom">${escH(k)}</span>
+          <span class="cal-prod-n">${v.veces} ${v.veces===1?"vez":"veces"}${v.kg?` · ${fmtNum(v.kg)} kg`:""}</span>
         </div>`).join("")}
     </div>`:"";
 
-  const hayFiltros = !!(desde||hasta||q||sucSel||(!catFija&&cat));
+  const hayFiltros = !!(desde||hasta||prodSel.length||sucSel||(!catFija&&cat)||verCtrl);
   const chip=(txt,extra="")=>`<span style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#4f9eff22;border:1px solid #4f9eff66;font-size:14px;font-weight:600;color:var(--text)">${txt}${extra}</span>`;
   const barraSticky = `
   <div id="cal-sticky" style="${hayFiltros?"":"display:none;"}position:sticky;top:var(--nav-h,56px);z-index:45;margin:-4px 0 18px;padding:10px 14px;border-radius:12px;background:#111827f5;border:1px solid #4f9eff55;box-shadow:0 8px 22px #000b;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <span style="font-size:13px;color:#a9b8d0">Analizando:</span>
-    ${q?chip(`🔎 ${escH(q)}`,`<button style="background:none;border:0;color:var(--text);cursor:pointer;font-size:15px;line-height:1" onclick="S.calidadProducto='';render()">✕</button>`):chip("Todos los productos")}
+    ${prodSel.length?prodSel.map(n=>chip(`🔎 ${escH(n)}`,`<button style="background:none;border:0;color:var(--text);cursor:pointer;font-size:15px;line-height:1" onclick='calidadToggleProducto(${jsArg(n)})'>✕</button>`)).join(""):chip("Todos los productos")}
+    ${verCtrl?chip(escH(CONTROL_DEV[verCtrl]),`<button style="background:none;border:0;color:var(--text);cursor:pointer;font-size:15px;line-height:1" onclick="calidadElegirControl('')">✕</button>`):""}
     ${(desde||hasta)?chip(`📅 ${desde?fechaCortaISO(desde):"…"} → ${hasta?fechaCortaISO(hasta):"hoy"}`):""}
     ${(!catFija&&cat)?chip(`🏷️ ${cat}`,`<button style="background:none;border:0;color:var(--text);cursor:pointer;font-size:15px;line-height:1" onclick="S.devMetCategoria='';S.calidadMotivoSel='';render()">✕</button>`):""}
     ${sucSel?chip(`🏪 ${escH(sucSel)}`,`<button style="background:none;border:0;color:var(--text);cursor:pointer;font-size:15px;line-height:1" onclick="S.calidadSucursal='';render()">✕</button>`):""}
     <span style="margin-left:auto;font-size:13px;color:#a9b8d0">${devs.length} ${devs.length!==1?"devoluciones":"devolución"} · ${items.length} línea${items.length!==1?"s":""}</span>
-    <button class="btn btn-ghost btn-sm" onclick="S.calidadDesde='';S.calidadHasta='';S.calidadProducto='';S.calidadSucursal='';S.devMetCategoria='';S.calidadMotivoSel='';S.calidadDiaSel='';render()">✕ Limpiar</button>
+    <button class="btn btn-ghost btn-sm" onclick="S.calidadDesde='';S.calidadHasta='';S.calidadProds=[];S.calidadProdBusca='';S.calidadSucursal='';S.devMetCategoria='';S.calidadMotivoSel='';S.calidadDiaSel='';calidadElegirControl('')">✕ Limpiar</button>
   </div>`;
 
   const topProd=rankingProd[0], topMotivo=datosMotivo[0];
@@ -8778,7 +8833,7 @@ function renderMetricasDevoluciones(){
     detalleMotivo=`
     <div id="calidad-detalle-motivo" class="card" style="${cardStyle};border-left:5px solid ${motSel.color};scroll-margin-top:130px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-        ${tituloGrafico(`${pctTxt(motSel.valor,items.length)} de "${escH(motSel.label)}"`, `${motSel.valor} producto${motSel.valor!==1?"s":""} devuelto${motSel.valor!==1?"s":""} por este motivo${q?` · solo "${escH(q)}"`:""}`)}
+        ${tituloGrafico(`${pctTxt(motSel.valor,items.length)} de "${escH(motSel.label)}"`, `${motSel.valor} producto${motSel.valor!==1?"s":""} devuelto${motSel.valor!==1?"s":""} por este motivo${qTxt?` · solo "${escH(qTxt)}"`:""}`)}
         <button class="btn btn-ghost btn-sm" onclick="calidadSeleccionarMotivo('${escH(motSel.label).replace(/'/g,"&#39;")}')">✕ Cerrar</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px">
@@ -8831,8 +8886,15 @@ function renderMetricasDevoluciones(){
     ${!catFija?`
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
       <span style="font-size:13px;font-weight:700;color:#a9b8d0;text-transform:uppercase;letter-spacing:.07em;margin-right:6px">Categoría</span>
-      ${["",...cats].map(k=>`<button class="btn ${cat===k?"btn-primary":"btn-ghost"} btn-sm" ${cat===k&&k?`style="border-color:${COLOR_CAT[k]}"`:""} onclick="S.devMetCategoria='${k}';S.devMetVer='';S.calidadMotivoSel='';S.calidadProducto='';S.calidadSucursal='';S.calidadDiaSel='';render()">${k==="Carne"?"🥩 Carne (desperdicios)":k||"Todas"}</button>`).join("")}
+      ${["",...cats].map(k=>`<button class="btn ${cat===k?"btn-primary":"btn-ghost"} btn-sm" ${cat===k&&k?`style="border-color:${COLOR_CAT[k]}"`:""} onclick="S.devMetCategoria='${k}';S.devMetVer='';S.calidadMotivoSel='';S.calidadProds=[];S.calidadProdBusca='';S.calidadSucursal='';S.calidadDiaSel='';render()">${k==="Carne"?"🥩 Carne (desperdicios)":k||"Todas"}</button>`).join("")}
     </div>`:""}
+    ${cat!=="Carne"?`
+    <div class="cal-ctrl-fila">
+      <span class="cal-ctrl-lbl">Estado</span>
+      <button class="btn ${!verCtrl?"btn-primary":"btn-ghost"} btn-sm" onclick="calidadElegirControl('')">Todas las cargadas <span class="tab-n">${nCtrl.ctrl+nCtrl.recibida+nCtrl.camino+nCtrl.carne}</span></button>
+      ${Object.entries(CONTROL_DEV).map(([k,t])=>`<button class="btn ${verCtrl===k?"btn-primary":"btn-ghost"} btn-sm cal-ctrl-${k}" onclick="calidadElegirControl('${k}')">${t} <span class="tab-n">${nCtrl[k]}</span></button>`).join("")}
+      <span class="cal-ctrl-ayuda">Controlada = la revisó en fábrica la encargada, Producción o el pickeo: sus kilos son los que se contaron. Sin controlar, son los que cargó la sucursal.${nCtrl.carne&&!cat?` La carne (desperdicios) no tiene control: entra solo en «Todas».`:""}</span>
+    </div>`:`<div class="cal-ctrl-ayuda" style="margin:-6px 0 14px">La carne (desperdicios) no tiene control en fábrica: es lo que registró la sucursal, con fotos.</div>`}
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
       <div class="field" style="margin-bottom:0">
         <label>Desde</label>
@@ -8850,14 +8912,18 @@ function renderMetricasDevoluciones(){
         </select>
       </div>
       <div class="field" style="margin-bottom:0;flex:1;min-width:240px;position:relative">
-        <label>Producto</label>
-        <input id="calidad-prod-input" class="inp" type="text" autocomplete="off" placeholder="🔎 Buscá un producto devuelto o su código..." value="${escH(S.calidadProducto||"")}"
-          oninput="S.calidadProducto=this.value;S.calidadProdAbierto=true;render()"
+        <label>Productos${prodSel.length?` · ${prodSel.length} elegido${prodSel.length!==1?"s":""}`:""}</label>
+        <input id="calidad-prod-input" class="inp" type="text" autocomplete="off" placeholder="🔎 Buscá productos devueltos (podés elegir varios)…" value="${escH(busca)}"
+          onkeydown="if(event.key==='Escape'){S.calidadProdAbierto=false;this.blur();render()}"
+          oninput="S.calidadProdBusca=this.value;S.calidadProdAbierto=true;render()"
           onfocus="if(!S.calidadProdAbierto){S.calidadProdAbierto=true;render()}"
           onblur="setTimeout(()=>{ if(S.calidadProdAbierto){S.calidadProdAbierto=false;render()} },180)"/>
         ${desplegable}
       </div>
     </div>
+    ${cat!=="Carne"?`<div class="cal-pdf"><button class="btn btn-ghost btn-sm" onclick="imprimirReporteDevoluciones()" title="Con los filtros de arriba">🖨️ PDF por artículo: cargado · ingresó · reingresó · desperdicio</button></div>`:""}
+    ${prodSel.length?`<div class="cal-prod-elegidos">${prodSel.map(n=>`<span class="cal-prod-tag">${escH(n)}<button title="Sacar" onclick='calidadToggleProducto(${jsArg(n)})'>✕</button></span>`).join("")}
+      <button class="btn btn-ghost btn-sm" onclick="S.calidadProds=[];render()">Sacar todos</button></div>`:""}
   </div>
 
   ${barraSticky}
@@ -8869,13 +8935,15 @@ function renderMetricasDevoluciones(){
     ${statCard("🏪","SUCURSALES", new Set(devs.map(d=>d.sucursal||"—")).size, "var(--purple)")}
     ${hayReingreso?statCard("↩️",`KG REINGRESADOS${mReing.pct!==null?` · ${mReing.pct}%`:""}`, fmtNum(Math.round(mReing.reKg*10)/10), "#2ecc7a", "S.devMetVer='reing';render()"):""}
   </div>
+  ${!verCtrl && cat!=="Carne" && nSinCtrl ? `<div class="cal-ctrl-aviso"><span>⚠️ Incluye <strong>${nSinCtrl}</strong> devolucion${nSinCtrl!==1?"es":""} que nadie controló todavía (${nCtrl.recibida} ${nCtrl.recibida===1?"llegó":"llegaron"} a fábrica sin controlar, ${nCtrl.camino} todavía no ${nCtrl.camino===1?"llegó":"llegaron"}): sus kilos son los que cargó la sucursal.</span>
+    <button class="btn btn-ghost btn-sm" onclick="calidadElegirControl('ctrl')">Ver solo las controladas</button></div>` : ""}
   ${ver==="carne" ? cardCarneMetricas(devs, items, devsCebo) : ""}
 
   <div id="cal-dest-slot">${(topProd||topMotivo)?`
   <div id="cal-dest" class="card" style="padding:12px 18px;margin-bottom:16px;border-left:4px solid var(--amber);display:flex;align-items:baseline;gap:10px 16px;flex-wrap:wrap">
     <span style="font-size:13px;font-weight:700;color:#a9b8d0;text-transform:uppercase;letter-spacing:.07em">🔎 Destacado</span>
     <span style="font-size:16px;line-height:1.45;color:var(--text)">
-      ${topProd&&!q?`Lo que más se devuelve: <strong style="color:var(--amber)">${escH(topProd[0])}</strong> (${topProd[1].veces} ${topProd[1].veces===1?"vez":"veces"}${topProd[1].kg?`, ${fmtNum(topProd[1].kg)} kg`:""}). `:""}
+      ${topProd&&!prodSel.length?`Lo que más se devuelve: <strong style="color:var(--amber)">${escH(topProd[0])}</strong> (${topProd[1].veces} ${topProd[1].veces===1?"vez":"veces"}${topProd[1].kg?`, ${fmtNum(topProd[1].kg)} kg`:""}). `:""}
       ${topMotivo?`Motivo principal: <strong style="color:${topMotivo.color}">${escH(topMotivo.label)}</strong> (${pctTxt(topMotivo.valor,items.length)}).`:""}
     </span>
   </div>`:""}</div>
@@ -8907,7 +8975,7 @@ function renderMetricasDevoluciones(){
   ${ver==="reing"?(renderCardReingreso(devs, q)||`<div id="cal-reingreso" class="card" style="${cardStyle}">${tituloGrafico("🏭 Reingreso a producción")}<p style="color:#a9b8d0;font-size:14px;padding:10px 0">Todavía no hay frescos controlados por Producción con estos filtros.</p></div>`):""}
 
   ${ver==="motivo"?`<div id="cal-motivo" class="card" style="${cardStyle}">
-    ${tituloGrafico("¿Por qué se devuelve?", q?`Motivos de "${escH(q)}" · tocá una porción para ver de dónde sale`:"Reparto por motivo · tocá una porción para ver qué productos y sucursales lo explican")}
+    ${tituloGrafico("¿Por qué se devuelve?", qTxt?`Motivos de "${escH(qTxt)}" · tocá una porción para ver de dónde sale`:"Reparto por motivo · tocá una porción para ver qué productos y sucursales lo explican")}
     ${datosMotivo.length?`
     <div style="display:flex;gap:32px;align-items:center;flex-wrap:wrap;justify-content:center">
       ${donutPorcentajes("motivo",datosMotivo,280,"productos devueltos",motSel?motSel.label:"","calidadSeleccionarMotivo")}
@@ -8923,7 +8991,7 @@ function renderMetricasDevoluciones(){
   </div>`:""}
 
   ${ver==="suc"?`<div id="cal-suc" class="card" style="${cardStyle}">
-    ${tituloGrafico("Sucursales con más devoluciones", `${q?`Sucursales que devuelven "${escH(q)}" · `:""}Ordenadas por ${rkSuc.unidad} devuelt${rkSuc.unidad==="kg"?"os":"as"} · pasá el mouse para ver cuántas devoluciones fueron`)}
+    ${tituloGrafico("Sucursales con más devoluciones", `${qTxt?`Sucursales que devuelven "${escH(qTxt)}" · `:""}Ordenadas por ${rkSuc.unidad} devuelt${rkSuc.unidad==="kg"?"os":"as"} · pasá el mouse para ver cuántas devoluciones fueron`)}
     ${barrasHorizontales(rkSuc.filas,"#2de0c4",rkSuc.total)}${notaRanking(rkSuc)}
   </div>`:""}
 
@@ -14415,6 +14483,95 @@ ${vuelven.length?caja(`↩️ Al volver, dejá en ${e(ex.fin)}`, vuelven, "volve
 <div class="firma">Firma repartidor: ______________________</div>
 <script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>
 </body></html>`;
+}
+// ═══ Devoluciones: PDF por artículo (cargado, ingresó, reingresó, desperdicio, sin definir) ═══
+// Usa los mismos filtros que se están viendo en Métricas de devoluciones.
+let _ultMetDev=null;
+function destinoLineaDev(d, x){
+  const ctrl=controlDev(d)==="ctrl", cargado=+x.cantidad||0, cant=_cantControlada(x, ctrl);
+  const llego=ctrl || LLEGO_A_FABRICA.includes(d.estado) || !!d.dejadoFabricaAt;
+  const o={cargado, ingreso:0, re:0, de:0, otro:0, sinDef:0};
+  if(!llego) return o;                                   // todavía no llegó a fábrica
+  o.ingreso=cant;
+  if(esFresco(d)){
+    if(esReutilizable(x)){                                // Producción decide cuánto reingresa
+      if(x.produccion && !x.produccion.sinControl){ o.re=+x.produccion.reingresa||0; o.de=+x.produccion.descarte||0; }
+    } else o.de=cant;                                     // el resto de los frescos se descarta
+  } else if(d.tipoDevolucion==="Secos" && x.clasificacion){
+    const c=x.clasificacion; o.re=(+c.stock||0)+(+c.comedor||0); o.otro=+c.cambio||0;
+  }
+  o.sinDef=Math.max(0, Math.round((o.ingreso-o.re-o.de-o.otro)*1000)/1000);
+  return o;
+}
+function reportePorArticulo(devs, prodSel){
+  const filas={}, tot={kg:{cargado:0,ingreso:0,re:0,de:0,otro:0,sinDef:0}, u:{cargado:0,ingreso:0,re:0,de:0,otro:0,sinDef:0}};
+  devs.filter(d=>!esCarne(d) && d.estado!=="Rechazada").forEach(d=>productosDeDevolucion(d).forEach(x=>{
+    if(prodSel && prodSel.length && !_coincideProd(x, prodSel)) return;   // solo los productos elegidos
+    const kg=normNotif(x.unidad||"")==="kg", k=(x.descripcion||"Sin descripción")+"|"+(kg?"kg":(x.unidad||"u"));
+    const f=filas[k]=filas[k]||{articulo:x.descripcion||"Sin descripción", codigo:x.codigoInterno||"", unidad:kg?"kg":(x.unidad||"u"), kg, veces:0, cargado:0,ingreso:0,re:0,de:0,otro:0,sinDef:0};
+    const o=destinoLineaDev(d, x); f.veces++; if(!f.codigo&&x.codigoInterno) f.codigo=x.codigoInterno;
+    ["cargado","ingreso","re","de","otro","sinDef"].forEach(c=>{ f[c]+=o[c]; tot[kg?"kg":"u"][c]+=o[c]; });
+  }));
+  return {filas:Object.values(filas).sort((a,b)=>(b.kg-a.kg)||(b.ingreso-a.ingreso)||(b.cargado-a.cargado)), tot};
+}
+function imprimirReporteDevoluciones(){
+  const m=_ultMetDev; if(!m){ toast("Abrí Métricas de devoluciones primero","warn"); return; }
+  const {filas, tot}=reportePorArticulo(m.devs, m.prodSel), e=escH;
+  if(!filas.length){ toast("No hay devoluciones con estos filtros","warn"); return; }
+  const n=v=>{ const r=Math.round(v*10)/10; return r?fmtNum(r):"—"; }, pct=(a,b)=>b>0?`${Math.round(a/b*100)}%`:"—";
+  const hayOtro=filas.some(f=>f.otro>0), K=tot.kg;
+  const fila=f=>`<tr><td><b>${e(f.articulo)}</b>${f.codigo?`<div class="sub">${e(f.codigo)}</div>`:""}</td>
+    <td class="n">${n(f.cargado)}</td><td class="n">${n(f.ingreso)}</td><td class="n re">${n(f.re)}</td><td class="n de">${n(f.de)}</td>
+    ${hayOtro?`<td class="n">${n(f.otro)}</td>`:""}<td class="n sd">${n(f.sinDef)}</td><td class="n"><b>${pct(f.re,f.ingreso)}</b></td><td class="u">${e(f.unidad)}</td></tr>`;
+  const totFila=(t,u,txt)=>`<tr class="tot"><td>${txt}</td><td class="n">${n(t.cargado)}</td><td class="n">${n(t.ingreso)}</td><td class="n re">${n(t.re)}</td><td class="n de">${n(t.de)}</td>
+    ${hayOtro?`<td class="n">${n(t.otro)}</td>`:""}<td class="n sd">${n(t.sinDef)}</td><td class="n">${pct(t.re,t.ingreso)}</td><td class="u">${u}</td></tr>`;
+  const kgF=filas.filter(f=>f.kg), uF=filas.filter(f=>!f.kg);
+  const barra=K.ingreso>0?`<div class="barra">${[["re",K.re],["de",K.de],["ot",K.otro],["sd",K.sinDef]].filter(x=>x[1]>0).map(([c,v])=>`<span class="${c}" style="width:${v/K.ingreso*100}%"></span>`).join("")}</div>`:"";
+  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Devoluciones por artículo</title><style>
+@page{size:A4;margin:12mm}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:12px;margin:0}
+.cab{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:10px}
+h1{font-size:19px;margin:0}.cab .d{font-size:11px;text-align:right;line-height:1.5;color:#333}
+.filtros{font-size:11px;color:#333;margin-bottom:10px;line-height:1.5}
+.res{display:grid;grid-template-columns:repeat(${hayOtro?6:5},1fr);gap:8px;margin-bottom:8px}
+.res div{border:1px solid #bbb;border-radius:6px;padding:7px 9px}.res b{display:block;font-size:17px;margin-top:2px}.res span{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#444}
+.res small{font-size:10.5px;color:#444}
+.barra{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#eee;margin:6px 0 4px}
+.barra .re{background:#1fa86a}.barra .de{background:#e5484d}.barra .ot{background:#4f9eff}.barra .sd{background:#c9ccd3}
+.ley{font-size:10.5px;color:#333;margin-bottom:12px}.ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px -1px 10px}
+table{width:100%;border-collapse:collapse}
+th{background:#eee;font-size:10.5px;text-align:right;padding:5px 6px;border:1px solid #999}th:first-child{text-align:left}
+td{border:1px solid #bbb;padding:4px 6px;vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td.u{color:#555;font-size:10.5px;text-align:center}
+td.re{color:#137a4b}td.de{color:#b42318}td.sd{color:#666}
+.sub{font-size:9.5px;color:#555}
+tr.tot td{background:#f3f4f6;font-weight:bold;border-top:2px solid #111}
+tbody tr{break-inside:avoid}
+h2{font-size:13px;margin:16px 0 6px}
+.pie{margin-top:12px;font-size:10px;color:#333;line-height:1.55}
+@media screen{body{max-width:200mm;margin:14px auto}}
+</style></head><body>
+<div class="cab"><div><h1>Devoluciones: reingreso y desperdicio por artículo</h1></div>
+  <div class="d">TransferLog<br>Impreso ${e(new Date().toLocaleDateString("es-AR"))} ${e(_hm(now()))}</div></div>
+<div class="filtros"><b>Filtros:</b> ${m.filtros.map(e).join(" · ")}<br>${m.devs.filter(d=>!esCarne(d)&&d.estado!=="Rechazada").length} devoluciones · ${filas.length} artículo${filas.length!==1?"s":""}</div>
+<div class="res">
+  <div><span>Cargado</span><b>${n(K.cargado)} kg</b><small>lo que declaró la sucursal</small></div>
+  <div><span>Ingresó a fábrica</span><b>${n(K.ingreso)} kg</b><small>${pct(K.ingreso,K.cargado)} de lo cargado</small></div>
+  <div><span>Reingresó / se reutilizó</span><b style="color:#137a4b">${n(K.re)} kg</b><small>${pct(K.re,K.ingreso)} de lo que ingresó</small></div>
+  <div><span>Desperdicio</span><b style="color:#b42318">${n(K.de)} kg</b><small>${pct(K.de,K.ingreso)} de lo que ingresó</small></div>
+  ${hayOtro?`<div><span>Cambio (proveedor)</span><b>${n(K.otro)} kg</b><small>${pct(K.otro,K.ingreso)}</small></div>`:""}
+  <div><span>Sin definir</span><b style="color:#555">${n(K.sinDef)} kg</b><small>ingresó y falta decidir</small></div>
+</div>
+${barra}<div class="ley"><i style="background:#1fa86a;margin-left:0"></i>Reingresó <i style="background:#e5484d"></i>Desperdicio ${hayOtro?`<i style="background:#4f9eff"></i>Cambio `:""}<i style="background:#c9ccd3"></i>Sin definir <span style="color:#666">(sobre lo que ingresó a fábrica)</span></div>
+<table><thead><tr><th>Artículo</th><th>Cargado</th><th>Ingresó</th><th>Reingresó</th><th>Desperdicio</th>${hayOtro?"<th>Cambio</th>":""}<th>Sin definir</th><th>% reutilizado</th><th style="text-align:center">Un.</th></tr></thead>
+<tbody>${kgF.map(fila).join("")}${kgF.length?totFila(K,"kg","Total en kg"):""}${uF.map(fila).join("")}${uF.length?totFila(tot.u,"u","Total en unidades"):""}</tbody></table>
+<div class="pie"><b>Cómo se calcula.</b> <b>Cargado</b>: lo que declaró la sucursal. <b>Ingresó</b>: lo que llegó a fábrica (si ya la controlaron, lo que se contó). <b>Reingresó</b>: en Fresco, lo que Producción volvió a usar; en Secos, lo que fue a stock o al comedor. <b>Desperdicio</b>: lo que Producción descartó y los frescos que no tienen reingreso (se descartan al llegar). <b>Sin definir</b>: ingresó pero todavía no se decidió (Producción no lo revisó, se marcó «no se controló», Congelado, o Secos sin clasificar). <b>% reutilizado</b> = reingresó ÷ ingresó. No incluye la carne (desperdicios), que no se transfiere a fábrica.</div>
+<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>
+</body></html>`;
+  const w=window.open("","_blank");
+  if(!w){ toast("⚠️ El navegador bloqueó la ventana: permití las ventanas emergentes para imprimir","warn"); return; }
+  w.document.open(); w.document.write(html); w.document.close();
 }
 function imprimirHojaRuta(id){
   const html=hojaRutaHtml(id); if(!html) return;
