@@ -90,7 +90,7 @@ footer{border-top:1px solid var(--border);padding:10px 20px;display:flex;justify
 .cal-prod-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-radius:999px;background:#4f9eff22;border:1px solid #4f9eff66;font-size:13.5px;font-weight:700}
 .cal-prod-tag button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px}
 .cal-prod-tag button:hover{color:var(--text)}
-.cal-pdf{display:flex;justify-content:flex-end;margin-top:12px}
+.cal-pdf{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}
 .cal-ctrl-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
 .cal-ctrl-lbl{font-size:13px;font-weight:700;color:#a9b8d0;text-transform:uppercase;letter-spacing:.07em;margin-right:6px}
 .cal-ctrl-ayuda{flex-basis:100%;font-size:12.5px;color:var(--muted);line-height:1.45}
@@ -2124,7 +2124,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261230-1506";
+const APP_VERSION = "20261230-1523";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -8921,7 +8921,8 @@ function renderMetricasDevoluciones(){
         ${desplegable}
       </div>
     </div>
-    ${cat!=="Carne"?`<div class="cal-pdf"><button class="btn btn-ghost btn-sm" onclick="imprimirReporteDevoluciones()" title="Con los filtros de arriba">🖨️ PDF por artículo: cargado · ingresó · reingresó · desperdicio</button></div>`:""}
+    <div class="cal-pdf"><button class="btn btn-ghost btn-sm" onclick="descargarDetalleDevoluciones()" title="Con los filtros de arriba (elegí Desde y Hasta para un período)">⬇ Excel con el detalle</button>
+      ${cat!=="Carne"?`<button class="btn btn-ghost btn-sm" onclick="imprimirReporteDevoluciones()" title="Con los filtros de arriba">🖨️ PDF por artículo: cargado · ingresó · reingresó · desperdicio</button>`:""}</div>
     ${prodSel.length?`<div class="cal-prod-elegidos">${prodSel.map(n=>`<span class="cal-prod-tag">${escH(n)}<button title="Sacar" onclick='calidadToggleProducto(${jsArg(n)})'>✕</button></span>`).join("")}
       <button class="btn btn-ghost btn-sm" onclick="S.calidadProds=[];render()">Sacar todos</button></div>`:""}
   </div>
@@ -14572,6 +14573,52 @@ ${barra}<div class="ley"><i style="background:#1fa86a;margin-left:0"></i>Reingre
   const w=window.open("","_blank");
   if(!w){ toast("⚠️ El navegador bloqueó la ventana: permití las ventanas emergentes para imprimir","warn"); return; }
   w.document.open(); w.document.write(html); w.document.close();
+}
+// Excel con el detalle de las devoluciones (los filtros de la pantalla): una fila por producto devuelto + resumen por artículo
+function descargarDetalleDevoluciones(){
+  const m=_ultMetDev; if(!m){ toast("Abrí Métricas de devoluciones primero","warn"); return; }
+  const devs=[...m.devs].sort((a,b)=>String(a.createdAt||"").localeCompare(String(b.createdAt||"")));
+  if(!devs.length){ toast("No hay devoluciones con estos filtros","warn"); return; }
+  const H=t=>({v:t,s:1}), T=t=>({v:t,s:2}), r3=v=>Math.round((+v||0)*1000)/1000;
+  const fecha=iso=>{ const d=_diaDe(iso); return d?d.split("-").reverse().join("/"):""; };
+  const hora=iso=>{ try{ return iso?new Date(iso).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false}):""; }catch(e){ return ""; } };
+  const ctrlTxt={ctrl:"Controlada", recibida:"Llegó sin controlar", camino:"Todavía no llegó", carne:"Carne (no se controla)"};
+  const cab=["Fecha","Hora","N° devolución","Sucursal","Categoría","Estado","Control","Producto","Código","Motivo","Cantidad cargada","Cantidad contada en fábrica","Unidad",
+    "Reingresó / reutilizado","Desperdicio","Sin definir","Cargó","Lo llevó (repartidor)","Llegó a fábrica","La recibió","Controló","Revisó Producción","Lote","Observaciones"];
+  const filas=[cab.map(H)];
+  devs.forEach(d=>{
+    const c=controlDev(d), carne=c==="carne";
+    productosDeDevolucion(d).forEach(x=>{
+      if(m.prodSel && m.prodSel.length && !_coincideProd(x, m.prodSel)) return;
+      const o=carne||d.estado==="Rechazada" ? null : destinoLineaDev(d, x), rec=x.cantidadRecibida;
+      const pr=x.produccion||null;
+      filas.push([fecha(d.createdAt), hora(d.createdAt), d.id, d.sucursal||"", d.tipoDevolucion||"Fresco", d.estado||"", ctrlTxt[c]||"",
+        x.descripcion||"", x.codigoInterno||"", (x.motivo||"").split(" — ")[0], r3(x.cantidad), rec!==undefined&&rec!==null&&rec!==""?r3(rec):"", x.unidad||"",
+        o&&o.ingreso?r3(o.re):"", carne?r3(x.cantidad):(o&&o.ingreso?r3(o.de):""), o&&o.ingreso?r3(o.sinDef):"",
+        d.creadoPor||"", d.nombreQuienLevanto||d.nombreRepartidor||"", d.dejadoFabricaAt?`${fecha(d.dejadoFabricaAt)} ${hora(d.dejadoFabricaAt)}`:"", d.recibioFabricaNombre||"",
+        x.controladoPor||d.respondidoPor||"", pr?(pr.sinControl?"No se controló":`${pr.por||""}${pr.at?` · ${fecha(pr.at)}`:""}`):"", x.lote||"",
+        [x.observaciones, d.respuesta].filter(Boolean).join(" · ")]);
+    });
+  });
+  // resumen por artículo (lo mismo que el PDF)
+  const {filas:art, tot}=reportePorArticulo(devs, m.prodSel), hayOtro=art.some(f=>f.otro>0);
+  const pct=(a,b)=>b>0?Math.round(a/b*1000)/10:"";
+  const cabA=["Artículo","Código","Unidad","Veces","Cargado","Ingresó a fábrica","Reingresó / reutilizado","Desperdicio",...(hayOtro?["Cambio (proveedor)"]:[]),"Sin definir","% reutilizado"];
+  const filaA=f=>[f.articulo,f.codigo,f.unidad,f.veces,r3(f.cargado),r3(f.ingreso),r3(f.re),r3(f.de),...(hayOtro?[r3(f.otro)]:[]),r3(f.sinDef),pct(f.re,f.ingreso)];
+  const totA=(t,u,txt)=>[T(txt),"",T(u),"",T(r3(t.cargado)),T(r3(t.ingreso)),T(r3(t.re)),T(r3(t.de)),...(hayOtro?[T(r3(t.otro))]:[]),T(r3(t.sinDef)),T(pct(t.re,t.ingreso))];
+  const kgA=art.filter(f=>f.kg), uA=art.filter(f=>!f.kg);
+  const filasA=[cabA.map(H), ...kgA.map(filaA), ...(kgA.length?[totA(tot.kg,"kg","Total en kg")]:[]), ...uA.map(filaA), ...(uA.length?[totA(tot.u,"u","Total en unidades")]:[])];
+  const filasF=[[H("Filtros usados"),H("")], ...m.filtros.map(f=>[f,""]), ["",""], [T("Devoluciones"), devs.length], [T("Líneas de productos"), filas.length-1],
+    [T("Generado"), `${new Date().toLocaleDateString("es-AR")} ${_hm(now())}`], ["",""],
+    ["Por artículo no incluye la carne (desperdicios): no se transfiere a fábrica. En el detalle sí está.",""]];
+  const desde=S.calidadDesde||"", hasta=S.calidadHasta||"", hoy=hoyLocalISO();
+  const nombre=`devoluciones_${desde||(devs[0].createdAt||"").slice(0,10)}_a_${hasta||hoy}.xlsx`;
+  descargarBlob(crearXlsx([
+    {nombre:"Detalle", filas, anchos:[11,7,12,16,11,15,19,30,10,18,10,12,8,12,11,10,18,20,16,18,18,20,10,40]},
+    {nombre:"Por artículo", filas:filasA, anchos:[32,10,8,8,11,13,14,12,...(hayOtro?[12]:[]),11,12]},
+    {nombre:"Filtros", filas:filasF, anchos:[60,14]}
+  ]), nombre);
+  toast(`⬇ ${devs.length} devolucion${devs.length!==1?"es":""} (${filas.length-1} línea${filas.length!==2?"s":""}) en Excel`);
 }
 function imprimirHojaRuta(id){
   const html=hojaRutaHtml(id); if(!html) return;
