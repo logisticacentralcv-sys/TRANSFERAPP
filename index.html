@@ -2124,7 +2124,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261230-1523";
+const APP_VERSION = "20261230-1557";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -14582,22 +14582,20 @@ function descargarDetalleDevoluciones(){
   const H=t=>({v:t,s:1}), T=t=>({v:t,s:2}), r3=v=>Math.round((+v||0)*1000)/1000;
   const fecha=iso=>{ const d=_diaDe(iso); return d?d.split("-").reverse().join("/"):""; };
   const hora=iso=>{ try{ return iso?new Date(iso).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false}):""; }catch(e){ return ""; } };
-  const ctrlTxt={ctrl:"Controlada", recibida:"Llegó sin controlar", camino:"Todavía no llegó", carne:"Carne (no se controla)"};
-  const cab=["Fecha","Hora","N° devolución","Sucursal","Categoría","Estado","Control","Producto","Código","Motivo","Cantidad cargada","Cantidad contada en fábrica","Unidad",
-    "Reingresó / reutilizado","Desperdicio","Sin definir","Cargó","Lo llevó (repartidor)","Llegó a fábrica","La recibió","Controló","Revisó Producción","Lote","Observaciones"];
+  // Fecha · Sucursal · Artículo · Unidad · Cantidad · Reingreso (si corresponde)
+  // Cantidad: lo contado en fábrica si ya la controlaron; si no, lo que cargó la sucursal.
+  // Reingreso: en Fresco, lo que Producción volvió a usar (solo los productos que pasan por Producción y ya revisó);
+  // en Secos, lo que fue a stock o al comedor. Si no corresponde, queda vacío.
+  const cab=["Fecha","Sucursal","Artículo","Unidad","Cantidad","Reingreso"];
   const filas=[cab.map(H)];
   devs.forEach(d=>{
-    const c=controlDev(d), carne=c==="carne";
+    const ctrl=controlDev(d)==="ctrl";
     productosDeDevolucion(d).forEach(x=>{
       if(m.prodSel && m.prodSel.length && !_coincideProd(x, m.prodSel)) return;
-      const o=carne||d.estado==="Rechazada" ? null : destinoLineaDev(d, x), rec=x.cantidadRecibida;
-      const pr=x.produccion||null;
-      filas.push([fecha(d.createdAt), hora(d.createdAt), d.id, d.sucursal||"", d.tipoDevolucion||"Fresco", d.estado||"", ctrlTxt[c]||"",
-        x.descripcion||"", x.codigoInterno||"", (x.motivo||"").split(" — ")[0], r3(x.cantidad), rec!==undefined&&rec!==null&&rec!==""?r3(rec):"", x.unidad||"",
-        o&&o.ingreso?r3(o.re):"", carne?r3(x.cantidad):(o&&o.ingreso?r3(o.de):""), o&&o.ingreso?r3(o.sinDef):"",
-        d.creadoPor||"", d.nombreQuienLevanto||d.nombreRepartidor||"", d.dejadoFabricaAt?`${fecha(d.dejadoFabricaAt)} ${hora(d.dejadoFabricaAt)}`:"", d.recibioFabricaNombre||"",
-        x.controladoPor||d.respondidoPor||"", pr?(pr.sinControl?"No se controló":`${pr.por||""}${pr.at?` · ${fecha(pr.at)}`:""}`):"", x.lote||"",
-        [x.observaciones, d.respuesta].filter(Boolean).join(" · ")]);
+      let re="";
+      if(esFresco(d) && esReutilizable(x) && x.produccion && !x.produccion.sinControl) re=r3(x.produccion.reingresa);
+      else if(d.tipoDevolucion==="Secos" && x.clasificacion) re=r3((+x.clasificacion.stock||0)+(+x.clasificacion.comedor||0));
+      filas.push([fecha(d.createdAt), d.sucursal||"", x.descripcion||"", x.unidad||"", r3(_cantControlada(x, ctrl)), re]);
     });
   });
   // resumen por artículo (lo mismo que el PDF)
@@ -14614,7 +14612,7 @@ function descargarDetalleDevoluciones(){
   const desde=S.calidadDesde||"", hasta=S.calidadHasta||"", hoy=hoyLocalISO();
   const nombre=`devoluciones_${desde||(devs[0].createdAt||"").slice(0,10)}_a_${hasta||hoy}.xlsx`;
   descargarBlob(crearXlsx([
-    {nombre:"Detalle", filas, anchos:[11,7,12,16,11,15,19,30,10,18,10,12,8,12,11,10,18,20,16,18,18,20,10,40]},
+    {nombre:"Detalle", filas, anchos:[12,20,36,9,11,11]},
     {nombre:"Por artículo", filas:filasA, anchos:[32,10,8,8,11,13,14,12,...(hayOtro?[12]:[]),11,12]},
     {nombre:"Filtros", filas:filasF, anchos:[60,14]}
   ]), nombre);
