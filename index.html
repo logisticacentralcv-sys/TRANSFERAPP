@@ -2124,7 +2124,7 @@ const USE_SHEETS   = SUPABASE_URL !== "";  // se mantiene el nombre por compatib
 // version.json (sin caché) al abrir y al volver a la pestaña: si el servidor tiene una versión
 // más nueva se recarga sola, o —si hay algo a medio hacer— muestra un aviso para tocar.
 // Así un celular o tablet con la versión vieja guardada se pone al día sin que nadie haga nada.
-const APP_VERSION = "20261230-1557";
+const APP_VERSION = "20261231-1006";
 let _ultimoChequeoVersion = 0;
 async function chequearVersion(){
   if(Date.now()-_ultimoChequeoVersion < 60000) return;
@@ -10802,6 +10802,7 @@ const PERFILES = {
     ["cambioMasivo",      "☑ Selección múltiple y cambio de estado masivo",       true],
     ["devoluciones",      "📦 Devoluciones (aceptar, controlar, clasificar)",    true],
     ["recorridos",        "🗺️ Armar recorridos",                                  true],
+    ["recorridosHoy",     "🚚 Ver los recorridos en curso y si se hacen las transferencias", true],
     ["quejas",            "💬 Quejas",                                             true],
     ["metricas",          "📊 Métricas de transferencias",                         false],
     ["devMetricas",       "📉 Métricas de devoluciones",                           false],
@@ -10826,6 +10827,8 @@ function permisosDePerfil(pf){
   try{ const g=JSON.parse(S.config?.["permisos_"+pf]||"null"); if(g && typeof g==="object") return {...def,...g}; }catch(e){}
   return def;
 }
+// Solo si su perfil tiene ese permiso en la lista y está prendido (para permisos que agregan algo a un perfil puntual)
+function tienePermisoPerfil(func){ const pf=S.user?.perfil; return !!(pf && (PERFILES[pf]?.permisos||[]).some(p=>p[0]===func) && puede(func)); }
 // ¿Este usuario puede usar esta función? (los perfiles comunes pueden todo lo de siempre)
 function puede(func){
   const pf=S.user?.perfil; if(!pf || !PERFILES[pf]) return true;
@@ -12082,7 +12085,7 @@ function renderLogistica(){
   if(!tabs.some(t=>t[0]===S.tabLog)) S.tabLog="solicitudes";
   return `
   <div style="animation:fadeUp .3s ease">
-    ${puede("flota")?`<div id="flota-slot">${renderWidgetFlotaHoy()}</div>`:""}
+    ${puede("flota") || tienePermisoPerfil("recorridosHoy")?`<div id="flota-slot">${renderWidgetFlotaHoy()}</div>`:""}
     ${S.user?.perfil==="encargadoFresco"?renderEntregarAlRepartidorBanner():""}
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px">
       ${navMigasHtml()}
